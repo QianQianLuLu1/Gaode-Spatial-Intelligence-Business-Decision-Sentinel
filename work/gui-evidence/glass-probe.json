@@ -1,0 +1,152 @@
+{
+  "info": {
+    "glass": "off",
+    "theme": "light",
+    "panelVar": "\"#fbfcfd\"",
+    "bgColor": "rgba(0, 0, 0, 0)",
+    "bgImage": "none",
+    "blur": "none",
+    "styleAttr": null,
+    "bgPriority": ""
+  },
+  "manual": {
+    "bgColor": "rgb(251, 252, 253)",
+    "bgImage": "none",
+    "panelVar": "\"#fbfcfd\""
+  },
+  "rules": [
+    {
+      "sel": ".panel",
+      "media": "",
+      "hit": true,
+      "bg": "",
+      "bgc": ""
+    },
+    {
+      "sel": ".panel::after",
+      "media": "",
+      "hit": false,
+      "bg": "linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 22%)",
+      "bgc": "initial"
+    },
+    {
+      "sel": ".ge-panel",
+      "media": "",
+      "hit": false,
+      "bg": "rgb(var(--veil-rgb)/.92)",
+      "bgc": ""
+    },
+    {
+      "sel": ".ma-panel",
+      "media": "",
+      "hit": false,
+      "bg": "linear-gradient(180deg,rgb(var(--ink-rgb)/.16),rgb(var(--ink-rgb)/.08)),var(--glass-tint)",
+      "bgc": ""
+    },
+    {
+      "sel": ".panel",
+      "media": "",
+      "hit": true,
+      "bg": "var(--panel)",
+      "bgc": ""
+    },
+    {
+      "sel": ".ma-btn, .ma-panel",
+      "media": "",
+      "hit": false,
+      "bg": "var(--panel)",
+      "bgc": ""
+    },
+    {
+      "sel": "html:not([data-glass=\"on\"]) .panel",
+      "media": "(prefers-reduced-transparency: reduce)",
+      "hit": true,
+      "bg": "var(--panel)",
+      "bgc": ""
+    },
+    {
+      "sel": "html:not([data-glass=\"on\"]) .ma-btn, html:not([data-glass=\"on\"]) .ma-panel",
+      "media": "(prefers-reduced-transparency: reduce)",
+      "hit": false,
+      "bg": "var(--panel)",
+      "bgc": ""
+    },
+    {
+      "sel": "html[data-glass=\"off\"] .panel",
+      "media": "",
+      "hit": true,
+      "bg": "var(--panel)",
+      "bgc": ""
+    },
+    {
+      "sel": "html[data-glass=\"off\"] .ma-btn, html[data-glass=\"off\"] .ma-panel",
+      "media": "",
+      "hit": false,
+      "bg": "var(--panel)",
+      "bgc": ""
+    },
+    {
+      "sel": "body, .stage, .panel, .bar, .settings, .toast, .hint, .loading, .fatal, .fatal-card",
+      "media": "",
+      "hit": true,
+      "bg": "",
+      "bgc": ""
+    },
+    {
+      "sel": "html[data-theme=\"light\"] .panel",
+      "media": "",
+      "hit": true,
+      "bg": "",
+      "bgc": ""
+    },
+    {
+      "sel": "html[data-theme=\"light\"][data-glass=\"off\"] .panel",
+      "media": "",
+      "hit": true,
+      "bg": "var(--panel)",
+      "bgc": ""
+    },
+    {
+      "sel": "html:not([data-glass=\"on\"])[data-theme=\"light\"] .panel",
+      "media": "(prefers-reduced-transparency: reduce)",
+      "hit": true,
+      "bg": "var(--panel)",
+      "bgc": ""
+    },
+    {
+      "sel": ".panel ::-webkit-scrollbar-thumb, .ma-panel ::-webkit-scrollbar-thumb",
+      "media": "",
+      "hit": false,
+      "bg": "rgb(var(--ink-rgb)/.14)",
+      "bgc": ""
+    },
+    {
+      "sel": ".panel ::-webkit-scrollbar-track, .ma-panel ::-webkit-scrollbar-track",
+      "media": "",
+      "hit": false,
+      "bg": "transparent",
+      "bgc": "transparent"
+    },
+    {
+      "sel": ".ma-panel",
+      "media": "",
+      "hit": false,
+      "bg": "rgb(var(--panel-rgb)/.86)",
+      "bgc": ""
+    },
+    {
+      "sel": ".panel",
+      "media": "(min-width: 1024px)",
+      "hit": true,
+      "bg": "linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,0) 26%),rgb(var(--panel-rgb)/.74)",
+      "bgc": ""
+    },
+    {
+      "sel": ".ma-panel",
+      "media": "(min-width: 1024px)",
+      "hit": false,
+      "bg": "rgb(var(--panel-rgb)/.95)",
+      "bgc": ""
+    }
+  ]
+}

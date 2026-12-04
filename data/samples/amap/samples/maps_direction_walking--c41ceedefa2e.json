@@ -1,0 +1,105 @@
+{
+  "route": {
+    "origin": "116.397428,39.90923",
+    "destination": "116.427281,39.903719",
+    "paths": [
+      {
+        "distance": 4498,
+        "duration": 3598,
+        "steps": [
+          {
+            "instruction": "向北步行391米右转",
+            "road": "",
+            "distance": 391,
+            "orientation": "北",
+            "duration": 313
+          },
+          {
+            "instruction": "沿东华门路向东步行79米左转",
+            "road": "东华门路",
+            "distance": 79,
+            "orientation": "东",
+            "duration": 63
+          },
+          {
+            "instruction": "沿东华门路向东北步行539米右转",
+            "road": "东华门路",
+            "distance": 539,
+            "orientation": "东北",
+            "duration": 431
+          },
+          {
+            "instruction": "沿东华门大街向东步行107米向右前方行走",
+            "road": "东华门大街",
+            "distance": 107,
+            "orientation": "东",
+            "duration": 86
+          },
+          {
+            "instruction": "沿东安门大街向东步行1261米右转",
+            "road": "东安门大街",
+            "distance": 1261,
+            "orientation": "东",
+            "duration": 1009
+          },
+          {
+            "instruction": "沿东单北大街向南步行793米左转",
+            "road": "东单北大街",
+            "distance": 793,
+            "orientation": "南",
+            "duration": 634
+          },
+          {
+            "instruction": "沿建国门内大街向东步行462米左转",
+            "road": "建国门内大街",
+            "distance": 462,
+            "orientation": "东",
+            "duration": 370
+          },
+          {
+            "instruction": "向东南步行155米右转",
+            "road": "",
+            "distance": 155,
+            "orientation": "东南",
+            "duration": 124
+          },
+          {
+            "instruction": "沿邮通街向南步行310米左转",
+            "road": "邮通街",
+            "distance": 310,
+            "orientation": "南",
+            "duration": 248
+          },
+          {
+            "instruction": "向东步行74米向左前方行走",
+            "road": "",
+            "distance": 74,
+            "orientation": "东",
+            "duration": 59
+          },
+          {
+            "instruction": "向东南步行186米左转",
+            "road": "",
+            "distance": 186,
+            "orientation": "东南",
+            "duration": 149
+          },
+          {
+            "instruction": "向东步行118米右转",
+            "road": "",
+            "distance": 118,
+            "orientation": "东",
+            "duration": 94
+          },
+          {
+            "instruction": "向南步行23米到达目的地",
+            "road": "",
+            "distance": 23,
+            "orientation": "南",
+            "duration": 18
+          }
+        ]
+      }
+    ]
+  }
+}

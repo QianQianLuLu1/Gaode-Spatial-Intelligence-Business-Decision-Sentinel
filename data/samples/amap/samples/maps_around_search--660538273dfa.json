@@ -1,0 +1,25 @@
+{
+  "pois": [
+    {
+      "id": "B0MUDZIJPF",
+      "name": "妈仔谷(橡树湾商业广场店)",
+      "address": "学士街道联丰路108号橡树湾",
+      "typecode": "061207",
+      "photo": "https://store.is.autonavi.com/showpic/bff21bb9ea4f3ec74e846677a8f437a4"
+    },
+    {
+      "id": "B0JD2LMDAG",
+      "name": "柠橙有品团购商城(中海天玺店)",
+      "address": "白赛湖路中海国际5期北门6栋101",
+      "typecode": "060000",
+      "photo": "http://store.is.autonavi.com/showpic/ee49bc55a2cf89c9f44619d5bfc2915f"
+    },
+    {
+      "id": "B0KAU9O3EG",
+      "name": "掌立购云上商城",
+      "address": "车塘河路与云栖路交叉口南400米",
+      "typecode": "060400",
+      "photo": "https://store.is.autonavi.com/showpic/15fb5f806c4a00280000002544624739?type=pic"
+    }
+  ]
+}

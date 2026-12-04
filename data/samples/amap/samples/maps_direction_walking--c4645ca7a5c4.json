@@ -1,0 +1,70 @@
+{
+  "route": {
+    "origin": "112.920564,28.133661",
+    "destination": "112.918824,28.135918",
+    "paths": [
+      {
+        "distance": 1224,
+        "duration": 979,
+        "steps": [
+          {
+            "instruction": "向西北步行16米右转",
+            "road": "",
+            "distance": 16,
+            "orientation": "西北",
+            "duration": 13
+          },
+          {
+            "instruction": "沿瓦官口路向东北步行428米左转",
+            "road": "瓦官口路",
+            "distance": 428,
+            "orientation": "东北",
+            "duration": 342
+          },
+          {
+            "instruction": "向北步行27米向左前方行走",
+            "road": "",
+            "distance": 27,
+            "orientation": "北",
+            "duration": 22
+          },
+          {
+            "instruction": "向西北步行16米右转",
+            "road": "",
+            "distance": 16,
+            "orientation": "西北",
+            "duration": 13
+          },
+          {
+            "instruction": "向北步行140米直行",
+            "road": "",
+            "distance": 140,
+            "orientation": "北",
+            "duration": 112
+          },
+          {
+            "instruction": "向北步行39米左转",
+            "road": "",
+            "distance": 39,
+            "orientation": "北",
+            "duration": 31
+          },
+          {
+            "instruction": "沿联丰路向西步行496米向右前方行走",
+            "road": "联丰路",
+            "distance": 496,
+            "orientation": "西",
+            "duration": 397
+          },
+          {
+            "instruction": "沿联丰路向西步行62米到达目的地",
+            "road": "联丰路",
+            "distance": 62,
+            "orientation": "西",
+            "duration": 50
+          }
+        ]
+      }
+    ]
+  }
+}

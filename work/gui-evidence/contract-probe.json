@@ -1,0 +1,51 @@
+{
+  "boot": "ready",
+  "storyNote": "彩色信标表示已有气候风险档案（颜色＋形状＋文字编码）。演示会调用真实开放数据代理；不可达时切换到明确标注的样例——不静默伪造。",
+  "spin": {
+    "text": "自转中",
+    "aria": "暂停地球自转，保留当前缩放比例"
+  },
+  "maInput": "向智能体提问或下达商业研判任务",
+  "panel": {
+    "bg": "rgba(0, 0, 0, 0)",
+    "img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTur",
+    "blur": "blur(22px) saturate(1.5)",
+    "glass": "on"
+  },
+  "glassBefore": "true",
+  "panelOff": {
+    "bg": "rgba(0, 0, 0, 0)",
+    "img": "none",
+    "blur": "none",
+    "glass": "off"
+  },
+  "matched": [],
+  "maBtn": {
+    "w": 106.375,
+    "h": 43.109375,
+    "top": "maBtn",
+    "display": "block",
+    "vis": "visible",
+    "pe": "auto",
+    "anim": "none"
+  },
+  "btnLang": {
+    "id": "langSelect",
+    "tag": "SELECT",
+    "value": "zh",
+    "w": 85.1875,
+    "h": 44,
+    "top": "langSelect",
+    "display": "block",
+    "vis": "visible",
+    "anim": "none"
+  },
+  "langOptions": [
+    "ar",
+    "zh",
+    "en",
+    "fr",
+    "ru",
+    "es"
+  ]
+}

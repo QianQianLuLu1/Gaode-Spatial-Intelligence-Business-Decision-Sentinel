@@ -1,0 +1,103 @@
+{
+  "origin": "116.397428,39.90923",
+  "destination": "116.427281,39.903719",
+  "paths": [
+    {
+      "distance": 3794,
+      "duration": 911,
+      "steps": [
+        {
+          "instruction": "向东骑行215米向左前方行驶",
+          "road": "",
+          "distance": 215,
+          "orientation": "东",
+          "duration": 52
+        },
+        {
+          "instruction": "向北骑行75米右转",
+          "road": "",
+          "distance": 75,
+          "orientation": "北",
+          "duration": 18
+        },
+        {
+          "instruction": "向北骑行128米向右前方行驶",
+          "road": "",
+          "distance": 128,
+          "orientation": "北",
+          "duration": 31
+        },
+        {
+          "instruction": "向东北骑行100米右转",
+          "road": "",
+          "distance": 100,
+          "orientation": "东北",
+          "duration": 24
+        },
+        {
+          "instruction": "向东骑行121米右转",
+          "road": "",
+          "distance": 121,
+          "orientation": "东",
+          "duration": 29
+        },
+        {
+          "instruction": "沿南池子大街向南骑行433米左转",
+          "road": "南池子大街",
+          "distance": 433,
+          "orientation": "南",
+          "duration": 104
+        },
+        {
+          "instruction": "沿东长安街向东骑行2009米右转",
+          "road": "东长安街",
+          "distance": 2009,
+          "orientation": "东",
+          "duration": 482
+        },
+        {
+          "instruction": "沿北京站街向南骑行358米左转",
+          "road": "北京站街",
+          "distance": 358,
+          "orientation": "南",
+          "duration": 86
+        },
+        {
+          "instruction": "沿北京站西街骑行18米右转",
+          "road": "北京站西街",
+          "distance": 18,
+          "orientation": "",
+          "duration": 4
+        },
+        {
+          "instruction": "沿北京站东街辅路骑行141米向右前方行驶",
+          "road": "北京站东街辅路",
+          "distance": 141,
+          "orientation": "",
+          "duration": 34
+        },
+        {
+          "instruction": "沿北京站东街向东骑行11米右转",
+          "road": "北京站东街",
+          "distance": 11,
+          "orientation": "东",
+          "duration": 3
+        },
+        {
+          "instruction": "向南骑行86米右转",
+          "road": "",
+          "distance": 86,
+          "orientation": "南",
+          "duration": 21
+        },
+        {
+          "instruction": "向西骑行99米到达目的地",
+          "road": "",
+          "distance": 99,
+          "orientation": "西",
+          "duration": 24
+        }
+      ]
+    }
+  ]
+}

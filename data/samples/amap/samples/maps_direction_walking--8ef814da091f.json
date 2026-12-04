@@ -1,0 +1,56 @@
+{
+  "route": {
+    "origin": "112.892936,28.192540",
+    "destination": "112.892164,28.190729",
+    "paths": [
+      {
+        "distance": 297,
+        "duration": 238,
+        "steps": [
+          {
+            "instruction": "向西南步行160米左转",
+            "road": "",
+            "distance": 160,
+            "orientation": "西南",
+            "duration": 128
+          },
+          {
+            "instruction": "沿麓云路向东南步行73米向左前方行走",
+            "road": "麓云路",
+            "distance": 73,
+            "orientation": "东南",
+            "duration": 58
+          },
+          {
+            "instruction": "沿麓云路步行21米右转",
+            "road": "麓云路",
+            "distance": 21,
+            "orientation": "",
+            "duration": 17
+          },
+          {
+            "instruction": "向南步行29米右转",
+            "road": "",
+            "distance": 29,
+            "orientation": "南",
+            "duration": 23
+          },
+          {
+            "instruction": "沿梅溪湖路步行13米左转",
+            "road": "梅溪湖路",
+            "distance": 13,
+            "orientation": "",
+            "duration": 10
+          },
+          {
+            "instruction": "向南步行1米到达目的地",
+            "road": "",
+            "distance": 1,
+            "orientation": "南",
+            "duration": 1
+          }
+        ]
+      }
+    ]
+  }
+}

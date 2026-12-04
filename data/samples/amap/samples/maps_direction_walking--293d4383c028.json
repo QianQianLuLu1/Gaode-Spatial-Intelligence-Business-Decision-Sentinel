@@ -1,0 +1,42 @@
+{
+  "route": {
+    "origin": "112.987363,28.194129",
+    "destination": "112.984666,28.194886",
+    "paths": [
+      {
+        "distance": 448,
+        "duration": 358,
+        "steps": [
+          {
+            "instruction": "向东南步行32米右转",
+            "road": "",
+            "distance": 32,
+            "orientation": "东南",
+            "duration": 26
+          },
+          {
+            "instruction": "向西南步行88米右转",
+            "road": "",
+            "distance": 88,
+            "orientation": "西南",
+            "duration": 70
+          },
+          {
+            "instruction": "沿芙蓉中路辅路向北步行126米左转",
+            "road": "芙蓉中路辅路",
+            "distance": 126,
+            "orientation": "北",
+            "duration": 101
+          },
+          {
+            "instruction": "向西步行202米到达目的地",
+            "road": "",
+            "distance": 202,
+            "orientation": "西",
+            "duration": 162
+          }
+        ]
+      }
+    ]
+  }
+}

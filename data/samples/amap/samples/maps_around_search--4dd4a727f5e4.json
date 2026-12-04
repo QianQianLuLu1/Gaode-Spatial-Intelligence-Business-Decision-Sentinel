@@ -1,0 +1,32 @@
+{
+  "pois": [
+    {
+      "id": "B0GKZA5ZA7",
+      "name": "斑马塘社区卫生服务站",
+      "address": "橡树湾东区北门旁",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/ed2301abc05c5d21615facb7b4f3b186"
+    },
+    {
+      "id": "B0FFKODA60",
+      "name": "岳麓街道中海社区卫生服务站",
+      "address": "岳麓街道云栖路175号中海社区S7栋101-102号",
+      "typecode": "090000",
+      "photo": "https://store.is.autonavi.com/showpic/3aedcd06a1c8f4ddda7c9b761004c10e"
+    },
+    {
+      "id": "B0FFFE4HHI",
+      "name": "岳麓区白鹤社区卫生室",
+      "address": "学士街道白鹤社区服务中心旁",
+      "typecode": "090300",
+      "photo": "https://store.is.autonavi.com/showpic/ca02e8e616635d73be92c8dcbebd2ffa"
+    },
+    {
+      "id": "B0GKA533QD",
+      "name": "学锦社区卫生服务站",
+      "address": "学锦社区江山帝景小区37-38栋108号",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/ccca13e03eb4f0c440e145f555b59df5"
+    }
+  ]
+}

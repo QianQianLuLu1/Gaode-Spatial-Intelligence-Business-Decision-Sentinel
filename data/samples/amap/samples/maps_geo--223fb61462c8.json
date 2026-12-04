@@ -1,0 +1,16 @@
+{
+  "results": [
+    {
+      "country": "中国",
+      "province": "北京市",
+      "city": "北京市",
+      "citycode": "010",
+      "district": "东城区",
+      "street": [],
+      "number": [],
+      "adcode": "110101",
+      "location": "116.397463,39.909187",
+      "level": "兴趣点"
+    }
+  ]
+}

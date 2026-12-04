@@ -1,0 +1,1006 @@
+{
+  "origin": "116.397428,39.90923",
+  "destination": "116.427281,39.903719",
+  "distance": "3159",
+  "transits": [
+    {
+      "duration": "3497",
+      "walking_distance": "2400",
+      "segments": [
+        {
+          "walking": {
+            "origin": "116.397438,39.909229",
+            "destination": "116.391281,39.907475",
+            "distance": "2033",
+            "duration": "2174",
+            "steps": [
+              {
+                "instruction": "步行391米左转",
+                "road": "",
+                "distance": "391",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门路步行80米右转",
+                "road": "东华门路",
+                "distance": "80",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行538米左转",
+                "road": "",
+                "distance": "538",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿西华门大街步行105米左转",
+                "road": "西华门大街",
+                "distance": "105",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿南长街步行765米左转",
+                "road": "南长街",
+                "distance": "765",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行32米到达目的地",
+                "road": "",
+                "distance": "32",
+                "action": "",
+                "assistant_action": "到达目的地"
+              },
+              {
+                "instruction": "步行1米左转进入左侧道路",
+                "road": "",
+                "distance": "1",
+                "action": "左转",
+                "assistant_action": "进入左侧道路"
+              },
+              {
+                "instruction": "步行122米到达天安门西",
+                "road": "",
+                "distance": "122",
+                "action": "",
+                "assistant_action": "到达天安门西"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": [
+              {
+                "name": "地铁1号线八通线(苹果园--环球度假区)",
+                "distance": "3700",
+                "duration": "660",
+                "departure_stop": {
+                  "name": "天安门西"
+                },
+                "arrival_stop": {
+                  "name": "建国门"
+                },
+                "via_stops": [
+                  {
+                    "name": "天安门东"
+                  },
+                  {
+                    "name": "王府井"
+                  },
+                  {
+                    "name": "东单"
+                  }
+                ]
+              }
+            ]
+          },
+          "entrance": {
+            "name": "B东北口"
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        },
+        {
+          "walking": {
+            "origin": "116.434647,39.908554",
+            "destination": "116.435783,39.908558",
+            "distance": "128",
+            "duration": "109",
+            "steps": [
+              {
+                "instruction": "步行96米到达建国门",
+                "road": "",
+                "distance": "96",
+                "action": "",
+                "assistant_action": "到达建国门"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": [
+              {
+                "name": "地铁2号线内环(积水潭--积水潭)",
+                "distance": "960",
+                "duration": "270",
+                "departure_stop": {
+                  "name": "建国门"
+                },
+                "arrival_stop": {
+                  "name": "北京站"
+                },
+                "via_stops": []
+              }
+            ]
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": "C东南出口"
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        },
+        {
+          "walking": {
+            "origin": "116.427284,39.904984",
+            "destination": "116.427734,39.903961",
+            "distance": "239",
+            "duration": "284",
+            "steps": [
+              {
+                "instruction": "步行111米直行",
+                "road": "",
+                "distance": "111",
+                "action": "直行",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行1米到达目的地",
+                "road": "",
+                "distance": "1",
+                "action": "",
+                "assistant_action": "到达目的地"
+              },
+              {
+                "instruction": "步行62米右转",
+                "road": "",
+                "distance": "62",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行43米左转",
+                "road": "",
+                "distance": "43",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行23米到达目的地",
+                "road": "",
+                "distance": "23",
+                "action": "",
+                "assistant_action": "到达目的地"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": []
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        }
+      ]
+    },
+    {
+      "duration": "3895",
+      "walking_distance": "1931",
+      "segments": [
+        {
+          "walking": {
+            "origin": "116.397438,39.909229",
+            "destination": "116.408417,39.915329",
+            "distance": "1576",
+            "duration": "1700",
+            "steps": [
+              {
+                "instruction": "步行391米右转",
+                "road": "",
+                "distance": "391",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门路步行79米左转",
+                "road": "东华门路",
+                "distance": "79",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门路步行539米右转",
+                "road": "东华门路",
+                "distance": "539",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门大街步行107米向右前方直行",
+                "road": "东华门大街",
+                "distance": "107",
+                "action": "向右前方直行",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门大街步行460米到达东安门大街",
+                "road": "东华门大街",
+                "distance": "460",
+                "action": "",
+                "assistant_action": "到达东安门大街"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": [
+              {
+                "name": "103路(动物园枢纽站--北京站西)",
+                "distance": "3577",
+                "duration": "1831",
+                "departure_stop": {
+                  "name": "东安门大街"
+                },
+                "arrival_stop": {
+                  "name": "北京站西"
+                },
+                "via_stops": [
+                  {
+                    "name": "新东安市场"
+                  },
+                  {
+                    "name": "校尉胡同"
+                  },
+                  {
+                    "name": "王府井路口北"
+                  },
+                  {
+                    "name": "台基厂"
+                  },
+                  {
+                    "name": "台基厂路口东"
+                  },
+                  {
+                    "name": "崇文门西"
+                  },
+                  {
+                    "name": "北京站西街"
+                  }
+                ]
+              }
+            ]
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        },
+        {
+          "walking": {
+            "origin": "116.424866,39.904575",
+            "destination": "116.427734,39.903961",
+            "distance": "355",
+            "duration": "364",
+            "steps": [
+              {
+                "instruction": "沿北京站西街辅路步行61米右转进入左侧道路",
+                "road": "北京站西街辅路",
+                "distance": "61",
+                "action": "右转",
+                "assistant_action": "进入左侧道路"
+              },
+              {
+                "instruction": "步行82米左转",
+                "road": "",
+                "distance": "82",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行189米右转",
+                "road": "",
+                "distance": "189",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行23米到达目的地",
+                "road": "",
+                "distance": "23",
+                "action": "",
+                "assistant_action": "到达目的地"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": []
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        }
+      ]
+    },
+    {
+      "duration": "4035",
+      "walking_distance": "3283",
+      "segments": [
+        {
+          "walking": {
+            "origin": "116.397438,39.909229",
+            "destination": "116.391281,39.907475",
+            "distance": "2033",
+            "duration": "2174",
+            "steps": [
+              {
+                "instruction": "步行391米左转",
+                "road": "",
+                "distance": "391",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门路步行80米右转",
+                "road": "东华门路",
+                "distance": "80",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行538米左转",
+                "road": "",
+                "distance": "538",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿西华门大街步行105米左转",
+                "road": "西华门大街",
+                "distance": "105",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿南长街步行765米左转",
+                "road": "南长街",
+                "distance": "765",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行32米到达目的地",
+                "road": "",
+                "distance": "32",
+                "action": "",
+                "assistant_action": "到达目的地"
+              },
+              {
+                "instruction": "步行1米左转进入左侧道路",
+                "road": "",
+                "distance": "1",
+                "action": "左转",
+                "assistant_action": "进入左侧道路"
+              },
+              {
+                "instruction": "步行122米到达天安门西",
+                "road": "",
+                "distance": "122",
+                "action": "",
+                "assistant_action": "到达天安门西"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": [
+              {
+                "name": "地铁1号线八通线(苹果园--环球度假区)",
+                "distance": "2480",
+                "duration": "540",
+                "departure_stop": {
+                  "name": "天安门西"
+                },
+                "arrival_stop": {
+                  "name": "东单"
+                },
+                "via_stops": [
+                  {
+                    "name": "天安门东"
+                  },
+                  {
+                    "name": "王府井"
+                  }
+                ]
+              }
+            ]
+          },
+          "entrance": {
+            "name": "B东北口"
+          },
+          "exit": {
+            "name": "C东南口"
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        },
+        {
+          "walking": {
+            "origin": "116.420326,39.908318",
+            "destination": "116.427734,39.903961",
+            "distance": "1250",
+            "duration": "1321",
+            "steps": [
+              {
+                "instruction": "步行159米直行",
+                "road": "",
+                "distance": "159",
+                "action": "直行",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行1米到达目的地",
+                "road": "",
+                "distance": "1",
+                "action": "",
+                "assistant_action": "到达目的地"
+              },
+              {
+                "instruction": "步行19米右转",
+                "road": "",
+                "distance": "19",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿建国门内大街步行341米右转",
+                "road": "建国门内大街",
+                "distance": "341",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿邮通街步行330米左转进入右侧道路",
+                "road": "邮通街",
+                "distance": "330",
+                "action": "左转",
+                "assistant_action": "进入右侧道路"
+              },
+              {
+                "instruction": "步行74米向左前方直行",
+                "road": "",
+                "distance": "74",
+                "action": "向左前方直行",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行10米向右前方直行上过街天桥",
+                "road": "",
+                "distance": "10",
+                "action": "向右前方直行",
+                "assistant_action": "上过街天桥"
+              },
+              {
+                "instruction": "步行80米直行下过街天桥",
+                "road": "",
+                "distance": "80",
+                "action": "直行",
+                "assistant_action": "下过街天桥"
+              },
+              {
+                "instruction": "步行96米左转",
+                "road": "",
+                "distance": "96",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行118米右转",
+                "road": "",
+                "distance": "118",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行23米到达目的地",
+                "road": "",
+                "distance": "23",
+                "action": "",
+                "assistant_action": "到达目的地"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": []
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        }
+      ]
+    },
+    {
+      "duration": "4098",
+      "walking_distance": "1685",
+      "segments": [
+        {
+          "walking": {
+            "origin": "116.397438,39.909229",
+            "destination": "116.391342,39.915894",
+            "distance": "1235",
+            "duration": "1274",
+            "steps": [
+              {
+                "instruction": "步行391米左转",
+                "road": "",
+                "distance": "391",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门路步行80米右转",
+                "road": "东华门路",
+                "distance": "80",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行538米左转",
+                "road": "",
+                "distance": "538",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿西华门大街步行105米右转",
+                "road": "西华门大街",
+                "distance": "105",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿北长街步行121米到达西华门",
+                "road": "北长街",
+                "distance": "121",
+                "action": "",
+                "assistant_action": "到达西华门"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": [
+              {
+                "name": "5路加车德胜门区间(德胜门--菜户营桥)",
+                "distance": "1880",
+                "duration": "1144",
+                "departure_stop": {
+                  "name": "西华门"
+                },
+                "arrival_stop": {
+                  "name": "前门西"
+                },
+                "via_stops": [
+                  {
+                    "name": "南长街"
+                  }
+                ]
+              }
+            ]
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        },
+        {
+          "walking": {
+            "origin": "",
+            "destination": "",
+            "distance": "",
+            "duration": "",
+            "steps": []
+          },
+          "bus": {
+            "buslines": [
+              {
+                "name": "9路(靛厂新村--金台路口西)",
+                "distance": "3284",
+                "duration": "1178",
+                "departure_stop": {
+                  "name": "前门西"
+                },
+                "arrival_stop": {
+                  "name": "北京站前街"
+                },
+                "via_stops": [
+                  {
+                    "name": "前门东"
+                  },
+                  {
+                    "name": "正义路"
+                  },
+                  {
+                    "name": "台基厂路口西"
+                  },
+                  {
+                    "name": "崇文门西"
+                  },
+                  {
+                    "name": "北京站西街"
+                  }
+                ]
+              },
+              {
+                "name": "142路(丽泽桥北--慧忠里)",
+                "distance": "3285",
+                "duration": "1178",
+                "departure_stop": {
+                  "name": "前门西"
+                },
+                "arrival_stop": {
+                  "name": "北京站前街"
+                },
+                "via_stops": [
+                  {
+                    "name": "前门东"
+                  },
+                  {
+                    "name": "台基厂路口西"
+                  },
+                  {
+                    "name": "崇文门西"
+                  }
+                ]
+              }
+            ]
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        },
+        {
+          "walking": {
+            "origin": "116.427177,39.906883",
+            "destination": "116.427734,39.903961",
+            "distance": "449",
+            "duration": "502",
+            "steps": [
+              {
+                "instruction": "沿北京站街步行182米左转",
+                "road": "北京站街",
+                "distance": "182",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行38米直行",
+                "road": "",
+                "distance": "38",
+                "action": "直行",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行101米右转",
+                "road": "",
+                "distance": "101",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行62米右转",
+                "road": "",
+                "distance": "62",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行43米左转",
+                "road": "",
+                "distance": "43",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行23米到达目的地",
+                "road": "",
+                "distance": "23",
+                "action": "",
+                "assistant_action": "到达目的地"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": []
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        }
+      ]
+    },
+    {
+      "duration": "3891",
+      "walking_distance": "1961",
+      "segments": [
+        {
+          "walking": {
+            "origin": "116.397438,39.909229",
+            "destination": "116.406502,39.916019",
+            "distance": "1502",
+            "duration": "1618",
+            "steps": [
+              {
+                "instruction": "步行391米右转",
+                "road": "",
+                "distance": "391",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门路步行79米左转",
+                "road": "东华门路",
+                "distance": "79",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门路步行539米右转",
+                "road": "东华门路",
+                "distance": "539",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门大街步行107米向左前方直行",
+                "road": "东华门大街",
+                "distance": "107",
+                "action": "向左前方直行",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "沿东华门大街步行307米左转进入左侧道路",
+                "road": "东华门大街",
+                "distance": "307",
+                "action": "左转",
+                "assistant_action": "进入左侧道路"
+              },
+              {
+                "instruction": "沿北河沿大街辅路步行79米到达锡拉胡同",
+                "road": "北河沿大街辅路",
+                "distance": "79",
+                "action": "",
+                "assistant_action": "到达锡拉胡同"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": [
+              {
+                "name": "60路(黄寺总政大院--龙潭公园)",
+                "distance": "2417",
+                "duration": "1395",
+                "departure_stop": {
+                  "name": "锡拉胡同"
+                },
+                "arrival_stop": {
+                  "name": "崇文门西"
+                },
+                "via_stops": [
+                  {
+                    "name": "南河沿"
+                  },
+                  {
+                    "name": "正义路南口"
+                  },
+                  {
+                    "name": "台基厂路口西"
+                  }
+                ]
+              }
+            ]
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        },
+        {
+          "walking": {
+            "origin": "116.414719,39.900818",
+            "destination": "116.416908,39.901081",
+            "distance": "220",
+            "duration": "264",
+            "steps": [
+              {
+                "instruction": "沿崇文门西大街辅路步行111米左转",
+                "road": "崇文门西大街辅路",
+                "distance": "111",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行10米到达目的地",
+                "road": "",
+                "distance": "10",
+                "action": "",
+                "assistant_action": "到达目的地"
+              },
+              {
+                "instruction": "步行1米右转",
+                "road": "",
+                "distance": "1",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行99米到达崇文门",
+                "road": "",
+                "distance": "99",
+                "action": "",
+                "assistant_action": "到达崇文门"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": [
+              {
+                "name": "地铁2号线外环(西直门--西直门)",
+                "distance": "1040",
+                "duration": "330",
+                "departure_stop": {
+                  "name": "崇文门"
+                },
+                "arrival_stop": {
+                  "name": "北京站"
+                },
+                "via_stops": []
+              }
+            ]
+          },
+          "entrance": {
+            "name": "D西南口"
+          },
+          "exit": {
+            "name": "C东南出口"
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        },
+        {
+          "walking": {
+            "origin": "116.427284,39.904984",
+            "destination": "116.427734,39.903961",
+            "distance": "239",
+            "duration": "284",
+            "steps": [
+              {
+                "instruction": "步行111米直行",
+                "road": "",
+                "distance": "111",
+                "action": "直行",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行1米到达目的地",
+                "road": "",
+                "distance": "1",
+                "action": "",
+                "assistant_action": "到达目的地"
+              },
+              {
+                "instruction": "步行62米右转",
+                "road": "",
+                "distance": "62",
+                "action": "右转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行43米左转",
+                "road": "",
+                "distance": "43",
+                "action": "左转",
+                "assistant_action": ""
+              },
+              {
+                "instruction": "步行23米到达目的地",
+                "road": "",
+                "distance": "23",
+                "action": "",
+                "assistant_action": "到达目的地"
+              }
+            ]
+          },
+          "bus": {
+            "buslines": []
+          },
+          "entrance": {
+            "name": ""
+          },
+          "exit": {
+            "name": ""
+          },
+          "railway": {
+            "name": "",
+            "trip": ""
+          }
+        }
+      ]
+    }
+  ]
+}

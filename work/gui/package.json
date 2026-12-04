@@ -1,0 +1,11 @@
+{
+  "name": "gui-check-deps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "开发期 GUI 验收依赖（不进交付链路）",
+  "type": "module",
+  "dependencies": {
+    "earth-showroom": "file:../..",
+    "playwright": "1.49.1"
+  }
+}

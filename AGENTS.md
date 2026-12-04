@@ -1,0 +1,236 @@
+# AGENTS.md — 高德空间智能商业决策哨兵
+
+本文件是当前工程的权威说明。描述以现有源码和可执行检查为准；不保留历史轮次记录，也不以旧报告代替本次验证。
+
+## 项目概述
+
+单页交互式三维地球展厅，提供八城天气与汇率、全球首都浏览、中国全境 34 个省级行政中心、日地视角、上帝视角（GE）和气候智能体（MA）。主版本为 `index.html` 单文件前端（内联 CSS 与 JavaScript），由 `serve.mjs` 提供静态托管和 API 代理；天气、汇率、气候风险、LLM 四组核心同时供 Node 与 Supabase Edge Function 使用。
+
+- 前端无框架、无 npm 运行时依赖；开发脚本见 `package.json`。
+- Three.js 0.185.0、Cesium 1.124.0、satellite.js 6.0.2、pbf 3.3.0、i18next 27.2.7 以本地 `vendor/` 为主路径；供应链基线见 `vendor/vendor-lock.json` 与 `vendor/VENDORS.md`。
+- 六语资源为 `src/locales/{ar,zh,en,fr,ru,es}.json`；`resources.generated.js` 由 `work/build-locales.mjs` 生成，不手工编辑。
+- 城市与边界数据内联于 `index.html` 的 `data-cities`、`data-capitals`、`data-china-cities`、`data-geo`；冻结样例与 SDG 快照分别位于 `data/samples/`、`data/climate/`。
+- 主版本需 Node.js 18+；服务器只监听 `127.0.0.1`，不监听所有网卡。
+
+## 当前架构
+
+### 渲染与预览
+
+主版本 `mountRenderer()` 的降级顺序固定为：
+
+1. `WebGPURenderer` 原生 WebGPU；
+2. `WebGPURenderer` 使用 WebGL2 上下文并以 `forceWebGL: true` 降级；
+3. `WebGLRenderer` 最终兜底；全部失败时显示明确错误。
+
+大气光晕与晨昏线材质优先使用 TSL 节点材质；仅有经典 WebGL 构建时使用 GLSL 兜底。不得把主版本概括为“只支持 WebGL”或把 WebGL2 降级写成直接创建 `WebGLRenderer`。主要证据为 `index.html` 的 `mountRenderer()`、`buildAtmosphere()`、`createSurfaceMaterial()`。注意第 2 条与第 3 条链路对外暴露相同的 `webgl` 渲染器标识，只有原生 WebGPU 成功才可判定为 WebGPU 生效。
+
+`offline-preview/高德空间智能商业决策哨兵-离线预览.html` 是构建产物，不手工编辑：
+
+- 内联 `three.module.js` 的 WebGL 构建，不使用 WebGPU；GE 不可用。
+- `file://` 恒走 stub，重放内联冻结样例并调用真实四组 core。
+- HTTP(S) 下先探测 `/api/health`；`ok && service === 'earth-showroom'` 成功时进入 server 模式，随后所有请求经 `RAW_FETCH` 透传真实服务器，包括 `/api/llm/*`。
+- `x-ge-key`、`authorization`、`x-ge-provider` 的剥离只发生在 stub 的 LLM 分支；server 模式不剥离。
+- 预览运行时分发与模式判定见 `work/build-standalone.mjs` 的 `RUNTIME_JS`。
+
+### 设置与持久化
+
+`index.html` 的 `store` 会自动添加 `earth.` 前缀。设置项及实际 localStorage 键如下：
+
+| 设置 | 逻辑键 | 实际键 | 取值 |
+|---|---|---|---|
+| 渲染分辨率 | `earth.res` | `earth.res` | `0.5` / `0.75` / `1` / `1.25`（50/75/100/125%） |
+| 目标帧率 | `earth.fps` | `earth.fps` | `0` / `30` / `60` / `120` |
+| 大气光晕 | `earth.atmo` | `earth.atmo` | `on` / `off` |
+| 黄昏线 | `earth.term` | `earth.term` | `on` / `off` |
+| 显示太阳 | `earth.sun` | `earth.sun` | `on` / `off` |
+| 上帝视角 | `earth.godseye` | `earth.godseye` | `on` / `off` |
+| 界面动效 | `earth.anims` | `earth.anims` | `on` / `off` |
+| 玻璃质感 | `earth.glass` | `earth.glass` | `on` / `off` |
+| 浅色模式 | `earth.light` | `earth.light` | `on` / `off` |
+| 上帝视角会话与偏好 | `ge_style`、`ge_starlink`、`ge_radar_alpha`、`ge_imagery_date`、`ge_route_kind`、`ge_cockpit`、`ge_detect`、`ge_tour` | 同名加前缀 | 视觉风格、星链选装、雷达透明度、影像日期、路线方式、座舱跟随、检测视图、巡检进度 |
+| 智能体偏好与档案 | `ma_provider`、`ma_tts`、`ma_profiles` | `earth.ma_provider`、`earth.ma_tts`、`earth.ma_profiles` | provider 选择、播报开关、研判档案数组 |
+| 高德地图与出行 | `amap_master`、`amap_skill_lbs`、`amap_skill_jsapi`、`amap_skill_android`、`amap_skill_ios`、`amap_cli_gui` | `earth.amap_master`、`earth.amap_skill_lbs`、`earth.amap_skill_jsapi`、`earth.amap_skill_android`、`earth.amap_skill_ios`、`earth.amap_cli_gui` | 全部 `on` / `off`，**默认全 `off`**；`amap_skill_android` / `amap_skill_ios` 为 `settings.stub` 占位项，始终禁用（不回写 `on`）；`file://` 预览下一次会话内强制置灰。前端只产生声明对象 `window.__EARTH_AMAP_DECLARATION__`（`earth.amap.declaration/1`，`mode: "declaration-only"`），**不 import、不执行任何 Skill 脚本** |
+
+档案持久化只有 `earth.ma_profiles` 一个键，不存在 `ma_archives`。
+
+非法持久化值回退默认；系统偏好触发的自动切换不写入 store。GE 的两条密钥逻辑键为 `ge_key_firms`、`ge_key_openai`，实际键是 `earth.ge_key_firms`、`earth.ge_key_openai`；MA 用户密钥实际键为 `earth.ma_key`。不得把这些键写成无前缀的 `ge_key_*`。
+
+### GE 与 MA
+
+- GE 由 `GE_LAYER_DEFS` 注册当前 14 层，`GE_LOADERS` 分发加载；Cesium 与 Three.js 舞台互斥。GE 需要 WebGL2，预览版不提供 GE。
+- GE 另提供六种视觉风格、航线巡检、座舱跟随与检测视图，图层与视角状态可生成 `#ge_share=` 分享链接复原（分享链接 v1 按图层 id 编码，见 `LICENSE-NOTES.md` 第四节）。语音问答由 `GE_VOICE_TOOLS` 注册 21 个工具，并带数量自测断言。
+- GE 图层状态按数组下标持久化于 `ge_layers_v2`；新增图层只能追加表尾，不得重排或删除既有项。
+- MA 工具注册表 `MA_TOOLS` 当前有 29 个工具：九个气候工具、15 个高德工具（`amap_geo`、`amap_regeocode`、`amap_ip_location`、`amap_weather`、`amap_direction_bicycling`、`amap_direction_walking`、`amap_direction_driving`、`amap_direction_transit`、`amap_distance`、`amap_text_search`、`amap_around_search`、`amap_search_detail`、`amap_schema_navi`、`amap_schema_take_taxi`、`amap_schema_personal_map`，与 `shared/amap-spec.mjs` 白名单 1:1）、`globe_fly_to`、`globe_mark_risk`、`globe_reset_view`、`profile_save`、`profile_query`。数量在 `maSelfTest` 内自测。
+- 默认研判由 `MA_DEFAULT_STEPS` 单一决定，九步：`amap_geo`（地名先落 GCJ-02 锚点）、温度、空气、洪涝、气旋、地震、野火、灾害事件、SDG；主版本与预览版同源。`MA_STEP_LIMIT = 16`，派生步预算 `MA_REPLAN_STEPS = 2`。
+- 商业评估模型是**本项目自算**，单一事实源在 `supabase/functions/shared/business-model.mjs`：五维门店选址分（footfall 0.22 / competition 0.18 / access 0.22 / resilience 0.26 / demand 0.12）、商圈韧性（climate 0.35 / redundancy 0.20 / emergency 0.20 / transit 0.15 / substitute 0.10，木桶最低口径）、应急经营预案（按已评级灾种生成）。缺证据权重 ≥ 0.30 即 `score === null`，不做兜底打分；七类气候风险降为「经营韧性」子工具，SDG 权重恒为 0。平台自带评分/热度只登记不计分。
+- 城市综合风险只纳入 `assessment_status=rated` 且 `risk_level` 非空的成功项；无可评级项时为“证据不足”，不等于低风险。SDG 是国家背景，不参与城市评级；在线与样例不合并为实时结论。
+- 洪涝流量预报当前不评级；空气使用完整 24 小时 PM2.5 均值，WAQI 的 US AQI 是指数而非浓度。冻结样例保留原始日期，不平移到今天。
+- 研判报告按 15 个分区板块渲染（`#maReport` 下 `.ma-sec-block[data-sec]`，顺序 summary → meta），每块独立五态（`idle/loading/ready/empty/error`，另加 `absent` 表示无该维数据）与独立 rAF 首绘，登记表为 `MA_SEC_DEFS`。渲染入口仍是 `maRenderReport(a)`，经 `maSecApplyArchive` 落到分区状态；`maSecPaint` 按 `[语言, 状态, 数据摘要]` 签名去重，epoch 递增丢弃过期回包。`?ma_debug` 暴露 `window.__MA.sections`（`state`/`paintCount`/`apply`/`begin`/`abort`）用于排障，非稳定 API。
+- 加载生命周期（2026-12-04）：`loading → ready` 走最低显示时长守卫，`st.loadAt` 记录进入加载的时刻，未满 `--t-hold` 时挂单个 `holdTimer` 延后切换（骨架与 `aria-busy=true` 保持），由 `maSecBeginRun`/`maSecApplyArchive`/`maSecAbort`/切语言四处 `maSecClearHolds()` 统一清理；`empty/error` 立即切换，不等时长，避免失败被"润色"。呈现动画 `maSecReveal(node, index)` 走原生 WAAPI（`opacity 0→1` + `translateY(-8px)→none`，`duration=--t-in`、`easing=--ease`、`fill:'backwards'`），延迟按 `MA_SEC_DEFS` 位次取 `--t-step` 阶梯、8 步封顶；只有 `prev ∈ {loading, error}` 才播，首屏、切语言、签名去重不播。`prefers-reduced-motion:reduce` 或 `html[data-anims="off"]` 下动画早返回、骨架与文案保留。
+- 首页「商业决策台」同口径分区 7 块（`#bizBoard` 下）：`#bizBoardStatus`（`role=status`，定高状态区 + SpinKit 造型加载环）、三张 `.bizCard[data-biz-card]`（selection/district/playbook，各带 `data-state`/`aria-busy`/`.bizCard-skel`/`[data-role="state"]`）、`#bizCompareList`（行级 `data-state` 键控同步，不再整表重建）、`#bizPresetBtns`（签名变化才重绘）、`#bizBoardEmpty`（空态提示）。状态机在 `BIZ_UI`（`state/site/err/loadAt/holdTimer/settled/animate`），写入口只有 `bizBoardLoading`/`bizBoardError`/`maBus.on('report')`，`bizRenderBoard(opts)` 只做分发。点击 `bizStartSite` 当帧置 loading（请求参数、`presetPlan`、`maSubmit` 一字未改）；回包按 `anchor.location` 与 `site.center` 曼哈顿距离 ≤0.002° 归位，旧回包不会写到别的点位；`maFinishError` 与 `busy=false 且未 settled` 都归 error，不留永久骨架。`window._BIZ = {render, start, state, ui, error}` 为调试口，非稳定 API。
+
+### 数据模式
+
+- `node serve.mjs --offline` 或 `GE_OFFLINE=1` 启用进程级样例模式；页面 `?offline=1` 经 `x-ge-mode:mock` 头影响本页 API 请求。
+- 服务端 stub 只替换代理数据源，不放宽参数校验、白名单、契约、缓存或熔断；未覆盖请求返回失败语义，不伪造数据。
+- 浏览器直连图层不受服务端离线桩约束，仍可能外联。只有以 `file://` 打开的单文件预览版保证零 HTTP/HTTPS 外联。
+
+### 高德通道（`/api/amap/*`）
+
+- **两套口径并存，不得混写**：气候契约是 `data_mode = live | sample | snapshot`（见 `supabase/functions/climate/core.mjs`）；高德通道单独使用四态 `realtime | cached | frozen-sample | unreachable`，只出现在 `/api/amap/*` 响应头 `x-amap-data-mode` 与 body 的 `data_mode`，以及 `/api/health` 的 `amap.mode`。
+- `realtime` = 本次上游调用成功；`cached` = TTL 内或 stale 窗口内回退旧值；`frozen-sample` = 离线/预览模式重放 `data/samples/amap/` 中「工具名 + 规范化参数」精确匹配的样例；`unreachable` = Key 缺失、端点被拒、超时、网络失败且无缓存、样例缺失、限流。
+- `unreachable` 响应**没有** `data` 字段，也不会给出 0 分或“无风险”结论；调用方必须按失败处理，不得用 `?? 0` 兜底。
+- 工具白名单是 15 个 exact 名（`shared/amap-spec.mjs`），**不许**改回 `maps_schema_*` 之类通配；参数校验在服务端做，`args` 非法直接 `400 invalid_params`。
+- Key 只在服务端：回退链 `AMAP_MCP_WEB_SERVICE_KEY` → `AMAP_WEBSERVICE_KEY` → `AMAP_KEY`；端点默认 `https://mcp.amap.com/mcp`，可用 `AMAP_MCP_URL` 覆盖（仅 https 公网）。Key 必须是**Web 服务**平台 Key；JS API Key 会 `USERKEY_PLAT_NOMATCH`。
+- 自建令牌桶（容量 6、补充 12/min）与 TTL 缓存是**本项目**防护，不是高德官方配额。
+
+## 启动、API 与 Edge 命令
+
+以下命令均在项目根目录执行。
+
+```bash
+# 主版本
+node serve.mjs
+# http://localhost:8787
+# Windows: start.bat；macOS/Linux: start.sh
+
+# 服务端离线演示
+node serve.mjs --offline
+curl http://localhost:8787/api/health
+
+# 天气与汇率
+curl 'http://localhost:8787/api/weather?city=beijing'
+curl 'http://localhost:8787/api/weather?lat=39.9&lon=116.4'
+curl http://localhost:8787/api/rates
+
+# GE 代理
+# /api/celestrak/:group  group: stations/visual/gps-ops/glo-ops/galileo/geo/starlink
+# /api/launches  /api/cyclones
+# /api/firms?west=&south=&east=&north=&day=1  /api/firms/status
+# /api/voice/token（POST，x-ge-key）
+# /api/fires/perimeters?west=&south=&east=&north=
+# /api/route?kind=car|bike|foot&from=lon,lat&to=lon,lat
+# /api/gtfs/:feed  /api/gbfs?system=
+
+# 九条气候路由
+# /api/climate/heat?city=beijing
+# /api/climate/air?lat=39.9&lon=116.4
+# /api/climate/flood?city=beijing
+# /api/climate/cyclones?city=tokyo
+# /api/climate/earthquakes?city=tokyo&radius=300&days=7
+# /api/climate/wildfire?city=newyork
+# /api/climate/disasters?city=beijing
+# /api/climate/sdg?country=CHN
+# /api/climate/status
+
+# LLM 代理
+# POST /api/llm/exchange  长期密钥换 30 分钟 HMAC 短期令牌；无密钥返回 demo 语义
+# POST /api/llm/chat      Bearer 短期令牌、tools 往返、SSE 流式
+```
+
+### Supabase Edge Function 部署
+
+当前没有 Supabase 本地配置文件，也没有集中端点配置。部署使用平台默认 JWT 网关；前端不会自动携带 Supabase JWT，不能把本地同源 API 的访问方式直接当作 Edge 访问方式。端点替换必须修改源码并验证，不存在通过本地配置统一替换端点的前提。
+
+```bash
+supabase functions deploy weather --project-ref <project-ref>
+supabase functions deploy rates --project-ref <project-ref>
+supabase functions deploy climate --project-ref <project-ref>
+supabase functions deploy llm --project-ref <project-ref>
+
+# 可选：通过 Supabase secrets 配置服务端密钥
+supabase secrets set LLM_API_KEY=<secret> --project-ref <project-ref>
+```
+
+Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missing`；其余八条气候路由可用。LLM 为可选部署，未配置密钥时 `exchange` 返回 demo 语义。
+
+## 核心文件边界
+
+| 路径 | 职责与修改约束 |
+|---|---|
+| `index.html` | 主前端全部 UI、CSS、Three.js 场景、GE、MA、状态与交互；改动前通读相关区段，关注全局状态 `S`、CSS 令牌和事件绑定 |
+| `serve.mjs` | 静态托管、健康检查、离线桩、GE 专属代理、气候与 LLM 路由注册；出站 URL 经白名单和公网地址校验 |
+| `supabase/functions/weather/core.mjs` | 天气核心；与 Node/Deno 共享，修改需两端验证 |
+| `supabase/functions/weather/index.ts` | Deno 入口，仅包装核心逻辑 |
+| `supabase/functions/rates/core.mjs` | 汇率核心及兜底；与 Node/Deno 共享 |
+| `supabase/functions/rates/index.ts` | Deno 入口 |
+| `supabase/functions/climate/core.mjs` | 九条气候路由、统一契约、阈值、缓存、熔断与快照注入；服务端密钥只从环境变量读取 |
+| `supabase/functions/climate/index.ts` | Deno 入口；Edge 无 SDG 快照 |
+| `supabase/functions/llm/core.mjs` | LLM 密钥交换、对话、provider/模型白名单、限流、SSE 与错误脱敏 |
+| `supabase/functions/llm/index.ts` | 可选 Deno 入口 |
+| `supabase/functions/shared/samples.mjs` | Node 与预览共用的样例签名匹配和重放实现 |
+| `src/locales/` | 六语权威资源；改文案后运行 `npm run locales:build` 与 `npm run locales:check` |
+| `data/samples/` | 冻结上游样例及 manifest；由 `work/build-sample-data.mjs` 录制，不手工伪造 |
+| `data/climate/` | 版本化 SDG 快照；国家数量见快照 manifest |
+| `work/build-standalone.mjs` | 单 HTML 预览构建器及内联预览运行时；产物模板由脚本维护 |
+| `work/check-html.mjs` | 脚本语法、文档路径和本地 markup 不变量检查 |
+| `work/fetch-vendor.mjs` | 本地依赖下载与 SHA-256 基线维护 |
+| `work/pack.mjs` | 打包边界、疑似密钥、体积与 CRC 检查；不代替人工审查 |
+
+## 开发规约
+
+- 最小化改动：只改任务相关文件，不顺手重构，不修改其他 Agent 的文件，不删除未授权文件。
+- 保持单文件前端和共享 core 架构；共享 `core.mjs` 仅使用 Web 标准 API，不引入 Node/Deno 专有运行时 API。
+- 新增数据源先登记 `DATA_SOURCES.md`，再实现代理、前端调用和归因；保留许可证与来源信息。
+- 新增 GE 图层须同步注册 `GE_LAYER_DEFS`、`GE_LOADERS` 和对应 `geLoad*()`；只追加注册表，保留 `ge_layers_v2` 的下标兼容性。
+- 新增 MA 工具通过 `maRegisterTool` 注册，提供 JSON Schema、参数校验、明确错误和六语文案；不得绕过工具注册表直调业务逻辑。
+- 新增气候能力沿用统一契约，保留 `sources`、`as_of`、`disclaimer`、`assessment_status`、`data_mode`、`missing` 等字段；证据不足不得降级成低风险。
+- 修改设置时同步 HTML 控件、事件处理、`store` 键、默认值、非法值回退和六语资源；密钥键名必须核对实际 `earth.` 前缀。
+- 修改渲染器或材质时保留 WebGPU → WebGL2 → WebGLRenderer 与 TSL → GLSL 的真实降级顺序。
+- 修改预览逻辑时同时考虑 stub 与 server 模式；不得在 server 透传分支剥离密钥或改变真实服务器语义。
+- 构建产物、生成资源、模板和冻结数据不手工编辑；通过对应生成脚本重建。
+- 涉及 UI、交互或渲染的改动须在目标浏览器实际验证；静态检查、类型检查或旧运行记录不等于功能验收。
+
+## 密钥安全禁令
+
+Agent 不得读取、展示、复制、记录、上传或转发真实密钥值，包括 `.env` 内容；不得把密钥写入源码、文档、日志、截图、样例或响应，不得发送到对应功能上游以外的任何目标。
+
+- 用户密钥仅在既有代码通路中流动：用户浏览器界面 → 本机代理 → 对应功能上游；Agent 不参与。
+- 服务端密钥只从环境变量读取；录制样例时禁用密钥子源，拒绝录制 URL 含 token/key 形态参数的响应。
+- 日志只允许 provider、模型、会话哈希等非敏感字段；上游错误出站前必须脱敏。
+- 不得为了“检查配置”读取 `.env`。只允许使用变量名、占位符和 `.env.example`。
+
+详细模型与处置流程见 `SECURITY.md`。
+
+## 验证范围
+
+```bash
+# 文档改动后的基础验证
+npm run validate
+
+# 按改动范围选择的现有检查
+npm run locales:check
+npm run check:i18n
+npm run check:vendor
+npm run check:backend
+npm run check:climate
+npm run check:business
+npm run check:llm
+npm run check:offline
+node work/fetch-climate-data.mjs --check
+node work/build-sample-data.mjs --check
+node work/build-standalone.mjs --check
+node work/fix-china-boundary.mjs --check
+node work/pack.mjs --dry-run
+node --test work/check-pack.mjs
+
+# 分区加载 / 呈现动画的浏览器验收（开发期脚本，需 playwright；优先 chromium，缺失时用系统 Edge）
+node work/sec-scenarios.mjs --port 8911      # 报告 15 分区 A/B/C/D + E1–E4
+node work/motion-scenarios.mjs --port 8912   # 点击加载 / 最低时长 / 阶梯呈现 / 空·错态 / 弱网·减少动效·CLS
+```
+
+- `npm run validate` 等于 `check-locales + check-html`，不是全量测试套件。
+- `check-html` 的文档路径检查主要覆盖 `AGENTS.md` 与本机 Qoder 命令文档（若存在），不遍历全部 Markdown；`SECURITY.md`、`DATA_SOURCES.md` 等文档引用须另行人工核对。
+- `check-html` 还检查内联与指定脚本语法及本地 markup 不变量，不等同于在线 W3C 校验或浏览器验收。
+- `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。`check:business` 只跑 `business-model.mjs` 的纯计算单测（无网络、无 DOM）。
+- `check:offline` 需要已存在的样例和预览产物；预览段缺产物时会跳过。
+- `sec-scenarios` / `motion-scenarios` 需要 `work/gui` 或 `work/.gui-tools` 下安装 playwright；两者都失败时才回退系统 Edge（`channel:'msedge'`）。前者驱动 `window.__MA.sections` 调试口，后者走真实鼠标点击（脚本会先收起 `#maPanel` 再点决策台）。缺依赖时脚本直接报错退出，不留"跳过"假通过。
+- 打包前必须审查 `--dry-run` 清单；打包器会跳过环境文件、`.git/`、`node_modules/` 与本地 Agent 状态目录，但不会自动排除日志、PDF/PPTX 或带日期的 GUI 审计截图目录。
+- 只报告本次实际执行且成功的结果，不预填测试通过数、预览字节数或打包文件数。
+- 文档只保留入口、环境、安全、数据、许可、合规与能力清单类文档；阶段交付报告、验收记录、会话计划不入门仓库，需要复核时以命令实际输出为准。
+
+## 仓库与恢复
+
+当前目录原本是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪，忽略本地 Agent 状态目录、`.env` / `.env.*`（保留 `.env.example`）、`*.log`、审计截图目录与 `node_modules/`。但 2026-12-04 交付的这份副本**不含 `.git/`**（`git rev-parse` 直接失败），`git status` / `git diff` / `git checkout` 均不可用；该副本改动前的 `index.html` 与六语 JSON 副本已放在仓库外的 `../纤璐-城市气候风险哨兵-基线-2026-12-04/`，需要回滚时以它为准。若日后重新克隆出带 `.git/` 的副本，上述 Git 复核方式才成立。
+
+删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。仍未建立仓库属性文件与 Agent 忽略配置；Supabase 本地配置与 GUI 运行依赖目录当前也不存在，不得把依赖这些配置的旧流程写成可用步骤。

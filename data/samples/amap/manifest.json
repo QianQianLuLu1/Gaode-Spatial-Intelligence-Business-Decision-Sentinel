@@ -1,0 +1,493 @@
+{
+  "version": 1,
+  "captured_at": "2026-12-03T17:25:57.226Z",
+  "source": {
+    "name": "高德地图 MCP Server",
+    "url": "https://lbs.amap.com/api/mcp-server/summary",
+    "license": "高德开放平台服务条款"
+  },
+  "endpoint": "https://mcp.amap.com/mcp",
+  "note": "冻结样例仅用于离线演示与契约测试；数值为采集时快照，不代表当前实况。",
+  "tools": [
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "商场",
+        "location": "112.987363,28.194129",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"商场\",\"location\":\"112.987363,28.194129\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--15f10b49d8ce.json",
+      "fetched_at": "2026-12-03T17:25:58.499Z",
+      "bytes": 1133,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "医院",
+        "location": "112.892936,28.192540",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"医院\",\"location\":\"112.892936,28.192540\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--29ddfb592d02.json",
+      "fetched_at": "2026-12-03T17:26:07.950Z",
+      "bytes": 3478,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "地铁站",
+        "location": "112.987363,28.194129",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"地铁站\",\"location\":\"112.987363,28.194129\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--2bd0558acf3a.json",
+      "fetched_at": "2026-12-03T17:25:59.515Z",
+      "bytes": 1507,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "商场",
+        "location": "112.892936,28.192540",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"商场\",\"location\":\"112.892936,28.192540\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--2ea480eb3fb8.json",
+      "fetched_at": "2026-12-03T17:26:06.931Z",
+      "bytes": 2299,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "医院",
+        "location": "112.920564,28.133661",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"医院\",\"location\":\"112.920564,28.133661\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--4dd4a727f5e4.json",
+      "fetched_at": "2026-12-03T17:26:03.823Z",
+      "bytes": 873,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "商场",
+        "location": "112.920564,28.133661",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"商场\",\"location\":\"112.920564,28.133661\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--660538273dfa.json",
+      "fetched_at": "2026-12-03T17:26:02.866Z",
+      "bytes": 666,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "咖啡",
+        "location": "116.397428,39.90923",
+        "radius": "1000"
+      },
+      "args_key": "{\"keywords\":\"咖啡\",\"location\":\"116.397428,39.90923\",\"radius\":\"1000\"}",
+      "file": "samples/maps_around_search--9577258554b9.json",
+      "fetched_at": "2026-12-01T09:45:03.830Z",
+      "bytes": 1649
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "地铁站",
+        "location": "112.892936,28.192540",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"地铁站\",\"location\":\"112.892936,28.192540\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--b60156247cb3.json",
+      "fetched_at": "2026-12-03T17:26:07.480Z",
+      "bytes": 604,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "地铁站",
+        "location": "112.920564,28.133661",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"地铁站\",\"location\":\"112.920564,28.133661\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--bb781de24297.json",
+      "fetched_at": "2026-12-03T17:26:03.350Z",
+      "bytes": 11,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "公交站",
+        "location": "112.920564,28.133661",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"公交站\",\"location\":\"112.920564,28.133661\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--f2996fdda907.json",
+      "fetched_at": "2026-12-03T17:26:04.397Z",
+      "bytes": 3486,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_around_search",
+      "args": {
+        "keywords": "医院",
+        "location": "112.987363,28.194129",
+        "radius": "1500"
+      },
+      "args_key": "{\"keywords\":\"医院\",\"location\":\"112.987363,28.194129\",\"radius\":\"1500\"}",
+      "file": "samples/maps_around_search--f352ad9e8392.json",
+      "fetched_at": "2026-12-03T17:26:00.334Z",
+      "bytes": 4223,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_direction_bicycling",
+      "args": {
+        "origin": "116.397428,39.90923",
+        "destination": "116.427281,39.903719"
+      },
+      "args_key": "{\"destination\":\"116.427281,39.903719\",\"origin\":\"116.397428,39.90923\"}",
+      "file": "samples/maps_direction_bicycling--95bcca8d0ac7.json",
+      "fetched_at": "2026-12-01T09:45:00.566Z",
+      "bytes": 1671
+    },
+    {
+      "tool": "maps_direction_driving",
+      "args": {
+        "origin": "116.397428,39.90923",
+        "destination": "116.427281,39.903719"
+      },
+      "args_key": "{\"destination\":\"116.427281,39.903719\",\"origin\":\"116.397428,39.90923\"}",
+      "file": "samples/maps_direction_driving--2ab52bff6d7d.json",
+      "fetched_at": "2026-12-01T09:45:01.446Z",
+      "bytes": 1483
+    },
+    {
+      "tool": "maps_direction_transit_integrated",
+      "args": {
+        "origin": "112.920564,28.133661",
+        "destination": "112.918824,28.135918",
+        "city": "长沙",
+        "cityd": "长沙"
+      },
+      "args_key": "{\"city\":\"长沙\",\"cityd\":\"长沙\",\"destination\":\"112.918824,28.135918\",\"origin\":\"112.920564,28.133661\"}",
+      "file": "samples/maps_direction_transit_integrated--3168ed3aa734.json",
+      "fetched_at": "2026-12-03T17:26:05.927Z",
+      "bytes": 101,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_direction_transit_integrated",
+      "args": {
+        "origin": "112.987363,28.194129",
+        "destination": "112.984666,28.194886",
+        "city": "长沙",
+        "cityd": "长沙"
+      },
+      "args_key": "{\"city\":\"长沙\",\"cityd\":\"长沙\",\"destination\":\"112.984666,28.194886\",\"origin\":\"112.987363,28.194129\"}",
+      "file": "samples/maps_direction_transit_integrated--38b68e9e392e.json",
+      "fetched_at": "2026-12-03T17:26:01.773Z",
+      "bytes": 101,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_direction_transit_integrated",
+      "args": {
+        "origin": "112.892936,28.192540",
+        "destination": "112.892164,28.190729",
+        "city": "长沙",
+        "cityd": "长沙"
+      },
+      "args_key": "{\"city\":\"长沙\",\"cityd\":\"长沙\",\"destination\":\"112.892164,28.190729\",\"origin\":\"112.892936,28.192540\"}",
+      "file": "samples/maps_direction_transit_integrated--bf85577ab3fb.json",
+      "fetched_at": "2026-12-03T17:26:09.475Z",
+      "bytes": 101,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_direction_transit_integrated",
+      "args": {
+        "origin": "116.397428,39.90923",
+        "destination": "116.427281,39.903719",
+        "city": "北京",
+        "cityd": "北京"
+      },
+      "args_key": "{\"city\":\"北京\",\"cityd\":\"北京\",\"destination\":\"116.427281,39.903719\",\"origin\":\"116.397428,39.90923\"}",
+      "file": "samples/maps_direction_transit_integrated--bfbc6c8cf8e2.json",
+      "fetched_at": "2026-12-01T09:45:02.091Z",
+      "bytes": 13924
+    },
+    {
+      "tool": "maps_direction_walking",
+      "args": {
+        "origin": "112.987363,28.194129",
+        "destination": "112.984666,28.194886"
+      },
+      "args_key": "{\"destination\":\"112.984666,28.194886\",\"origin\":\"112.987363,28.194129\"}",
+      "file": "samples/maps_direction_walking--293d4383c028.json",
+      "fetched_at": "2026-12-03T17:26:01.265Z",
+      "bytes": 598,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_direction_walking",
+      "args": {
+        "origin": "112.892936,28.192540",
+        "destination": "112.892164,28.190729"
+      },
+      "args_key": "{\"destination\":\"112.892164,28.190729\",\"origin\":\"112.892936,28.192540\"}",
+      "file": "samples/maps_direction_walking--8ef814da091f.json",
+      "fetched_at": "2026-12-03T17:26:08.968Z",
+      "bytes": 816,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_direction_walking",
+      "args": {
+        "origin": "116.397428,39.90923",
+        "destination": "116.427281,39.903719"
+      },
+      "args_key": "{\"destination\":\"116.427281,39.903719\",\"origin\":\"116.397428,39.90923\"}",
+      "file": "samples/maps_direction_walking--c41ceedefa2e.json",
+      "fetched_at": "2026-12-01T09:45:01.012Z",
+      "bytes": 1728
+    },
+    {
+      "tool": "maps_direction_walking",
+      "args": {
+        "origin": "112.920564,28.133661",
+        "destination": "112.918824,28.135918"
+      },
+      "args_key": "{\"destination\":\"112.918824,28.135918\",\"origin\":\"112.920564,28.133661\"}",
+      "file": "samples/maps_direction_walking--c4645ca7a5c4.json",
+      "fetched_at": "2026-12-03T17:26:05.370Z",
+      "bytes": 1062,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_distance",
+      "args": {
+        "origins": "116.397428,39.90923",
+        "destination": "116.427281,39.903719"
+      },
+      "args_key": "{\"destination\":\"116.427281,39.903719\",\"origins\":\"116.397428,39.90923\"}",
+      "file": "samples/maps_distance--d9223684d314.json",
+      "fetched_at": "2026-12-01T09:45:02.549Z",
+      "bytes": 81
+    },
+    {
+      "tool": "maps_geo",
+      "args": {
+        "address": "长沙五一广场",
+        "city": "长沙"
+      },
+      "args_key": "{\"address\":\"长沙五一广场\",\"city\":\"长沙\"}",
+      "file": "samples/maps_geo--1f8bfc5b5696.json",
+      "fetched_at": "2026-12-03T17:25:57.805Z",
+      "bytes": 422,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_geo",
+      "args": {
+        "address": "天安门",
+        "city": "北京"
+      },
+      "args_key": "{\"address\":\"天安门\",\"city\":\"北京\"}",
+      "file": "samples/maps_geo--223fb61462c8.json",
+      "fetched_at": "2026-12-01T09:44:58.681Z",
+      "bytes": 212
+    },
+    {
+      "tool": "maps_geo",
+      "args": {
+        "address": "长沙洋湖国家湿地公园",
+        "city": "长沙"
+      },
+      "args_key": "{\"address\":\"长沙洋湖国家湿地公园\",\"city\":\"长沙\"}",
+      "file": "samples/maps_geo--305dac100abe.json",
+      "fetched_at": "2026-12-03T17:26:02.300Z",
+      "bytes": 413,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_geo",
+      "args": {
+        "address": "长沙梅溪湖",
+        "city": "长沙"
+      },
+      "args_key": "{\"address\":\"长沙梅溪湖\",\"city\":\"长沙\"}",
+      "file": "samples/maps_geo--c4dafb9ff111.json",
+      "fetched_at": "2026-12-03T17:26:06.415Z",
+      "bytes": 213,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_geo",
+      "args": {
+        "address": "长沙芙蓉广场(地铁站)",
+        "city": "长沙"
+      },
+      "args_key": "{\"address\":\"长沙芙蓉广场(地铁站)\",\"city\":\"长沙\"}",
+      "file": "samples/maps_geo--cbd8cf0aa075.json",
+      "fetched_at": "2026-12-03T17:26:00.784Z",
+      "bytes": 222,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_geo",
+      "args": {
+        "address": "长沙博才中海小学(公交站)",
+        "city": "长沙"
+      },
+      "args_key": "{\"address\":\"长沙博才中海小学(公交站)\",\"city\":\"长沙\"}",
+      "file": "samples/maps_geo--ce72fce5af30.json",
+      "fetched_at": "2026-12-03T17:26:04.927Z",
+      "bytes": 222,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_geo",
+      "args": {
+        "address": "长沙麓云路(地铁站)",
+        "city": "长沙"
+      },
+      "args_key": "{\"address\":\"长沙麓云路(地铁站)\",\"city\":\"长沙\"}",
+      "file": "samples/maps_geo--e1aa25475868.json",
+      "fetched_at": "2026-12-03T17:26:08.433Z",
+      "bytes": 222,
+      "scenario": "changsha-demo"
+    },
+    {
+      "tool": "maps_ip_location",
+      "args": {
+        "ip": "220.181.38.148"
+      },
+      "args_key": "{\"ip\":\"220.181.38.148\"}",
+      "file": "samples/maps_ip_location--da6847f68057.json",
+      "fetched_at": "2026-12-01T09:44:59.545Z",
+      "bytes": 122
+    },
+    {
+      "tool": "maps_regeocode",
+      "args": {
+        "location": "116.397428,39.90923"
+      },
+      "args_key": "{\"location\":\"116.397428,39.90923\"}",
+      "file": "samples/maps_regeocode--95234f1aad2c.json",
+      "fetched_at": "2026-12-01T09:44:59.092Z",
+      "bytes": 76
+    },
+    {
+      "tool": "maps_schema_navi",
+      "args": {
+        "lon": "116.427281",
+        "lat": "39.903719"
+      },
+      "args_key": "{\"lat\":\"39.903719\",\"lon\":\"116.427281\"}",
+      "file": "samples/maps_schema_navi--47a8434d76c6.json",
+      "fetched_at": "2026-12-01T09:45:04.780Z",
+      "bytes": 99
+    },
+    {
+      "tool": "maps_schema_personal_map",
+      "args": {
+        "orgName": "城市气候风险哨兵",
+        "lineList": [
+          {
+            "title": "北京半日",
+            "pointInfoList": [
+              {
+                "name": "天安门",
+                "lon": 116.397428,
+                "lat": 39.90923,
+                "poiId": "B000A83M61"
+              }
+            ]
+          }
+        ]
+      },
+      "args_key": "{\"lineList\":[{\"title\":\"北京半日\",\"pointInfoList\":[{\"name\":\"天安门\",\"lon\":116.397428,\"lat\":39.90923,\"poiId\":\"B000A83M61\"}]}],\"orgName\":\"城市气候风险哨兵\"}",
+      "file": "samples/maps_schema_personal_map--c26928a03312.json",
+      "fetched_at": "2026-12-01T09:45:05.823Z",
+      "bytes": 109
+    },
+    {
+      "tool": "maps_schema_take_taxi",
+      "args": {
+        "slon": "116.397428",
+        "slat": "39.90923",
+        "sname": "天安门",
+        "dlon": "116.427281",
+        "dlat": "39.903719",
+        "dname": "国贸"
+      },
+      "args_key": "{\"dlat\":\"39.903719\",\"dlon\":\"116.427281\",\"dname\":\"国贸\",\"slat\":\"39.90923\",\"slon\":\"116.397428\",\"sname\":\"天安门\"}",
+      "file": "samples/maps_schema_take_taxi--8ca96cfb4575.json",
+      "fetched_at": "2026-12-01T09:45:05.201Z",
+      "bytes": 241
+    },
+    {
+      "tool": "maps_search_detail",
+      "args": {
+        "id": "B0FFKDQS8R"
+      },
+      "args_key": "{\"id\":\"B0FFKDQS8R\"}",
+      "file": "samples/maps_search_detail--2821bd1785e0.json",
+      "fetched_at": "2026-12-01T09:45:04.380Z",
+      "bytes": 478
+    },
+    {
+      "tool": "maps_text_search",
+      "args": {
+        "keywords": "咖啡",
+        "city": "北京"
+      },
+      "args_key": "{\"city\":\"北京\",\"keywords\":\"咖啡\"}",
+      "file": "samples/maps_text_search--f536b1187d28.json",
+      "fetched_at": "2026-12-01T09:45:03.261Z",
+      "bytes": 5041
+    },
+    {
+      "tool": "maps_weather",
+      "args": {
+        "city": "北京"
+      },
+      "args_key": "{\"city\":\"北京\"}",
+      "file": "samples/maps_weather--62656f52910d.json",
+      "fetched_at": "2026-12-01T09:45:00.086Z",
+      "bytes": 935
+    }
+  ],
+  "failures": [],
+  "scenarios": [
+    "changsha-demo"
+  ],
+  "demo": {
+    "city": "changsha",
+    "sites": [
+      "wuyi",
+      "yanghu",
+      "meixihu"
+    ],
+    "measured": true,
+    "captured_at": "2026-12-03T17:25:57.226Z",
+    "keywords": {
+      "target": "商场",
+      "transit": "地铁站",
+      "emergency": "医院"
+    },
+    "radius": "1500"
+  }
+}

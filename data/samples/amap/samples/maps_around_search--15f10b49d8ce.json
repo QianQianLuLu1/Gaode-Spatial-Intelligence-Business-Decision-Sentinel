@@ -1,0 +1,39 @@
+{
+  "pois": [
+    {
+      "id": "B0HAM71MQT",
+      "name": "长沙世茂52+",
+      "address": "建湘路393号世茂环球金融中心裙楼",
+      "typecode": "060101",
+      "photo": "https://aos-comment.amap.com/B0HAM71MQT/comment/content_media_external_file_648032_ss__1769486933504_16483307.jpg"
+    },
+    {
+      "id": "B0FFH8HX0X",
+      "name": "磁铁商场",
+      "address": "菜根香巷8号",
+      "typecode": "061200",
+      "photo": "http://store.is.autonavi.com/showpic/58d763f8ca33470928a544402d70753e"
+    },
+    {
+      "id": "B0LU2AVD0T",
+      "name": "730手机商城(乐一通讯店)",
+      "address": "定王台街道五一大道766号中天广场3楼121号",
+      "typecode": "060000",
+      "photo": "https://store.is.autonavi.com/showpic/ca2a236814a88131c6cba105c6562326"
+    },
+    {
+      "id": "B02DB0US00",
+      "name": "黑石户外商城(联合商厦店)",
+      "address": "五一路549号联合商厦1层",
+      "typecode": "060907",
+      "photo": "https://aos-comment.amap.com/B02DB0US00/comment/484088DE_2341_461D_AE79_429AE2FC2EDA_L0_001_1170_143_1767066193718_00710424.jpg"
+    },
+    {
+      "id": "B0MDF1A8V6",
+      "name": "英皇珠宝",
+      "address": "解放西路188号长沙IFS国金中心3层L323B号",
+      "typecode": "060000",
+      "photo": "https://store.is.autonavi.com/showpic/fb8a0f97194a0b43dfceee5a5cabc513"
+    }
+  ]
+}

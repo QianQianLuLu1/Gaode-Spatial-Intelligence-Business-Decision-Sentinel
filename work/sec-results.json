@@ -1,0 +1,213 @@
+{
+  "startedAt": "2026-12-04T10:45:15.028Z",
+  "base": "http://localhost:8911",
+  "shots": {
+    "A": "A-正常-全量档案.png",
+    "B": "B-加载中-骨架.png",
+    "B2": "B-加载中-中止.png",
+    "C": "C-空数据.png",
+    "D": "D-接口异常-模型不可用.png"
+  },
+  "results": [
+    {
+      "scenario": "A",
+      "name": "15 个板块容器全部存在",
+      "pass": true,
+      "detail": "15"
+    },
+    {
+      "scenario": "A",
+      "name": "无板块停留在 idle/loading",
+      "pass": true,
+      "detail": "summary=ready selection=ready district=ready playbook=ready space=ready resilience=ready excluded=ready observed=ready findings=ready sdg=ready advice=ready chain=ready audit=ready actions=ready meta=ready"
+    },
+    {
+      "scenario": "A",
+      "name": "就绪后无骨架残留",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "A",
+      "name": "14 个可见板块 aria-busy=false",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "A",
+      "name": "每个可见板块有 aria-label",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "A",
+      "name": "证据链行数 = 步骤数 4",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "A",
+      "name": "风险卡片 4 张",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "A",
+      "name": "SDG 分组与口径说明可见",
+      "pass": true,
+      "detail": "5"
+    },
+    {
+      "scenario": "A",
+      "name": "续航等级徽标与五维行可见",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "A",
+      "name": "机器校验如实标注问题数",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "B",
+      "name": "15 板块全部 loading",
+      "pass": true,
+      "detail": "summary=loading selection=loading district=loading playbook=loading space=loading resilience=loading excluded=loading observed=loading findings=loading sdg=loading advice=loading chain=loading audit=loading actions=loading meta=loading"
+    },
+    {
+      "scenario": "B",
+      "name": "加载态全部 aria-busy=true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "B",
+      "name": "加载态出现骨架",
+      "pass": true,
+      "detail": "summary:5 selection:19 district:16 playbook:4 space:10 resilience:18 excluded:2 observed:1 findings:2 sdg:6 advice:4 chain:9 audit:1 actions:3 meta:2"
+    },
+    {
+      "scenario": "B",
+      "name": "加载中文案可读",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "B",
+      "name": "加载态不看历史档案（archive 已清）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "B",
+      "name": "中止后全部 error",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "B",
+      "name": "错误态文案含中止原因",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "C",
+      "name": "空档案不出现 loading",
+      "pass": true,
+      "detail": "summary=empty selection=error district=error playbook=error space=error resilience=empty excluded=absent observed=absent findings=absent sdg=absent advice=absent chain=absent audit=ready actions=absent meta=ready"
+    },
+    {
+      "scenario": "C",
+      "name": "空档案不出现骨架",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "C",
+      "name": "空档案不臆造分数",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "C",
+      "name": "空档案仍给出缺口/无数据说明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "D",
+      "name": "selection 板块报模型不可用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "D",
+      "name": "district 板块报模型不可用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "D",
+      "name": "playbook 板块报模型不可用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "D",
+      "name": "space 板块报模型不可用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "D",
+      "name": "其余板块不受影响（仍 loading）",
+      "pass": true,
+      "detail": "summary=loading findings=loading sdg=loading chain=loading audit=loading"
+    },
+    {
+      "scenario": "E1",
+      "name": "只呈现最后一次档案",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "E1",
+      "name": "单次换档只多绘一次",
+      "pass": true,
+      "detail": "5 → 5"
+    },
+    {
+      "scenario": "E1",
+      "name": "无重复卡片堆积",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "E2",
+      "name": "同一档案重放不重复重建",
+      "pass": true,
+      "detail": "6 → 6"
+    },
+    {
+      "scenario": "E2",
+      "name": "证据链行数稳定",
+      "pass": true,
+      "detail": "4"
+    },
+    {
+      "scenario": "E3",
+      "name": "旧 epoch 的商业结果被丢弃",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "E4",
+      "name": "reduced-motion 下骨架无动画",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "failed": 0,
+  "pageErrors": []
+}

@@ -1,0 +1,123 @@
+{
+  "pois": [
+    {
+      "id": "B0FFIA90VD",
+      "name": "清水村卫生室",
+      "address": "",
+      "typecode": "090300",
+      "photo": "http://store.is.autonavi.com/showpic/eb1b2868e2f9e84e319b404e688c1c39"
+    },
+    {
+      "id": "B0JAOGPGB5",
+      "name": "天顶街道星湖社区卫生服务站",
+      "address": "连湖五路与环湖路交叉口北60米",
+      "typecode": "090300",
+      "photo": "https://store.is.autonavi.com/showpic/2ba16ecd804e2b03144d8fa99e348052"
+    },
+    {
+      "id": "B0L3AST4TX",
+      "name": "天颐社区医院",
+      "address": "映日路与川塘路交叉口西20米",
+      "typecode": "090102",
+      "photo": null
+    },
+    {
+      "id": "B0LRXC1LPO",
+      "name": "天顶社区医院",
+      "address": "映日路与川塘路交叉口西北40米",
+      "typecode": "090102",
+      "photo": null
+    },
+    {
+      "id": "B0FFF4MZF5",
+      "name": "天顶街道社区卫生服务中心",
+      "address": "",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/190cd73d244dd25fec3fc04c3a3908bc"
+    },
+    {
+      "id": "B0J2XHR8DV",
+      "name": "联络村卫生室",
+      "address": "天顶街道下柏家塘20栋8、9号",
+      "typecode": "090300",
+      "photo": "http://store.is.autonavi.com/showpic/d67415395ff7d0adf027c9da4d084bc8"
+    },
+    {
+      "id": "B0FFG0J12G",
+      "name": "天顶街道川塘村卫生室",
+      "address": "黄荆小区26栋3号",
+      "typecode": "090300",
+      "photo": "http://store.is.autonavi.com/showpic/209adfa7ee4861d8121796a9cd89468b"
+    },
+    {
+      "id": "B0FFHQG3C8",
+      "name": "岳麓区天顶街道燕联村卫生室",
+      "address": "柏家塘小区12栋7号",
+      "typecode": "090300",
+      "photo": "http://store.is.autonavi.com/showpic/45049b2b888e6972fff2c9f1a5c138eb"
+    },
+    {
+      "id": "B0HU5AMC9O",
+      "name": "湖南省人民医院(岳麓山院区)",
+      "address": "平川路90号",
+      "typecode": "090101",
+      "photo": "https://aos-comment.amap.com/B0HU5AMC9O/comment/176984593014_1769845935298_39993245.jpg"
+    },
+    {
+      "id": "B0HKVS63A6",
+      "name": "岳麓区梅溪湖街道梅园社区卫生服务站",
+      "address": "和泓·梅溪四季一期北门西南100米",
+      "typecode": "090300",
+      "photo": "https://aos-comment.amap.com/B0HKVS63A6/headerImg/970d634f09e63d46fcc1a681fa67c96b_2048_2048_80.jpg"
+    },
+    {
+      "id": "B0JGLGGDRZ",
+      "name": "湖南湘江新区天顶街道振业社区卫生服务站",
+      "address": "振业城三期B区西南门东南160米",
+      "typecode": "090102",
+      "photo": "http://store.is.autonavi.com/showpic/b398206e0adc593e42ab8a536ff04373"
+    },
+    {
+      "id": "B0FFK79BLY",
+      "name": "向阳社区卫生服务站口腔",
+      "address": "涉外·国际公馆东门北60米",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/c259d1d1072072de3c14e6a0f3d008c9"
+    },
+    {
+      "id": "B0FFGYBMB4",
+      "name": "八家湾社区卫生服务站",
+      "address": "佳境小区西南2门旁",
+      "typecode": "090102",
+      "photo": "http://store.is.autonavi.com/showpic/c9f56da673a4ab86b8431380cd3cecd9"
+    },
+    {
+      "id": "B0G1A10X88",
+      "name": "锦绣社区卫生服务站",
+      "address": "麓云路与咸嘉湖西路交叉口南140米",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/b5ec775f9fea1f8a5daab0cca8b73333"
+    },
+    {
+      "id": "B0FFGYBTEZ",
+      "name": "梅溪湖街道金茂梅溪湖社区卫生服务站",
+      "address": "金茂梅溪湖商业佰富联超市东门北70米",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/5aaaba517fd82e493eb1b79f27248b9b"
+    },
+    {
+      "id": "B0FFHQC3X7",
+      "name": "麓泉社区卫生服务站",
+      "address": "佳境小区西北2门旁",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/a983cb262ad2e1e5410b970ba4fc1311"
+    },
+    {
+      "id": "B0FFL04SUT",
+      "name": "儿康堂中医门诊部",
+      "address": "君康家园小区5栋102门面",
+      "typecode": "090602|090300",
+      "photo": "https://aos-comment.amap.com/B0FFL04SUT/comment/content_media_external_images_media_3633_1735556568606_35425334.jpg"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "pois": [
+    {
+      "id": "BV10613401",
+      "name": "麓云路(地铁站)",
+      "address": "2号线",
+      "typecode": "150500",
+      "photo": "https://store.is.autonavi.com/showpic/10b9990ec8d4891fce3cd68502bf9a53"
+    },
+    {
+      "id": "BV10613404",
+      "name": "文化艺术中心(地铁站)",
+      "address": "2号线",
+      "typecode": "150500",
+      "photo": "https://aos-comment.amap.com/BV10613404/comment/825911aa9945c4d1ef8d25a5061198b4_2048_2048_80.jpg"
+    },
+    {
+      "id": "BV10613402",
+      "name": "梅溪湖西(地铁站)",
+      "address": "2号线",
+      "typecode": "150500",
+      "photo": "https://aos-comment.amap.com/BV10613402/comment/content_media_external_file_19383_ss__1759138134244_80689316.jpg"
+    }
+  ]
+}

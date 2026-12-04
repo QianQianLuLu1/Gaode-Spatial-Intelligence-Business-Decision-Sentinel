@@ -1,0 +1,83 @@
+{
+  "origin": "116.397428,39.90923",
+  "destination": "116.427281,39.903719",
+  "paths": [
+    {
+      "path": "",
+      "distance": "4751",
+      "duration": "1577",
+      "steps": [
+        {
+          "instruction": "向北行驶391米右转",
+          "road": "",
+          "distance": "391",
+          "orientation": "北",
+          "duration": "150"
+        },
+        {
+          "instruction": "沿东华门路向东行驶79米左转",
+          "road": "东华门路",
+          "distance": "79",
+          "orientation": "东",
+          "duration": "32"
+        },
+        {
+          "instruction": "沿东华门路向东北行驶539米右转",
+          "road": "东华门路",
+          "distance": "539",
+          "orientation": "东北",
+          "duration": "226"
+        },
+        {
+          "instruction": "沿东华门大街向东行驶107米右转",
+          "road": "东华门大街",
+          "distance": "107",
+          "orientation": "东",
+          "duration": "40"
+        },
+        {
+          "instruction": "沿南池子大街向南行驶802米左转",
+          "road": "南池子大街",
+          "distance": "802",
+          "orientation": "南",
+          "duration": "376"
+        },
+        {
+          "instruction": "沿东长安街途径建国门内大街向东行驶2.0千米右转",
+          "road": "东长安街",
+          "distance": "2011",
+          "orientation": "东",
+          "duration": "452"
+        },
+        {
+          "instruction": "沿北京站街向南行驶356米左转",
+          "road": "北京站街",
+          "distance": "356",
+          "orientation": "南",
+          "duration": "152"
+        },
+        {
+          "instruction": "沿北京站东街向东行驶140米右转",
+          "road": "北京站东街",
+          "distance": "140",
+          "orientation": "东",
+          "duration": "26"
+        },
+        {
+          "instruction": "沿毛家湾胡同向南行驶185米右转",
+          "road": "毛家湾胡同",
+          "distance": "185",
+          "orientation": "南",
+          "duration": "67"
+        },
+        {
+          "instruction": "向西行驶141米到达目的地",
+          "road": "",
+          "distance": "141",
+          "orientation": "西",
+          "duration": "56"
+        }
+      ]
+    }
+  ]
+}

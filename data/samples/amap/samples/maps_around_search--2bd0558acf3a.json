@@ -1,0 +1,53 @@
+{
+  "pois": [
+    {
+      "id": "BV10231017",
+      "name": "芙蓉广场(地铁站)",
+      "address": "2号线",
+      "typecode": "150500",
+      "photo": "https://aos-comment.amap.com/BV10231017/comment/content_media_external_file_100021302_1767166754459_02106134.jpg"
+    },
+    {
+      "id": "BV10231740",
+      "name": "迎宾路口(地铁站)",
+      "address": "2号线;6号线",
+      "typecode": "150500",
+      "photo": "https://aos-comment.amap.com/BV10231740/comment/e507d53d5c4348a66338404364b7715c_2048_2048_80.jpg"
+    },
+    {
+      "id": "BV10231156",
+      "name": "五一广场(地铁站)",
+      "address": "1号线;2号线",
+      "typecode": "150500",
+      "photo": "https://store.is.autonavi.com/showpic/b008c06ed1cbef570000003297362424?type=pic"
+    },
+    {
+      "id": "BV10424916",
+      "name": "黄兴广场(地铁站)",
+      "address": "1号线",
+      "typecode": "150500",
+      "photo": "https://store.is.autonavi.com/showpic/16cfd2963d5f21b90000002248374757?type=pic"
+    },
+    {
+      "id": "BV09470559",
+      "name": "烈士公园南(湖南省博物馆)(地铁站)",
+      "address": "6号线",
+      "typecode": "150500",
+      "photo": "https://store.is.autonavi.com/showpic/d7e5292d18f3215d0000001618116074?type=pic"
+    },
+    {
+      "id": "BV10854313",
+      "name": "窑岭湘雅二医院(地铁站)",
+      "address": "(在建)7号线一期;6号线",
+      "typecode": "150500",
+      "photo": "https://aos-comment.amap.com/BV10854313/comment/content_media_external_file_1000034746_ss__1770373267869_06712035.jpg"
+    },
+    {
+      "id": "BV10229976",
+      "name": "袁家岭(地铁站)",
+      "address": "(在建)7号线一期;2号线",
+      "typecode": "150500",
+      "photo": "https://aos-comment.amap.com/BV10229976/comment/content_media_external_file_1000029593_ss__1765939306230_81448245.jpg"
+    }
+  ]
+}

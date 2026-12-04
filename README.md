@@ -1,0 +1,261 @@
+# 高德空间智能商业决策哨兵
+
+高德空间智能商业决策哨兵是一个本地优先的交互式三维地球应用，将城市天气、汇率、气候风险工具、多智能体研判与 SDG 13（气候行动）指标背景放在同一界面中。当前应用根目录就是本文件所在目录；本文是项目唯一入口。
+
+应用用于信息展示、演示与研究辅助，不提供实时预警或生产级服务保障。天气、灾害和卫星图层取决于上游数据可用性；冻结样例保留原始采集时间，不应作为当前观测或真实决策依据。
+
+## 核心能力
+
+- **三维地球与日地视角**：展示 193 个首都的名称与经纬度，并为北京、东京、新加坡、巴黎、伦敦、纽约、里约、悉尼提供城市展签、天气和汇率。支持地球自转、缩放、城市定位、太阳与公转轨道演示。
+- **中国全境板块**：与「精选八城」「全球首都」并列的第三板块，覆盖 34 个省级行政中心（23 省省会、5 自治区首府、4 直辖市、香港、澳门），沿用同一套城市展签、天气、汇率与信标机制，支持按大区筛选与搜索。城市清单只有一份内联数据（`data-china-cities`），离线样例逐城冻结可回放。
+- **气候风险工具箱**：提供极端温度、空气质量、洪涝、气旋、地震、野火、灾害事件七类风险工具，以及 SDG 国家背景和源健康状态接口。响应统一携带证据、来源、时间、数据模式和免责声明。
+- **多智能体研判**：按“规划 → 工具调用 → 证据校验 → 风险简报”执行，默认覆盖七类灾种与 SDG 背景。综合等级只采用已评级且有明确等级的风险项；证据不足不等同于低风险，SDG 背景不参与城市评级。
+- **上帝视角**：在主版本中以 Cesium 影像地球叠加卫星、灾害、气象、交通等图层，并提供视觉风格切换、航线巡检与座舱跟随等视角能力。该功能需要 WebGL2，部分图层由浏览器直接访问上游。
+- **高德 3D 商业视图与商业覆盖物**：并列的第三种视图，底图来自高德 JS API 2.0。切换三个板块时自动定位（精选八城→北京、世界首都→伦敦、中国全境→长沙，有选中城市优先），并按「证据 → 覆盖物」映射画出 POI、竞品、行政区边界、商圈边界、可达半径、路径、门店详情与点位密度热度；没有几何就只记缺口，不给分、不画热度。图例常驻地图，逐项显示来源、时间与数据模式，可单独开关。
+- **多语言与可访问性**：支持阿拉伯文、中文、英文、法文、俄文、西班牙文；阿拉伯文自动启用 RTL。支持键盘操作、状态播报、减少动效偏好和风险的颜色／形状／文字三重编码。
+- **结果留存与导出**：研判档案、信标风险标记和简报保存在本机浏览器，可复制、下载或打印简报；上帝视角的图层与视角状态可生成 `#ge_share=` 分享链接复原。
+
+## 主版本与单 HTML 预览版
+
+| 项目 | 主版本 | 单 HTML 预览版 |
+|---|---|---|
+| 入口 | `index.html`，必须经本地服务器打开 | `offline-preview/高德空间智能商业决策哨兵-离线预览.html` |
+| 打开方式 | `node serve.mjs` 后访问 `http://localhost:8787` | 可直接以 `file://` 打开，也可经 HTTP 打开 |
+| 渲染 | Three.js `WebGPURenderer` 优先；失败后尝试 WebGL2，最终回退 `WebGLRenderer` | 构建时内联 `three.module.js` 的 WebGL 构建，不使用 WebGPU |
+| 大气与晨昏线 | TSL 节点材质优先，GLSL 兜底 | 使用预览版内联 WebGL 构建与 GLSL 路径 |
+| 数据与接口 | 在线访问真实上游；离线模式重放 `data/samples/` | `file://` 恒用内联冻结样例；HTTP 下先探测主版本 `/api/health` |
+| HTTP 预览行为 | 由本地服务器提供全部 `/api/*` | 识别到主版本服务器后，`/api/*` 通过 `RAW_FETCH` 透传真实服务器，**包括 `/api/llm/*`**；探测失败则使用内联样例与本地 LLM 语义 |
+| 上帝视角 | 支持，需 WebGL2 | 不包含 |
+| 维护方式 | 源码入口 | `work/build-standalone.mjs` 的生成产物，不手工编辑 |
+
+预览版内联天气、汇率、气候和 LLM 的真实核心代码，以及冻结样例和 SDG 快照。它只替换数据来源，不放宽参数校验、白名单或风险契约。纯静态托管若没有可识别的主版本健康接口，会自动使用内联样例；未覆盖的数据源返回不可达，不伪造观测。
+
+主版本无 LLM 密钥或上游调用失败时，会明确降级到本地规则规划器。预览版经 HTTP 连接主版本时，LLM 行为由真实服务器及其密钥配置决定，不能据此断定预览版始终使用本地规划。
+
+## 三种视图
+
+| 视图 | 开关 / 入口 | 依赖 | 默认 | 边界 |
+|---|---|---|---|---|
+| Three.js 主地球 | 默认视图 | 浏览器 WebGPU / WebGL | 开 | 纯本地 `vendor/`，不依赖任何 CDN |
+| 高德 3D 商业视图 | 设置面板「高德 3D 商业视图」（`earth.amap_jsapi_3d`）+「GLCustomLayer 叠加」（`earth.amap_glcustom`） | 高德 JS API 2.0；`AMAP_JSAPI_KEY` + 服务端安全密钥；`serviceHost` 代理 | 关 | 仅 HTTP 主版本；`--offline` / `GE_OFFLINE=1` / `?offline=1` 不加载在线底图；`file://` 单文件预览下开关强制置灰 |
+| Cesium 上帝视角 | 设置面板「上帝视角」（`earth.godseye`） | WebGL2 | 关 | 主版本可用，预览版不包含；部分图层由浏览器直连上游 |
+
+三者互斥：进 3D 商业视图会先退上帝视角，进上帝视角会先退 3D 商业视图，主舞台 HUD 与城市展签面板在 3D 视图激活时整体让位（退出走视图内按钮）。GLCustomLayer 是共享 WebGL 上下文的实验增强，因面板让位需在进入 3D 前预设。
+
+## 七个可核验亮点
+
+1. 证据不足不等于低风险：缺证据权重达到 `BUSINESS_MISSING_LIMIT = 0.30` 即不评分，单元测试见 `work/business-model.test.mjs`。
+2. `file://` 预览零外联：单 HTML 产物不含任何 `api/`、`amap` 外联，由 `work/check-offline.mjs` 断言。
+3. GCJ-02 与审图号合规：底图归因「© 高德地图（AutoNavi）」常驻，审图号状态如注未核实（[MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md) 第九节）。
+4. serviceHost 安全密钥不出前端：`/_AMapService/*` 白名单限定 `/v3|v4/`，客户端无法覆盖 `jscode`（[SECURITY.md](SECURITY.md) 第七节）。
+5. Key 服务端边界：只走环境变量，不进源码、`vendor/`、预览产物与 ZIP；缺失即 `unreachable`。
+6. 四类能力齐备：高德 MCP、Skill 声明、CLI / GUI 容器、JS API 2.0 同屏可验，逐项调用位置见 [work/CONTEST-CAPABILITY-LIST.md](work/CONTEST-CAPABILITY-LIST.md) 第一节。
+7. 最大复用、最小修改：四阶段编排、档案契约、3D 渲染链、预览构建全部保留，只扩工具面与派生步；权重与缺证据规则以 `supabase/functions/shared/business-model.mjs` 为准，说明见 [AGENTS.md](AGENTS.md)「当前架构」的商业评估模型条目。
+
+## 快速开始
+
+要求 Node.js ≥ 18。主版本需先执行 `npm install` 安装开发工具（当前为高德地图 GUI），然后运行 `npm start`。浏览器运行时仍以本地 `vendor/` 为主；单 HTML 预览版不需要 Node 或 npm 安装。
+
+```bash
+# 在主版本根目录执行
+npm install
+npm start
+
+# 可选：服务端代理使用冻结样例
+node serve.mjs --offline
+
+# 检查当前服务模式
+curl http://localhost:8787/api/health
+```
+
+Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`；两者均支持 `--offline`。服务器只监听 `127.0.0.1`，默认端口为 `8787`，可通过 `PORT` 覆盖。
+
+单 HTML 预览版无需 Node，直接打开：
+
+```text
+offline-preview/高德空间智能商业决策哨兵-离线预览.html
+```
+
+经 HTTP 打开预览版时，使用：
+
+```text
+http://localhost:8787/offline-preview/高德空间智能商业决策哨兵-离线预览.html
+```
+
+离线边界：`--offline` 或 `GE_OFFLINE=1` 只保证服务端代理不访问上游；页面 `?offline=1` 只影响本页 `/api/*` 请求。上帝视角中的浏览器直连图层仍可能外联。只有以 `file://` 打开的单 HTML 预览版保证零 HTTP/HTTPS 外联。
+
+### 高德 Key 的申请与配置（必须人工完成）
+
+三个 Key 只能由使用者本人在高德开放平台控制台申请，**申请与配额审批都不在本仓库内完成**，代码也不代为注册：
+
+| 环境变量 | 用途 | 配置位置 |
+|---|---|---|
+| `AMAP_MCP_WEB_SERVICE_KEY` | 高德 MCP（服务端 `/api/amap/*`） | `.env`（本地，已被忽略）或部署平台环境变量 |
+| `AMAP_JSAPI_KEY` | JS API 2.0 Web 端 Key（浏览器可见，属公开标识） | 同上 |
+| `AMAP_SECURITY_JS_CODE` | JS API 安全密钥（2021-12-02 后申请的 Key 必配） | 仅服务端，永不下发前端 |
+| `AMAP_KEY` / `AMAP_SECURITY_KEY` | `amap-gui` 容器（CLI / GUI 本地验证） | 本机 Shell 环境或 `.env` |
+
+复制 `.env.example` 为 `.env` 后填入真实值；`.env` 已被 `.gitignore` 忽略，**不得提交、不得写进文档或截图**。未配置时 `/api/health` 会如实显示未配置，`/api/amap/*` 返回 `unreachable`，3D 视图不加载在线底图——这些都按缺省状态记录，不做占位值。
+
+高德地图/出行经服务端代理接入（`/api/amap/*`）：Key 只走环境变量，工具白名单固定 15 项，返回统一带四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`）。未配置 Key、Key 平台不匹配或上游不可达时如实返回 `unreachable` 且不带数据，不伪造观测。设置面板里的 6 个 `earth.amap_*` 开关默认全关，`file://` 预览下强制置灰；离线一律重放 `data/samples/amap/` 冻结样例。详见 [AGENTS.md](AGENTS.md) 与 [DATA_SOURCES.md](DATA_SOURCES.md) 第九节。
+
+高德开发工具为可选能力，`amap-gui` 只用于本地容器验证，不是浏览器运行时依赖：
+
+**高德 3D 商业视图（2026-12-01）**：除 Three.js 主地球与 Cesium 上帝视角外，新增并列的第三种视图，基于高德 JS API 2.0（`viewMode:'3D'`）。开关为 `earth.amap_jsapi_3d`（默认关）与 `earth.amap_glcustom`（GLCustomLayer 叠加，默认关）。JSAPI 的 Web端 Key 由 `serve.mjs` 在响应主版本页面时运行期注入，安全密钥只在服务端拼进 `/_AMapService/*` 的 `jscode`，前端永不可见（详见 [SECURITY.md](SECURITY.md) 第七节）。可切换标准 / 卫星 / 路网 / 3D 楼块 / 实时路况 / 点位密度热力图层；城市坐标一律经 `coord.mjs` 转 GCJ-02 后进入。视图激活时整屏接管，主舞台 HUD 与城市展签面板让位（退出走视图内按钮）；GLCustomLayer 因面板让位需在进入 3D 前预设。`--offline`、`GE_OFFLINE=1`、`?offline=1` 不加载在线底图；`file://` 单文件预览版不注入配置、不内联加载器，开关置灰禁用。底图归因「© 高德地图（AutoNavi）」，审图号未核实（见 [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md) 第九节）。
+
+```bash
+npm run amap:cli    # 查看 amap-gui 官方帮助
+npm run amap:gui    # 启动本地 Electron 地图容器
+```
+
+GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20.6 可用 `node --env-file=.env node_modules/@amap-lbs/amap-gui/dist/cli/index.js start` 加载本地凭证；Node 18 需在本机 Shell 配置环境。`amap-gui` 本身未确认会自动读取项目 `.env`。技能清单与实测命令见 [work/AMAP-SKILLS.md](work/AMAP-SKILLS.md)、[work/AMAP-CLI-NOTES.md](work/AMAP-CLI-NOTES.md)。
+
+五分钟操作步骤见 [QUICKSTART.md](QUICKSTART.md)；完整环境、接口和部署边界见 [ENVIRONMENT.md](ENVIRONMENT.md)。
+
+## 在线演示与提交材料（形式 B）
+
+在线演示地址：**待填**（`https://<待填>`）。未部署前，可运行作品以「主版本本地运行 + 仓库链接」为准；不写任何未经部署验证的链接。
+
+| 提交材料 | 状态 | 位置 |
+|---|---|---|
+| 作品方案文档（≥800 字，官方四段目录） | 就绪（Markdown 为唯一事实源，`.docx` 为同内容导出） | [submission/作品方案文档.md](submission/作品方案文档.md)、[submission/作品方案文档.docx](submission/作品方案文档.docx) |
+| 可运行作品 | 主版本与单 HTML 预览版均就绪；在线地址待填 | 本文「快速开始」 |
+| 操作录屏（≤5 分钟，mp4/mov） | 脚本与分镜就绪，**录屏待录** | [submission/录屏脚本.md](submission/录屏脚本.md) |
+| 符合性声明 | 草稿就绪，**待按官方模板签署** | [submission/符合性声明草稿.md](submission/符合性声明草稿.md) |
+
+## 渲染与兼容性
+
+主版本渲染器按以下顺序尝试：
+
+1. 浏览器支持 `navigator.gpu` 且初始化成功时，使用 Three.js `WebGPURenderer`。
+2. WebGPU 不可用时，尝试以 WebGL2 上下文运行 `WebGPURenderer` 的 `forceWebGL` 模式。
+3. 仍不可用时，回退到传统 `WebGLRenderer`；全部失败则显示明确错误。
+
+大气光晕与晨昏线在 TSL 可用时使用节点材质，否则使用 GLSL 材质。WebGPU 是否可用取决于浏览器、操作系统、显卡和驱动，不能只凭浏览器版本判断。
+
+建议使用 Chrome / Edge ≥ 111、Firefox ≥ 115 或 Safari ≥ 17。上帝视角另需 WebGL2；实验性语音问答另需 WebRTC 与麦克风权限，当前注册 21 个语音工具。桌面宽度 ≥ 1024px 时采用全屏星空舞台与右侧悬浮面板，窄屏使用上下布局。
+
+## 设置与本地存储
+
+设置面板提供以下当前选项：
+
+| 设置 | 可选值 |
+|---|---|
+| 分辨率 | 50% / 75% / 100% / 125% |
+| 目标帧率 | 不限制 / 30 / 60 / 120 FPS |
+| 大气光晕 | 开 / 关 |
+| 黄昏线 | 开 / 关 |
+| 显示太阳 | 开 / 关；只控制太阳本体，不改变光照方向 |
+| 上帝视角 | 开 / 关；主版本且支持 WebGL2 时可用 |
+| 界面动效 | 开 / 关 |
+| 玻璃质感 | 开 / 关；不支持 `backdrop-filter` 时锁定 |
+| 浅色模式 | 开 / 关 |
+| 高德能力总开关 | 开 / 关；开启只向执行智能体声明已安装的高德 Skill，前端不加载任何 Skill 代码 |
+| 位置服务 Skill / 地图开发 Skill | 开 / 关；分别对应 `amap-lbs-skill 2.0.1` 与 `amap-jsapi-skill 1.1.1` |
+| CLI / GUI 地图容器 | 开 / 关；声明本机 `amap-gui 1.0.3`，展开「CLI GUI 双屏对照」面板 |
+| 高德 3D 商业视图 | 开 / 关；仅 HTTP 主版本可用，单文件预览与离线模式禁用 |
+| GLCustomLayer 叠加 | 开 / 关；实验增强项，默认关闭 |
+
+设置面板里的 6 个高德开关（`earth.amap_master`、`earth.amap_skill_lbs`、`earth.amap_skill_jsapi`、`earth.amap_skill_android`、`earth.amap_skill_ios`、`earth.amap_cli_gui`）**默认全部关闭**，其中 Android / iOS 两行未安装、不读写存储、固定置灰；另有视图级两键 `earth.amap_jsapi_3d`、`earth.amap_glcustom`，同样默认关闭。`file://` 单文件预览下上述开关统一强制置灰（CLI / 3D / GLCustom 直接 `disabled`），`--offline` 时 3D 视图不加载在线底图。开关只表示「向执行智能体声明或推荐」，不改变数据链路：MCP 通道常驻，是否在线取数由服务端配置与 `--offline` 决定，与这几个开关无关。
+
+设置存储使用物理 `localStorage` 的 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.atmo`、`earth.term`、`earth.sun`、`earth.godseye`、`earth.anims`、`earth.glass`、`earth.light`；语言选择使用 `earth.lang`。上帝视角与智能体另有会话与偏好键，同样带 `earth.` 前缀：`earth.ge_style`、`earth.ge_starlink`、`earth.ge_radar_alpha`、`earth.ge_imagery_date`、`earth.ge_route_kind`、`earth.ge_cockpit`、`earth.ge_detect`、`earth.ge_tour`、`earth.ma_provider`、`earth.ma_tts`，以及承载研判档案的 `earth.ma_profiles`。隐私模式或存储配额异常时静默跳过持久化。清除站点数据可重置设置、分享用图层状态与研判档案。
+
+## 目录结构
+
+```text
+.
+├── index.html                         主版本前端，业务 CSS/JS 与数据内联
+├── serve.mjs                          本地静态服务、API 代理、健康检查与样例重放
+├── start.bat / start.sh               跨平台启动脚本
+├── package.json                       scripts、Node 版本与高德 GUI 开发依赖
+├── .env.example                       环境变量空值示例
+├── .gitignore                         本地状态、环境与日志忽略规则
+├── offline-preview/                   单 HTML 预览版生成目录（含目录说明 README）
+├── submission/                        参赛提交材料：方案文档、录屏脚本、符合性声明草稿
+├── vendor/                            本地第三方运行时与供应链基线
+├── src/locales/                       六语 JSON 与 resources.generated.js
+├── data/climate/                      SDG 指标快照
+├── data/samples/                      冻结样例、manifest、上游格式快照与 data/samples/amap/（15 项高德样例）
+├── supabase/functions/                weather / rates / climate / llm / amap 代理与 shared 共享核心
+├── work/                              校验、构建、录制与打包工具，及能力清单类文档
+├── Dockerfile / docker-compose.yaml   可选容器构建示例
+├── README.md                          项目入口
+├── QUICKSTART.md                      五分钟上手
+├── ENVIRONMENT.md                     环境、接口与部署边界
+├── AGENTS.md                           工程说明
+├── SECURITY.md                        密钥与安全边界
+├── DATA_SOURCES.md                    数据源、许可与归因
+├── LICENSE-NOTES.md                   第三方许可与资产变更记录
+└── MAP-COMPLIANCE-NOTES.md            底图地理数据说明
+```
+
+当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪并忽略 `.env`、`*.log`、`work/ui-audit-*/`、本地 Agent 状态目录（含 `.clawhub/`、`skills/`）与 `node_modules/`。提交历史、tracked 范围与可恢复性一律以 `git log`、`git ls-files`、`git check-ignore` 的实际输出为准，不在本文固定。仍未建立 `.gitattributes`，当前也没有 Supabase 本地配置（`supabase/config.toml`）与 `work/gui/`。忽略规则不等于密钥保护已经完成，提交前仍需核对 `git status` 与 `git diff --staged`。
+
+## 验证与构建
+
+`package.json` 的 scripts 是当前命令权威：
+
+```bash
+npm start                 # node serve.mjs
+npm run start:offline     # node serve.mjs --offline
+npm run validate          # check-locales + check-html
+npm run locales:check     # 六语键、占位符、引用与生成漂移
+npm run locales:build     # 确定性生成 resources.generated.js
+npm run check:i18n        # i18n 单元测试
+npm run check:vendor      # 本地依赖 SHA-256 与孤儿文件检查
+npm run check:offline     # 离线与预览运行时检查
+npm run check:backend     # 后端确定性回归
+npm run check:climate     # 不访问上游的气候单元检查
+npm run check:llm         # 不调用真实密钥的 LLM 单元检查
+npm run check:business    # 商业模型纯计算单测（五维加权 / 木桶韧性 / 应急预案）
+npm run build:preview     # 检查六语资源并重建单 HTML 预览产物
+npm run pack              # 生成分发 ZIP（先以 --dry-run 人工复核清单）
+```
+
+其他常用检查：
+
+```bash
+node work/fix-china-boundary.mjs --check
+node work/build-standalone.mjs --check
+node work/build-sample-data.mjs --check
+node work/fetch-climate-data.mjs --check
+node --test work/check-pack.mjs
+```
+
+`npm run validate` 等价于 `node work/check-locales.mjs && node work/check-html.mjs`。其中 `check-html` 会检查内联脚本语法、markup 不变量，以及 `AGENTS.md` 和检查器发现的本机命令文档中的路径；它**不遍历全部 Markdown**，其他文档的链接与路径仍需单独核对。
+
+测试数量、文件数、产物大小等易漂移信息一律以相关命令的实际输出为准。浏览器调试入口包括 `?ge_debug`（暴露 `window.__GE` 与自检面 `window.__GE_TEST`）、`?ma_debug`（暴露 `window.__MA`，含 `selfTest()`）和 `window.__earthI18n.selfTest()`；静态检查不代表浏览器功能验收。
+
+## 可选分发 ZIP
+
+只预览清单与预计大小，不写入文件：
+
+```bash
+node work/pack.mjs --dry-run
+```
+
+文件清单、原始体积和压缩后大小以该命令输出为准。打包器会检查必需文件、疑似密钥、体积上限与 ZIP CRC，但这些检查不能替代人工复核。正式 `npm run pack` 会写出压缩包：`.git/`、`node_modules/`、环境文件（保留 `.env.example`）与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`、`.clawhub/`、`skills/`）由排除规则自动跳过，但日志、PDF/PPTX 和 `work/ui-audit-*` 一类审计目录不在其中，执行前必须人工审查完整清单；未完成复核前只运行 `--dry-run`。
+
+## 文档索引
+
+- [QUICKSTART.md](QUICKSTART.md)：主版本、`file://` 预览、HTTP 预览、设置与故障。
+- [ENVIRONMENT.md](ENVIRONMENT.md)：环境变量、端口、接口、依赖、数据目录和部署边界。
+- [AGENTS.md](AGENTS.md)：工程架构与开发约定。
+- [SECURITY.md](SECURITY.md)：密钥处理、本地服务与分发安全。
+- [DATA_SOURCES.md](DATA_SOURCES.md)：逐源数据、许可、归因和密钥模型。
+- [LICENSE-NOTES.md](LICENSE-NOTES.md)：第三方许可与资产变更记录。
+- [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md)：底图地理数据整改与检查边界。
+- [vendor/VENDORS.md](vendor/VENDORS.md)：本地第三方依赖版本与校验方式。
+- [offline-preview/README.md](offline-preview/README.md)：单 HTML 预览版的运行模式与边界。
+- [work/AMAP-SKILLS.md](work/AMAP-SKILLS.md)：高德 Skill 能力清单与分发信息。
+- [work/AMAP-CLI-NOTES.md](work/AMAP-CLI-NOTES.md)：高德地图 CLI / GUI 安装、子命令与实测记录。
+- [work/AMAP-CAPABILITY-ADDENDUM.md](work/AMAP-CAPABILITY-ADDENDUM.md)：JS API 2.0 逐项调用位置与未调用项。
+- [work/AMAP-OVERLAY-MAPPING.md](work/AMAP-OVERLAY-MAPPING.md)：证据 → 3D 覆盖物映射表与缺口原因码。
+- [work/CONTEST-CAPABILITY-LIST.md](work/CONTEST-CAPABILITY-LIST.md)：参赛能力清单（含「能力 → 调用位置 → 用途」表）、录屏分镜与待核验清单。
+- [supabase/functions/weather/README.md](supabase/functions/weather/README.md)：天气代理模块说明。
+- [supabase/functions/rates/README.md](supabase/functions/rates/README.md)：汇率代理模块说明。
+- [submission/作品方案文档.md](submission/作品方案文档.md)：参赛作品方案（Markdown 为唯一事实源）。
+- [submission/录屏脚本.md](submission/录屏脚本.md)：操作录屏分镜与台词。
+- [submission/符合性声明草稿.md](submission/符合性声明草稿.md)：符合性声明草稿（待按官方模板签署）。
+
+阶段交付报告与验收记录不入门仓库：需要复核时以对应检查命令的实际输出为准，不复建历史轮次文档。

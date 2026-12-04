@@ -1,0 +1,2953 @@
+{
+  "startedAt": "2026-12-02T16:27:47.524Z",
+  "finishedAt": "2026-12-02T17:05:49.841Z",
+  "env": {
+    "node": "v22.23.2",
+    "playwright": "1.49.1",
+    "headed": false,
+    "port": 8787,
+    "offlinePort": 8892,
+    "browser": "bundled-chromium",
+    "browserVersion": "131.0.6778.33",
+    "partial": false
+  },
+  "targets": {
+    "main": {
+      "cases": [
+        {
+          "id": "M-001",
+          "group": "G0 环境引导",
+          "name": "服务器就绪且 health 语义正确",
+          "status": "pass",
+          "durationMs": 62,
+          "checks": [
+            {
+              "msg": "GET /api/health 返回 200",
+              "pass": true
+            },
+            {
+              "msg": "service 标识（期望 \"earth-showroom\"，实际 \"earth-showroom\"）",
+              "pass": true
+            },
+            {
+              "msg": "mode=online（在线模式）（期望 \"online\"，实际 \"online\"）",
+              "pass": true
+            },
+            {
+              "msg": "effective=online（期望 \"online\"，实际 \"online\"）",
+              "pass": true
+            },
+            {
+              "msg": "sample_cities 字段存在",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-002",
+          "group": "G0 环境引导",
+          "name": "页面加载 boot=ready、标题正确、记录首屏性能与外联",
+          "status": "fail",
+          "durationMs": 15176,
+          "checks": [
+            {
+              "msg": "首屏：DCL 1334ms / load 1353ms / build 1755ms / three=three.webgpu",
+              "pass": true
+            },
+            {
+              "msg": "页面标题（期望 \"城市气候风险哨兵 · 世界城市地球展厅\"，实际 \"城市气候风险哨兵 · 世界城市地球展厅\"）",
+              "pass": true
+            },
+            {
+              "msg": "浏览器侧外联域名数为 0（实际：无）（期望 0，实际 0）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[main-flow] No available adapters. | [main-flow] [.WebGL-0x279c0056e900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadP | [main-flow] [.WebGL-0x279c0056e900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadP | [main-flow] [",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-002-首屏全景.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-003",
+          "group": "G0 环境引导",
+          "name": "首屏 hero：主标题 / SDG 13 徽标条 / 三步导览 / 主 CTA",
+          "status": "fail",
+          "durationMs": 8304,
+          "checks": [
+            {
+              "msg": "主标题 #exTitle（期望 \"城市气候风险哨兵\"，实际 \"城市气候风险哨兵\"）",
+              "pass": true
+            },
+            {
+              "msg": "SDG 13 徽标条可见",
+              "pass": true
+            },
+            {
+              "msg": "徽标条含 SDG 13 字样",
+              "pass": true
+            },
+            {
+              "msg": "三步导览条目数 = 3（期望 3，实际 3）",
+              "pass": true
+            },
+            {
+              "msg": "导览 aria-label（30 秒演示路径）（期望 \"30 秒演示路径\"，实际 \"30 秒演示路径\"）",
+              "pass": true
+            },
+            {
+              "msg": "主 CTA 文案（含 ▶ 图标前缀）",
+              "pass": true
+            },
+            {
+              "msg": "CTA 说明含诚实承诺文案",
+              "pass": false
+            },
+            {
+              "msg": "两个展厅入口可见（精选八城 / 全球首都）",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-003-hero-区.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-010",
+          "group": "G1 CTA 一键闭环",
+          "name": "点击主 CTA：面板自开并自动开始研判",
+          "status": "fail",
+          "durationMs": 13332,
+          "checks": [
+            {
+              "msg": "MA 面板自动打开",
+              "pass": true
+            },
+            {
+              "msg": "状态离开待命（IDLE → EXECUTING）",
+              "pass": true
+            },
+            {
+              "msg": "本机/file:// 加载失败 1 条（不存在的路径或代理自身 5xx，502/503/504 的上游不可达语义不计入）：401 http://localhost:8787/api/amap/maps_geo",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "网络层资源加载日志 1 条（单独归类判读，非应用错误）：Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-010-面板自开.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P0"
+        },
+        {
+          "id": "M-011",
+          "group": "G1 CTA 一键闭环",
+          "name": "状态机可见迁移 + 无密钥离线演示横幅（确定性无密钥演示场景）",
+          "status": "pass",
+          "durationMs": 34078,
+          "checks": [
+            {
+              "msg": "研判以“已完成”收束（final=DONE）（期望 \"DONE\"，实际 \"DONE\"）",
+              "pass": true
+            },
+            {
+              "msg": "可见“执行中”态",
+              "pass": true
+            },
+            {
+              "msg": "规划阶段经日志区可见（本地规则规划；徽章瞬时态短于轮询间隔，以用户可见日志为准）",
+              "pass": true
+            },
+            {
+              "msg": "结束徽章文案“已完成”（期望 \"已完成\"，实际 \"已完成\"）",
+              "pass": true
+            },
+            {
+              "msg": "离线演示模式横幅可见（无密钥降级标注）",
+              "pass": true
+            },
+            {
+              "msg": "横幅文案含“离线演示模式”",
+              "pass": true
+            },
+            {
+              "msg": "日志流有内容",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "状态序列：EXECUTING → VERIFYING → DONE（28.9s，轮询间隔 150ms）"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-011-研判完成全景.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-012",
+          "group": "G1 CTA 一键闭环",
+          "name": "步骤时间线：九步、工具中文名、耗时、成功标记",
+          "status": "pass",
+          "durationMs": 3494,
+          "checks": [
+            {
+              "msg": "本地规划器固定九步：空间锚点 + 七灾种 + SDG（实际 9）（期望 9，实际 9）",
+              "pass": true
+            },
+            {
+              "msg": "每步都有成功/失败标记",
+              "pass": true
+            },
+            {
+              "msg": "成功步骤 ≥7（实际 8）",
+              "pass": true
+            },
+            {
+              "msg": "每步含耗时（ms）",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“空间锚点”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“高温热浪”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“空气质量”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“洪涝”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“气旋大风”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“地震”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“野火”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“多灾种预警”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“SDG”",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-012-步骤时间线.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-013",
+          "group": "G1 CTA 一键闭环",
+          "name": "分灾种风险卡：三重编码（形状+文字+颜色）与三行要素",
+          "status": "pass",
+          "durationMs": 4231,
+          "checks": [
+            {
+              "msg": "风险卡 ≥3 张（实际 9）",
+              "pass": true
+            },
+            {
+              "msg": "卡1（amap_geo）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡1 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡1 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡1 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡1 等级 insufficient 合法（文字：调用失败）",
+              "pass": true
+            },
+            {
+              "msg": "卡1 形状编码 ::before=\"◌ \" 含 ◌",
+              "pass": true
+            },
+            {
+              "msg": "卡1 有颜色编码（rgb(93, 106, 116)）",
+              "pass": true
+            },
+            {
+              "msg": "卡2（高温热浪）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡2 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡2 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡2 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡2 等级 low 合法（文字：低风险）",
+              "pass": true
+            },
+            {
+              "msg": "卡2 形状编码 ::before=\"○ \" 含 ○",
+              "pass": true
+            },
+            {
+              "msg": "卡2 有颜色编码（rgb(63, 125, 92)）",
+              "pass": true
+            },
+            {
+              "msg": "卡3（空气质量）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡3 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡3 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡3 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡3 等级 severe 合法（文字：严重）",
+              "pass": true
+            },
+            {
+              "msg": "卡3 形状编码 ::before=\"■ \" 含 ■",
+              "pass": true
+            },
+            {
+              "msg": "卡3 有颜色编码（rgb(160, 74, 64)）",
+              "pass": true
+            },
+            {
+              "msg": "卡4（极端降水与洪涝）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡4 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡4 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡4 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡4 等级 insufficient 合法（文字：证据不足）",
+              "pass": true
+            },
+            {
+              "msg": "卡4 形状编码 ::before=\"◌ \" 含 ◌",
+              "pass": true
+            },
+            {
+              "msg": "卡4 有颜色编码（rgb(93, 106, 116)）",
+              "pass": true
+            },
+            {
+              "msg": "卡5（气旋大风）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡5 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡5 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡5 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡5 等级 low 合法（文字：低风险）",
+              "pass": true
+            },
+            {
+              "msg": "卡5 形状编码 ::before=\"○ \" 含 ○",
+              "pass": true
+            },
+            {
+              "msg": "卡5 有颜色编码（rgb(63, 125, 92)）",
+              "pass": true
+            },
+            {
+              "msg": "卡6（野火）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡6 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡6 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡6 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡6 等级 insufficient 合法（文字：证据不足）",
+              "pass": true
+            },
+            {
+              "msg": "卡6 形状编码 ::before=\"◌ \" 含 ◌",
+              "pass": true
+            },
+            {
+              "msg": "卡6 有颜色编码（rgb(93, 106, 116)）",
+              "pass": true
+            },
+            {
+              "msg": "卡7（地震）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡7 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡7 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡7 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡7 等级 low 合法（文字：低风险）",
+              "pass": true
+            },
+            {
+              "msg": "卡7 形状编码 ::before=\"○ \" 含 ○",
+              "pass": true
+            },
+            {
+              "msg": "卡7 有颜色编码（rgb(63, 125, 92)）",
+              "pass": true
+            },
+            {
+              "msg": "卡8（多灾种预警）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡8 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡8 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡8 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡8 等级 low 合法（文字：低风险）",
+              "pass": true
+            },
+            {
+              "msg": "卡8 形状编码 ::before=\"○ \" 含 ○",
+              "pass": true
+            },
+            {
+              "msg": "卡8 有颜色编码（rgb(63, 125, 92)）",
+              "pass": true
+            },
+            {
+              "msg": "卡9（SDG 背景指标）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡9 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡9 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡9 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡9 等级 background 合法（文字：背景指标）",
+              "pass": true
+            },
+            {
+              "msg": "卡9 形状编码 ::before=\"◇ \" 含 ◇",
+              "pass": true
+            },
+            {
+              "msg": "卡9 有颜色编码（rgb(70, 82, 92)）",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "三重编码明细：amap_geo=insufficient\"◌ \"(rgb(93, 106, 116))；高温热浪=low\"○ \"(rgb(63, 125, 92))；空气质量=severe\"■ \"(rgb(160, 74, 64))；极端降水与洪涝=insufficient\"◌ \"(rgb(93, 106, 116))；气旋大风=low\"○ \"(rgb(63, 125, 92))；野火=insufficient\"◌ \"(rgb(93, 106, 116))；地震=low\"○ \"(rgb(63, 125, 92))；多灾种预警=low\"○ \"(rgb(63, 125, 92))；SDG 背景指标=background\"◇ \"(rgb(70, 82, 92))"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-013-风险卡片区.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-014",
+          "group": "G1 CTA 一键闭环",
+          "name": "SDG 指标映射：六分组、“无公开可比数据”明示、“国家层面”标签",
+          "status": "pass",
+          "durationMs": 4496,
+          "checks": [
+            {
+              "msg": "存在“SDG 指标映射”区块（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "SDG 分组数 = 6（实际 6）（期望 6，实际 6）",
+              "pass": true
+            },
+            {
+              "msg": "强制缺失行（13.3/13.a·13.b/9.1）≥3（实际 3）",
+              "pass": true
+            },
+            {
+              "msg": "含“无公开可比数据”明示",
+              "pass": true
+            },
+            {
+              "msg": "含“国家层面”标签（不冒充城市数据）",
+              "pass": true
+            },
+            {
+              "msg": "含口径说明",
+              "pass": true
+            },
+            {
+              "msg": "含 SDG 13.3 相关行",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "分组标题：暴露与损失SDG 13.1 · 交叉 11.5 / 治理与减排政策SDG 13.2 / 预警与教育能力SDG 13.3 / 国际资金与能力建设（背景）SDG 13.a / 13.b / 交叉指标SDG 3.9 · 9.1 / 社会经济背景国家层面"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-014-SDG-分组.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-015",
+          "group": "G1 CTA 一键闭环",
+          "name": "行动建议 + 免责声明",
+          "status": "pass",
+          "durationMs": 57,
+          "checks": [
+            {
+              "msg": "存在“行动建议”区块（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "行动建议行 ≥1（实际 5）",
+              "pass": true
+            },
+            {
+              "msg": "免责声明“不构成官方防灾指令”",
+              "pass": true
+            },
+            {
+              "msg": "建议表口径标注（静态规则 · 参考性质）",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-016",
+          "group": "G1 CTA 一键闭环",
+          "name": "证据链：与步骤等长、含来源与耗时",
+          "status": "pass",
+          "durationMs": 2995,
+          "checks": [
+            {
+              "msg": "存在“证据链”区块（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "证据链行数 = 步骤数 9（实际 9）（期望 9，实际 9）",
+              "pass": true
+            },
+            {
+              "msg": "每行含工具中文名",
+              "pass": true
+            },
+            {
+              "msg": "成功行含耗时",
+              "pass": true
+            },
+            {
+              "msg": "至少一行有真实来源名",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-016-证据链.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-017",
+          "group": "G1 CTA 一键闭环",
+          "name": "机器校验行（审计结果对用户透明）",
+          "status": "pass",
+          "durationMs": 731,
+          "checks": [
+            {
+              "msg": "存在机器校验行",
+              "pass": true
+            },
+            {
+              "msg": "审计语义明确（机器校验：1 项提示 —— 不可达项已单列：1 项…）",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "审计行全文：机器校验：1 项提示 —— 不可达项已单列：1 项"
+          ],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-018",
+          "group": "G1 CTA 一键闭环",
+          "name": "meta 数据模式标注：live 来源或样例标注（诚实性不变量）",
+          "status": "pass",
+          "durationMs": 1484,
+          "checks": [
+            {
+              "msg": "meta 含“数据来源模式”标注",
+              "pass": true
+            },
+            {
+              "msg": "规划/汇报：本地规则模板 · 数据来源模式：在线源来源 · 数据时刻 2026-12-03 00:28 UTC+8 · 研判由多智能体内核自动生成，风险等级由后端公开阈值规则计算（",
+              "pass": true
+            },
+            {
+              "msg": "含数据时刻（as_of 本地化呈现）",
+              "pass": true
+            },
+            {
+              "msg": "meta 含免责声明",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "实际分支：live（真实上游）"
+          ],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-019",
+          "group": "G1 CTA 一键闭环",
+          "name": "导出①复制简报：toast（含 role 语义）+ 剪贴板内容",
+          "status": "pass",
+          "durationMs": 8019,
+          "checks": [
+            {
+              "msg": "成功 toast（实际：简报已复制到剪贴板）",
+              "pass": true
+            },
+            {
+              "msg": "成功 toast role=status（可及性语义）（期望 \"status\"，实际 \"status\"）",
+              "pass": true
+            },
+            {
+              "msg": "剪贴板含《商业简报》",
+              "pass": true
+            },
+            {
+              "msg": "剪贴板内容含免责声明章节",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-020",
+          "group": "G1 CTA 一键闭环",
+          "name": "导出②下载 .md：文件名与章节完整",
+          "status": "pass",
+          "durationMs": 10096,
+          "checks": [
+            {
+              "msg": "文件名格式（实际：商业简报-北京-2026-12-02.md）",
+              "pass": true
+            },
+            {
+              "msg": "简报含章节“综合结论”",
+              "pass": true
+            },
+            {
+              "msg": "简报含章节“行动建议”",
+              "pass": true
+            },
+            {
+              "msg": "简报含章节“证据”",
+              "pass": true
+            },
+            {
+              "msg": "简报含章节“SDG”",
+              "pass": true
+            },
+            {
+              "msg": "简报含章节“免责声明”",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "下载物：D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\downloads\\main-商业简报-北京-2026-12-02.md（8186 字符）"
+          ],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-021",
+          "group": "G1 CTA 一键闭环",
+          "name": "导出③打印：隐藏 iframe 打印视图生成",
+          "status": "pass",
+          "durationMs": 7810,
+          "checks": [
+            {
+              "msg": "打印视图 iframe 出现",
+              "pass": true
+            },
+            {
+              "msg": "打印视图含简报标题",
+              "pass": true
+            },
+            {
+              "msg": "打印视图含免责声明",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-021-打印视图.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-022",
+          "group": "G1 CTA 一键闭环",
+          "name": "无密钥追问：本地规划器反问（诚实不装 AI）",
+          "status": "fail",
+          "durationMs": 9017,
+          "checks": [
+            {
+              "msg": "反问文案（期望 \"请告诉我要研判哪座城市？\"，实际 \"请告诉我城市名称或选择精选八城之一。\"）",
+              "pass": false
+            },
+            {
+              "msg": "徽章进入“等待确认”（期望 \"AWAITING_USER\"，实际 \"AWAITING_USER\"）",
+              "pass": true
+            },
+            {
+              "msg": "徽章中文文案（期望 \"等待确认\"，实际 \"等待确认\"）",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-030",
+          "group": "G2 地球主舞台",
+          "name": "拖拽旋转（不崩溃、留证截图、不误触信标）",
+          "status": "fail",
+          "durationMs": 36290,
+          "checks": [
+            {
+              "msg": "自转已暂停（按钮变“恢复自转”）",
+              "pass": false
+            },
+            {
+              "msg": "舞台 canvas 存在",
+              "pass": true
+            },
+            {
+              "msg": "拖拽后仍停留首页视图（拖拽未误触信标拾取）",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-030-拖拽前.png",
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-030-拖拽后.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-031",
+          "group": "G2 地球主舞台",
+          "name": "滚轮缩放不崩溃",
+          "status": "pass",
+          "durationMs": 8491,
+          "checks": [
+            {
+              "msg": "缩放后停留首页视图",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-031-缩放往返后.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-032",
+          "group": "G2 地球主舞台",
+          "name": "点击信标 → 城市详情卡",
+          "status": "pass",
+          "durationMs": 20319,
+          "checks": [
+            {
+              "msg": "详情卡城市名（期望 \"北京\"，实际 \"北京\"）",
+              "pass": true
+            },
+            {
+              "msg": "所属国家字段",
+              "pass": true
+            },
+            {
+              "msg": "地理坐标字段",
+              "pass": true
+            },
+            {
+              "msg": "数据来源行（署名强化）",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "北京信标：locator 点击未通过（locator.click: Timeout 6000ms exceeded.），改用 DOM click 触发（同一处理链）",
+            "网络层资源加载日志 1 条（单独归类判读，非应用错误）：Failed to load resource: the server responded with a status of 504 (Gateway Timeout)",
+            "境外上游失败 1 条（环境事实，计入报告表不计用例失败）：504 http://localhost:8787/api/weather?city=beijing&lat=39.9042&lon=116.4074"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-032-详情卡.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-033",
+          "group": "G2 地球主舞台",
+          "name": "天气与汇率展示（诚实双分支：真实数据 或 明确暂不可用）",
+          "status": "fail",
+          "durationMs": 5981,
+          "checks": [
+            {
+              "msg": "天气诚实呈现（天气暂不可用重试…）",
+              "pass": false
+            },
+            {
+              "msg": "汇率诚实呈现（1.00CNY本币即人民币¥…）",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "分支记录：天气=error；汇率=live"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-033-天气汇率.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-040",
+          "group": "G3 信标与档案",
+          "name": "研判后信标带档案标注（aria + 风险角标）",
+          "status": "pass",
+          "durationMs": 14772,
+          "checks": [
+            {
+              "msg": "信标 aria-label 追加档案文案（…74°E。按回车键查看展签。。气候风险档案：严重）",
+              "pass": true
+            },
+            {
+              "msg": "风险角标元素存在（期望 1，实际 1）",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-040-信标着色.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-041",
+          "group": "G3 信标与档案",
+          "name": "点击已标注信标 → toast「查看简报」→ 报告回放",
+          "status": "fail",
+          "durationMs": 46969,
+          "checks": [
+            {
+              "msg": "档案 toast（已载入 北京 历史风险简报）",
+              "pass": false
+            },
+            {
+              "msg": "toast 带操作按钮",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "北京信标：locator 点击未通过（locator.click: Timeout 6000ms exceeded.），改用 DOM click 触发（同一处理链）",
+            "网络层资源加载日志 1 条（单独归类判读，非应用错误）：Failed to load resource: the server responded with a status of 504 (Gateway Timeout)",
+            "境外上游失败 1 条（环境事实，计入报告表不计用例失败）：504 http://localhost:8787/api/weather?city=beijing&lat=39.9042&lon=116.4074"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-041-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "locator.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.toast-act').filter({ hasText: '查看简报' }).first()\u001b[22m | \u001b[2m    - locator resolved to <button type=\"button\" class=\"toast-act\">查看简报</button>\u001b[22m",
+          "severity": "P2"
+        },
+        {
+          "id": "M-042",
+          "group": "G3 信标与档案",
+          "name": "档案跨会话持久化（刷新后历史档案回放）",
+          "status": "fail",
+          "durationMs": 23752,
+          "checks": [
+            {
+              "msg": "历史档案含“北京”（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "刷新后回放完整报告（风险卡仍在）",
+              "pass": true
+            },
+            {
+              "msg": "回放保留机器校验行",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[main-flow] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-042-刷新后档案回放.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-050",
+          "group": "G4 上帝视角",
+          "name": "设置面板开启 GE → data-ge=on → HUD 图层加载",
+          "status": "pass",
+          "durationMs": 35792,
+          "checks": [
+            {
+              "msg": "html[data-ge=on]（期望 \"on\"，实际 \"on\"）",
+              "pass": true
+            },
+            {
+              "msg": "GE 覆盖层出现",
+              "pass": true
+            },
+            {
+              "msg": "HUD 进入就绪语义（“卫星 808 · 地震 250”）",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "HUD 状态文本：卫星 808 · 地震 250"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-050-GE-开启.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-051",
+          "group": "G4 上帝视角",
+          "name": "图层面板：H 键开合、14 层、过滤“火”、“全部关闭”",
+          "status": "fail",
+          "durationMs": 37620,
+          "checks": [
+            {
+              "msg": "H 键打开图层面板",
+              "pass": true
+            },
+            {
+              "msg": "图层行数 = 14（实际 14）（期望 14，实际 14）",
+              "pass": true
+            },
+            {
+              "msg": "过滤“火”命中 3 行（火箭发射/活跃火灾/火线周界）（实际 3：火箭发射/活跃火灾/火线周界 · 美国）（期望 3，实际 3）",
+              "pass": true
+            },
+            {
+              "msg": "火灾相关层在列",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-051-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "locator.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#geLayers button[aria-label=\"关闭全部已开启图层\"]')\u001b[22m | \u001b[2m    - locator resolved to <button type=\"button\" class=\"btn ge-mini\" aria-label=\"关闭全部已开启图层\" data-i18n=\"ge.clearAll\" data-i18n-aria=\"ge.clearAllAria\">全部关闭</button>\u001b[22m",
+          "severity": "P1"
+        },
+        {
+          "id": "M-052",
+          "group": "G4 上帝视角",
+          "name": "快捷键 R/N/T 无崩溃",
+          "status": "pass",
+          "durationMs": 5216,
+          "checks": [
+            {
+              "msg": "GE 仍在激活态",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-052-快捷键后.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-053",
+          "group": "G4 上帝视角",
+          "name": "视觉风格 1-6：HUD 角标随动 + 逐风格截图",
+          "status": "pass",
+          "durationMs": 20107,
+          "checks": [
+            {
+              "msg": "键 2 → 角标“风格 · 档案影像”含“档案影像”",
+              "pass": true
+            },
+            {
+              "msg": "键 3 → 角标“风格 · 热成像 · 热浪视角”含“热成像”",
+              "pass": true
+            },
+            {
+              "msg": "键 4 → 角标“风格 · 动画”含“动画”",
+              "pass": true
+            },
+            {
+              "msg": "键 5 → 角标“风格 · 黑白纪实”含“黑白纪实”",
+              "pass": true
+            },
+            {
+              "msg": "键 6 → 角标“风格 · 雪景 · 降水视角”含“雪景”",
+              "pass": true
+            },
+            {
+              "msg": "键 1 回常规：风格角标隐藏",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-053-风格-档案影像.png",
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-053-风格-热成像.png",
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-053-风格-动画.png",
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-053-风格-黑白纪实.png",
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-053-风格-雪景.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-054",
+          "group": "G4 上帝视角",
+          "name": "对象标注 D 键开合（状态断言，播报为辅）",
+          "status": "pass",
+          "durationMs": 1726,
+          "checks": [
+            {
+              "msg": "D 开：对象标注层可见",
+              "pass": true
+            },
+            {
+              "msg": "D 关：对象标注层隐藏",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "播报采样：对象标注已关闭"
+          ],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-055",
+          "group": "G4 上帝视角",
+          "name": "飞行读数：跟随目标显示速/高/向，Esc 停止跟随即隐",
+          "status": "fail",
+          "durationMs": 32705,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-055-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "locator.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#geCtrls .ge-ctl').filter({ hasText: '飞行读数' }).first().locator('.switch')\u001b[22m | \u001b[2m    - locator resolved to <button type=\"button\" role=\"switch\" class=\"switch\" aria-label=\"开关飞行读数\" aria-checked=\"false\" data-i18n-aria=\"ge.cockpitAria\">…</button>\u001b[22m",
+          "severity": "P2"
+        },
+        {
+          "id": "M-056",
+          "group": "G4 上帝视角",
+          "name": "自动导览：开关态切换（aria-checked）、拖动暂停、Esc 停止",
+          "status": "fail",
+          "durationMs": 34036,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-056-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "locator.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#geCtrls .ge-ctl').filter({ hasText: '自动导览' }).first().locator('.switch')\u001b[22m | \u001b[2m    - locator resolved to <button type=\"button\" role=\"switch\" class=\"switch\" aria-checked=\"false\" aria-label=\"开关自动导览巡航\" data-i18n-aria=\"ge.tourAria\">…</button>\u001b[22m",
+          "severity": "P2"
+        },
+        {
+          "id": "M-057",
+          "group": "G4 上帝视角",
+          "name": "分享视野：复制链接 → 新页自动恢复；坏串降级",
+          "status": "fail",
+          "durationMs": 89582,
+          "checks": [
+            {
+              "msg": "按钮进入“已复制 ✓”态",
+              "pass": true
+            },
+            {
+              "msg": "剪贴板链接含 #ge_share=（http://localhost:8787/#ge_share=eyJ2IjoxLCJjIjpbMTA1LDI4LDE3）",
+              "pass": true
+            },
+            {
+              "msg": "分享链接新开页自动进入 GE",
+              "pass": true
+            },
+            {
+              "msg": "坏串 toast（无）",
+              "pass": false
+            },
+            {
+              "msg": "坏串不进入 GE（按普通方式打开）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[share-restore] No available adapters. | [share-bad] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "复制链接按钮：locator 点击未通过（locator.click: Timeout 6000ms exceeded.），改用 DOM click 触发（同一处理链）",
+            "第三方库（vendor/Cesium/three）console 警告 2 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend. | THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-057-分享恢复.png",
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-057-坏串降级.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-058",
+          "group": "G4 上帝视角",
+          "name": "Esc 分层退出 GE",
+          "status": "fail",
+          "durationMs": 3745,
+          "checks": [
+            {
+              "msg": "data-ge 退出 on",
+              "pass": false
+            },
+            {
+              "msg": "MA 浮钮恢复可见",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "退出播报采样：已收起渲染与外观设置面板"
+          ],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-060",
+          "group": "G5 i18n",
+          "name": "切换 EN：lang/title/hero/MA chrome 同步",
+          "status": "fail",
+          "durationMs": 32179,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-060-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#btnLang')\u001b[22m | ",
+          "severity": "P1"
+        },
+        {
+          "id": "M-061",
+          "group": "G5 i18n",
+          "name": "EN 下设置搜索与大区，切回 zh 后均不丢失",
+          "status": "fail",
+          "durationMs": 37289,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-061-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "locator.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#regionChips .chip').filter({ hasText: 'Asia' }).first()\u001b[22m | ",
+          "severity": "P1"
+        },
+        {
+          "id": "M-062",
+          "group": "G5 i18n",
+          "name": "切回 zh：标题还原、列表视图未被打断",
+          "status": "fail",
+          "durationMs": 928,
+          "checks": [
+            {
+              "msg": "lang=zh-CN（期望 \"zh-CN\"，实际 \"zh\"）",
+              "pass": false
+            },
+            {
+              "msg": "标题还原（期望 \"城市气候风险哨兵 · 世界城市地球展厅\"，实际 \"城市气候风险哨兵 · 世界城市地球展厅\"）",
+              "pass": true
+            },
+            {
+              "msg": "列表视图未被打断",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-063",
+          "group": "G5 i18n",
+          "name": "EN 保留中文区如实核验（规格行为，非缺陷）",
+          "status": "fail",
+          "durationMs": 32910,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-063-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#btnLang')\u001b[22m | ",
+          "severity": "P2"
+        },
+        {
+          "id": "M-064",
+          "group": "G5 i18n",
+          "name": "EN 模式：界面外壳控件可读名无中文残留（含 select 选项与 toast 关闭钮）",
+          "status": "fail",
+          "durationMs": 33300,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-064-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#btnLang')\u001b[22m | ",
+          "severity": "P2"
+        },
+        {
+          "id": "M-070",
+          "group": "G6 降级语义",
+          "name": "?offline=1：横幅常驻 + 样例完成完整研判（诚实性经横幅承担）",
+          "status": "fail",
+          "durationMs": 46061,
+          "checks": [
+            {
+              "msg": "离线横幅立即可见",
+              "pass": true
+            },
+            {
+              "msg": "横幅主版本文案",
+              "pass": true
+            },
+            {
+              "msg": "横幅无关闭按钮（常驻）（期望 0，实际 0）",
+              "pass": true
+            },
+            {
+              "msg": "离线样例可完成完整研判（期望 \"DONE\"，实际 \"DONE\"）",
+              "pass": true
+            },
+            {
+              "msg": "meta 数据模式标注（规划/汇报：本地规则模板 · 数据来源模式：冻结样例（样例采集于 2026-12-01 22:59 UTC+8）来源 ·…）",
+              "pass": false
+            },
+            {
+              "msg": "离线下机器审计仍运行",
+              "pass": true
+            },
+            {
+              "msg": "研判完成后横幅仍在",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[offline-url] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "数据模式分支：未知",
+            "网络层资源加载日志 1 条（单独归类判读，非应用错误）：Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend.",
+            "境外上游失败 1 条（环境事实，计入报告表不计用例失败）：502 http://localhost:8787/api/amap/maps_geo"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-070-offline-url-研判.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-073",
+          "group": "G6 降级语义",
+          "name": "慢上游（33s）不被前端超时抢先中止：高温步骤仍 ✓",
+          "status": "fail",
+          "durationMs": 105502,
+          "checks": [
+            {
+              "msg": "步骤时间线含高温步骤（实际步骤：amap_geo·空间锚点|高温热浪·评估高温与低温风险|空气质量·评估 PM2.5 空气质量|极端降水与洪涝·读取洪涝预报背景|气旋大风·检查活跃气旋影响|地震·检查近期地震距离|野火·检查周界与火灾热点|多灾种预警·汇总 GDACS 官方预警|SDG 背景指标·补充国家 SDG 背景）",
+              "pass": true
+            },
+            {
+              "msg": "heat 请求确实经慢源打桩（1 次）",
+              "pass": true
+            },
+            {
+              "msg": "慢源下高温步骤终态 ok（实际 ok）（期望 \"ok\"，实际 \"ok\"）",
+              "pass": true
+            },
+            {
+              "msg": "步骤 note 无抢跑中止痕迹（完成 · 33436ms）",
+              "pass": true
+            },
+            {
+              "msg": "慢源后研判仍收束 DONE（实际 DONE）（期望 \"DONE\"，实际 \"DONE\"）",
+              "pass": true
+            },
+            {
+              "msg": "风险卡仍产出（9）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[slow-upstream] No available adapters.",
+              "pass": false
+            },
+            {
+              "msg": "本机/file:// 加载失败 1 条（不存在的路径或代理自身 5xx，502/503/504 的上游不可达语义不计入）：401 http://localhost:8787/api/amap/maps_geo",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "网络层资源加载日志 1 条（单独归类判读，非应用错误）：Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-073-慢源不被抢先中止.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-074",
+          "group": "G6 降级语义",
+          "name": "汇率源缺币种时如实降级，不得无界递归",
+          "status": "fail",
+          "durationMs": 71719,
+          "checks": [
+            {
+              "msg": "缺币种如实降级（实际：）",
+              "pass": false
+            },
+            {
+              "msg": "降级区提供重试入口（实际：）",
+              "pass": false
+            },
+            {
+              "msg": "含该币种时仍展示换算（实际：1 美元（USD）≈7.143CNY$）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[rates-partial] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "新加坡信标：locator 点击未通过（locator.click: Timeout 6000ms exceeded.），改用 DOM click 触发（同一处理链）",
+            "纽约信标：locator 点击未通过（locator.click: Timeout 6000ms exceeded.），改用 DOM click 触发（同一处理链）",
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-074-汇率缺币种降级.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-080",
+          "group": "G7 响应式",
+          "name": "900×800 主路径可用",
+          "status": "fail",
+          "durationMs": 27080,
+          "checks": [
+            {
+              "msg": "列表面板进入底部区域（y=416，视口 800）",
+              "pass": true
+            },
+            {
+              "msg": "MA 面板可开",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[vp-900] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-080-900x800.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-081",
+          "group": "G7 响应式",
+          "name": "767×900 主路径可用",
+          "status": "fail",
+          "durationMs": 60962,
+          "checks": [
+            {
+              "msg": "MA 面板全宽 bottom sheet（宽 735 / 视口 767）",
+              "pass": false
+            },
+            {
+              "msg": "小屏完整研判闭环（期望 \"DONE\"，实际 \"DONE\"）",
+              "pass": true
+            },
+            {
+              "msg": "风险卡渲染",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[vp-767] No available adapters.",
+              "pass": false
+            },
+            {
+              "msg": "本机/file:// 加载失败 1 条（不存在的路径或代理自身 5xx，502/503/504 的上游不可达语义不计入）：401 http://localhost:8787/api/amap/maps_geo",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "网络层资源加载日志 1 条（单独归类判读，非应用错误）：Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-081-767x900.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-082",
+          "group": "G7 响应式",
+          "name": "560×800 主路径可用",
+          "status": "fail",
+          "durationMs": 43417,
+          "checks": [
+            {
+              "msg": "列表→详情主路径可用",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[vp-560] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-082-560x800.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-083",
+          "group": "G7 响应式",
+          "name": "375×812 主路径可用",
+          "status": "fail",
+          "durationMs": 32611,
+          "checks": [
+            {
+              "msg": "CTA 触达高度 ≥24px（WCAG 2.5.8；实测 51px，44px 粗指针规则不适用桌面环境）",
+              "pass": true
+            },
+            {
+              "msg": "MA 输入框可用",
+              "pass": true
+            },
+            {
+              "msg": "快捷 chips 可见",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[vp-375] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-083-375x812.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-090",
+          "group": "G8 可及性",
+          "name": "焦点可见（:focus-visible）与顺序：导航头锚定遍历到主 CTA",
+          "status": "pass",
+          "durationMs": 7495,
+          "checks": [
+            {
+              "msg": "≤10 次 Tab 从导航头到达主 CTA（路径：btnReset → btnSettings → langSelect → storyCta）",
+              "pass": true
+            },
+            {
+              "msg": "每一步焦点均处于 :focus-visible 可见态",
+              "pass": true
+            },
+            {
+              "msg": "路径覆盖 ≥2 个导航按钮",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-090-焦点遍历.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-091",
+          "group": "G8 可及性",
+          "name": "MA 面板焦点圈禁与归还",
+          "status": "fail",
+          "durationMs": 32408,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-091-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#maBtn')\u001b[22m | \u001b[2m    - locator resolved to <button id=\"maBtn\" type=\"button\" class=\"ma-btn\" data-i18n=\"ma.btn\" data-i18n-zh=\"商业智能体\" aria-expanded=\"false\" aria-controls=\"maPanel\">商业智能体</button>\u001b[22m",
+          "severity": "P2"
+        },
+        {
+          "id": "M-092",
+          "group": "G8 可及性",
+          "name": "aria 语义抽查表",
+          "status": "fail",
+          "durationMs": 4956,
+          "checks": [
+            {
+              "msg": "#maBtn aria-controls（期望 \"maPanel\"，实际 \"maPanel\"）",
+              "pass": true
+            },
+            {
+              "msg": "#maBtn aria-expanded 存在",
+              "pass": true
+            },
+            {
+              "msg": "#maChips role=group（期望 \"group\"，实际 \"group\"）",
+              "pass": true
+            },
+            {
+              "msg": "#sr role=status（期望 \"status\"，实际 \"status\"）",
+              "pass": true
+            },
+            {
+              "msg": "#regionChips role=group（期望 \"group\"，实际 \"group\"）",
+              "pass": true
+            },
+            {
+              "msg": "#citySearch aria-label",
+              "pass": true
+            },
+            {
+              "msg": "#maInput aria-label（期望 \"向智能体提问或下达研判任务\"，实际 \"向智能体提问或下达商业研判任务\"）",
+              "pass": false
+            },
+            {
+              "msg": "设置面板 role=switch 且带 aria-checked 的开关 ≥6（15）",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-093",
+          "group": "G8 可及性",
+          "name": "纯键盘主路径：CTA→研判启动；Shift+Tab 到入口→列表→搜索→详情",
+          "status": "fail",
+          "durationMs": 13224,
+          "checks": [
+            {
+              "msg": "≤40 次 Tab 到达主 CTA",
+              "pass": true
+            },
+            {
+              "msg": "键盘 Enter 触发研判（IDLE → EXECUTING）",
+              "pass": true
+            },
+            {
+              "msg": "Esc 后焦点在 #maBtn（期望 \"maBtn\"，实际 \"storyCta\"）",
+              "pass": false
+            },
+            {
+              "msg": "Shift+Tab 到“全球首都”入口（实际：langSelect）（期望 \"entryCapitals\"，实际 \"langSelect\"）",
+              "pass": false
+            },
+            {
+              "msg": "本机/file:// 加载失败 1 条（不存在的路径或代理自身 5xx，502/503/504 的上游不可达语义不计入）：401 http://localhost:8787/api/amap/maps_geo",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "网络层资源加载日志 1 条（单独归类判读，非应用错误）：Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-093-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "page.waitForSelector: Timeout 5000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#view-list:not([hidden])') to be visible\u001b[22m | \u001b[2m    6 × locator resolved to hidden <section class=\"view\" tabindex=\"-1\" id=\"view-list\" data-view=\"list\" aria-label=\"城市列表\" data-i18n-zh-aria=\"城市列表\" data-i18n-aria=\"a11y.viewList\">…</section>\u001b[22m",
+          "severity": "P2"
+        },
+        {
+          "id": "M-094",
+          "group": "G8 可及性",
+          "name": "风险三重编码在档案回放中并存（灰度可辨依据）",
+          "status": "fail",
+          "durationMs": 32778,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-094-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#maBtn')\u001b[22m | \u001b[2m    - locator resolved to <button id=\"maBtn\" type=\"button\" class=\"ma-btn\" data-i18n=\"ma.btn\" data-i18n-zh=\"商业智能体\" aria-expanded=\"false\" aria-controls=\"maPanel\">商业智能体</button>\u001b[22m",
+          "severity": "P2"
+        },
+        {
+          "id": "M-100",
+          "group": "G9 性能观测",
+          "name": "首屏耗时记录（DCL / load / build / three 路径）",
+          "status": "pass",
+          "durationMs": 11,
+          "checks": [
+            {
+              "msg": "记录：DCL=1334ms load=1353ms build=1755ms three=three.webgpu wall=10616ms",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-101",
+          "group": "G9 性能观测",
+          "name": "一次完整研判耗时记录",
+          "status": "pass",
+          "durationMs": 4,
+          "checks": [
+            {
+              "msg": "CTA 触发到 DONE：28.9s",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-124",
+          "group": "G13 分区渲染",
+          "name": "加载态：15 板块骨架 + aria-busy + 不显示历史档案",
+          "status": "fail",
+          "durationMs": 9477,
+          "checks": [
+            {
+              "msg": "板块容器 15 个（实际 15）（期望 15，实际 15）",
+              "pass": true
+            },
+            {
+              "msg": "summary=loading selection=loading district=loading playbook=loading space=loading resilience=loading excluded=loading observed=loading findings=loading sdg=loading advice=loading chain=loading audit=loading actions=loading meta=loading",
+              "pass": true
+            },
+            {
+              "msg": "加载态 aria-busy=true",
+              "pass": true
+            },
+            {
+              "msg": "summary:5 selection:19 district:16 playbook:4 space:10 resilience:18 excluded:2 observed:1 findings:2 sdg:6 advice:4 chain:9 audit:1 actions:3 meta:2",
+              "pass": true
+            },
+            {
+              "msg": "加载态不残留上一份档案",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[main-flow] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-124-分区-加载骨架.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-125",
+          "group": "G13 分区渲染",
+          "name": "五态可见：ready / empty / absent / error 文案与 data-state 一致",
+          "status": "pass",
+          "durationMs": 7690,
+          "checks": [
+            {
+              "msg": "摘要/口径就绪（ready/ready）",
+              "pass": true
+            },
+            {
+              "msg": "空观察板块 absent 且不占位",
+              "pass": true
+            },
+            {
+              "msg": "无维度时商圈块 empty（实际 empty）",
+              "pass": true
+            },
+            {
+              "msg": "空态不残留骨架",
+              "pass": true
+            },
+            {
+              "msg": "summary=error selection=error district=error playbook=error space=error resilience=error excluded=error observed=error findings=error sdg=error advice=error chain=error audit=error actions=error meta=error",
+              "pass": true
+            },
+            {
+              "msg": "中止原因对用户可见",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-125-分区-错误态.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-126",
+          "group": "G13 分区渲染",
+          "name": "单块隔离：改摘要只重绘摘要块，证据链不变",
+          "status": "pass",
+          "durationMs": 4314,
+          "checks": [
+            {
+              "msg": "摘要重绘 ≤ +1（5 → 6）",
+              "pass": true
+            },
+            {
+              "msg": "证据链未重绘（5 → 5）（期望 5，实际 5）",
+              "pass": true
+            },
+            {
+              "msg": "证据链行数稳定（1）（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "新摘要已呈现",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-127",
+          "group": "G13 分区渲染",
+          "name": "可访问性与动效降级：group / aria-label / status + 骨架不动画",
+          "status": "pass",
+          "durationMs": 2392,
+          "checks": [
+            {
+              "msg": "15 个板块（实际 15）（期望 15，实际 15）",
+              "pass": true
+            },
+            {
+              "msg": "每块 role=group",
+              "pass": true
+            },
+            {
+              "msg": "可见块 aria-label 非空",
+              "pass": true
+            },
+            {
+              "msg": "状态行 role=status + aria-live=polite",
+              "pass": true
+            },
+            {
+              "msg": "data-anims=off 时骨架无动画（animation-name=none）",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-084",
+          "group": "G7 响应式",
+          "name": "320×568 粗指针：无横向溢出 + 各状态触控目标 ≥44px",
+          "status": "fail",
+          "durationMs": 67937,
+          "checks": [
+            {
+              "msg": "无横向溢出（scrollWidth 320 ≤ clientWidth 320）",
+              "pass": true
+            },
+            {
+              "msg": "设备仿真确为粗指针（此前 hasTouch 被丢弃，44px 规则从未被测）",
+              "pass": true
+            },
+            {
+              "msg": "粗指针触控目标全部 ≥44px（不达标 0 项：）（期望 0，实际 0）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[coarse-320] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "该视口下不存在/未显示的控件（不计入判定）：首页:#btnLang，首页:.sel",
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-084-320-粗指针列表态.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-085",
+          "group": "G7 响应式",
+          "name": "844×390 横屏短视口：恢复左右分栏不塌陷",
+          "status": "fail",
+          "durationMs": 30746,
+          "checks": [
+            {
+              "msg": "地球舞台仍占横向主体（490px / 844）",
+              "pass": true
+            },
+            {
+              "msg": "无横向溢出（844/844）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[landscape-844] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-085-横屏-844-390.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-086",
+          "group": "G7 响应式",
+          "name": "1440×900 @DPR2：大屏 clamp 生效且无裁切",
+          "status": "fail",
+          "durationMs": 51016,
+          "checks": [
+            {
+              "msg": "大屏字号 clamp 提升（body 14.5px ≥ 15）",
+              "pass": false
+            },
+            {
+              "msg": "主标题完整在视口内（{\"x\":1058,\"w\":343}）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[dpr2-1440] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-086-1440-DPR2-hero.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-087",
+          "group": "G7 响应式",
+          "name": "375×812 触摸交互：tap 控件 + 触摸拖拽 + 点触光感",
+          "status": "fail",
+          "durationMs": 65432,
+          "checks": [
+            {
+              "msg": "tap 气候智能体浮钮可开面板",
+              "pass": true
+            },
+            {
+              "msg": "tap 关闭钮可收面板",
+              "pass": true
+            },
+            {
+              "msg": "触摸交互后无横向溢出（375/375）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[touch-375] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "点触光感节点数：0（reduced-motion/glass 关闭时为 0 属预期）",
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-087-375-触摸交互.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-110",
+          "group": "G10 视觉保真",
+          "name": "地球画布非空白 + 关键区域矩形数值基线",
+          "status": "fail",
+          "durationMs": 11939,
+          "checks": [
+            {
+              "msg": "画布有实际绘制缓冲（1280×800）",
+              "pass": true
+            },
+            {
+              "msg": "画布截图字节量表明已渲染地球（1232 KB；纯色空白 PNG 只有个位数 KB）",
+              "pass": true
+            },
+            {
+              "msg": "1280 视口分区合理（stage=1280，panel x=904）",
+              "pass": true
+            },
+            {
+              "msg": "气候智能体浮钮占位正常",
+              "pass": false
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-110-1280-视觉基线.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-111",
+          "group": "G10 视觉保真",
+          "name": "320/375/479/560/767/900/1023/1440 逐档无溢出",
+          "status": "fail",
+          "durationMs": 189699,
+          "checks": [
+            {
+              "msg": "320×640 无横向溢出（doc 320/320，body 320）",
+              "pass": true
+            },
+            {
+              "msg": "375×812 无横向溢出（doc 375/375，body 375）",
+              "pass": true
+            },
+            {
+              "msg": "479×900 无横向溢出（doc 479/479，body 479）",
+              "pass": true
+            },
+            {
+              "msg": "560×900 无横向溢出（doc 560/560，body 560）",
+              "pass": true
+            },
+            {
+              "msg": "767×900 无横向溢出（doc 767/767，body 767）",
+              "pass": true
+            },
+            {
+              "msg": "900×800 无横向溢出（doc 900/900，body 900）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[ovf-320] No available adapters. | [ovf-375] No available adapters. | [ovf-479] No available adapters. | [ovf-560] No available adapters. | [ovf-767] No available adapters. | [ovf-900] No available adapters. | [ovf-1023] No available adapters.",
+              "pass": false
+            },
+            {
+              "msg": "1023×768 无横向溢出（doc 1023/1023，body 1023）",
+              "pass": true
+            },
+            {
+              "msg": "1440×900 无横向溢出（doc 1440/1440，body 1440）",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 7 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend. | THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend. | THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend. | THREE.WebGPURenderer: W"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-111-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "用例超时（180000ms）",
+          "severity": "P2"
+        },
+        {
+          "id": "M-112",
+          "group": "G10 视觉保真",
+          "name": "深色主题（产品默认）：渲染色与开关态一致（历史 59 例全在浅色下跑）",
+          "status": "fail",
+          "durationMs": 35478,
+          "checks": [
+            {
+              "msg": "data-theme 未误置浅色（实际 null）",
+              "pass": true
+            },
+            {
+              "msg": "浅色开关 aria-checked=false（期望 \"false\"，实际 \"false\"）",
+              "pass": true
+            },
+            {
+              "msg": "color-scheme meta 为 dark（期望 \"dark\"，实际 \"dark\"）",
+              "pass": true
+            },
+            {
+              "msg": "面板底色为深（rgba(12, 17, 27, 0.74)，相对亮度 16.7）",
+              "pass": true
+            },
+            {
+              "msg": "正文墨色为浅（--ink rgb(238, 242, 247)，亮度 241.5），对比方向正确",
+              "pass": true
+            },
+            {
+              "msg": "主标题在深底上为浅色字（rgb(238, 242, 247)，亮度 241.5）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[dark-theme] No available adapters. | [ovf-1440] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 2 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend. | THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-112-深色主题首屏.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-113",
+          "group": "G10 视觉保真",
+          "name": "玻璃降级：关闭玻璃后面板不再模糊且底色可读",
+          "status": "fail",
+          "durationMs": 50960,
+          "checks": [
+            {
+              "msg": "起点为玻璃开（期望 \"on\"，实际 \"on\"）",
+              "pass": true
+            },
+            {
+              "msg": "html[data-glass]=off（实际 off）（期望 \"off\"，实际 \"off\"）",
+              "pass": true
+            },
+            {
+              "msg": "面板不再使用背景模糊（backdrop-filter=none）",
+              "pass": true
+            },
+            {
+              "msg": "底色可读（实色背景 rgba(0, 0, 0, 0) 或覆盖层 none…）",
+              "pass": false
+            },
+            {
+              "msg": "console 应用警告：[glass-off] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-113-玻璃关闭面板.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-114",
+          "group": "G10 视觉保真",
+          "name": "reduced-motion：动效全局钳制且开关态同步",
+          "status": "fail",
+          "durationMs": 33575,
+          "checks": [
+            {
+              "msg": "html[data-anims]=off（JS 联动）（期望 \"off\"，实际 \"off\"）",
+              "pass": true
+            },
+            {
+              "msg": "过渡时长被钳制（0.001s）",
+              "pass": true
+            },
+            {
+              "msg": "动效开关 aria-checked=false 与实际一致（期望 \"false\"，实际 \"false\"）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[reduced-motion] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-114-reduced-motion-首屏.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P2"
+        },
+        {
+          "id": "M-115",
+          "group": "G10 视觉保真",
+          "name": "主题跟随系统不虚播报；用户点击才播报",
+          "status": "fail",
+          "durationMs": 54114,
+          "checks": [
+            {
+              "msg": "冷启动跟随系统偏好不得播报\"已切换\"（实际 #sr：\"玻璃质感已开启。\"）",
+              "pass": true
+            },
+            {
+              "msg": "用户主动切换主题应播报（实际 \"已切换到深色模式。\"）",
+              "pass": true
+            },
+            {
+              "msg": "往返一次回到 light（与系统偏好一致）（期望 \"light\"，实际 \"light\"）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[theme-hydration] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P3"
+        },
+        {
+          "id": "M-120",
+          "group": "G11 环境洁净",
+          "name": "代表性旅程累计：应用警告=0、本机断链=0（离线样例，避开上游抖动）",
+          "status": "fail",
+          "durationMs": 47695,
+          "checks": [
+            {
+              "msg": "console 应用警告：[cleanliness] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-120-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "page.waitForSelector: Timeout 5000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#maPanel:not([hidden])') to be visible\u001b[22m | \u001b[2m    - locator resolved to visible <section id=\"maPanel\" class=\"ma-panel\" aria-label=\"商业经营智能体面板\" data-i18n-aria=\"a11y.maPanel\" data-i18n-zh-aria=\"商业经营智能体面板\">…</section>\u001b[22m",
+          "severity": "P1"
+        },
+        {
+          "id": "M-122",
+          "group": "G11 环境洁净",
+          "name": "源码 markup 真实解析差分：id 唯一/IDREF 可解/可读名齐备",
+          "status": "pass",
+          "durationMs": 4584,
+          "checks": [
+            {
+              "msg": "源码经真实 HTML5 解析器无 parsererror",
+              "pass": true
+            },
+            {
+              "msg": "id 全局唯一（重复：无）（期望 0，实际 0）",
+              "pass": true
+            },
+            {
+              "msg": "aria/for 引用无悬空 IDREF（悬空：无）（期望 0，实际 0）",
+              "pass": true
+            },
+            {
+              "msg": "控件均有可读名（缺名：无）（期望 0，实际 0）",
+              "pass": true
+            },
+            {
+              "msg": "<p> 内无块级元素（违规：无）（期望 0，实际 0）",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "解析统计：button 51 / input 5 / role=switch 15"
+          ],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-130",
+          "group": "G12 边界条件",
+          "name": "污染 localStorage：boot 仍就绪且无异常",
+          "status": "fail",
+          "durationMs": 32863,
+          "checks": [
+            {
+              "msg": "console 应用警告：[poised-storage] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-130-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "boot 未就绪（data-boot=timeout）：Le chargement des ressources de la page a expiré : le globe ne peut pas s’afficher. Vérifiez que le répertoire local vendor/ est complet (exécutez node work/fetch-vendor.mjs pour reconstruire les bibliothèques manquantes ou vérifiez que cdn.jsdelivr.net est accessible), puis actualisez.",
+          "severity": "P1"
+        },
+        {
+          "id": "M-131",
+          "group": "G12 边界条件",
+          "name": "执行中重复提交：控件禁用 + 城市 chips 仍点得时须回忙碌而非重跑",
+          "status": "fail",
+          "durationMs": 35559,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-131-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "boot 未就绪（data-boot=timeout）：页面资源加载超时，暂时无法显示地球。请确认本地 vendor/ 目录完整（缺库时执行 node work/fetch-vendor.mjs 重建，或可访问 cdn.jsdelivr.net），然后刷新页面重试。",
+          "severity": "P2"
+        },
+        {
+          "id": "M-132",
+          "group": "G12 边界条件",
+          "name": "输入边界：空白/纯 emoji/200 字/含脚本串均不崩不越界",
+          "status": "fail",
+          "durationMs": 79174,
+          "checks": [
+            {
+              "msg": "console 应用警告：[double-submit] No available adapters. | [input-edge] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 2 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend. | THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-132-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "page.getAttribute: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('html')\u001b[22m | ",
+          "severity": "P2"
+        },
+        {
+          "id": "M-133",
+          "group": "G12 边界条件",
+          "name": "20 次视口摆动 + 面板反复开合：无未捕获异常",
+          "status": "fail",
+          "durationMs": 37003,
+          "checks": [
+            {
+              "msg": "console 应用警告：[resize-storm] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-133-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "boot 未就绪（data-boot=timeout）：页面资源加载超时，暂时无法显示地球。请确认本地 vendor/ 目录完整（缺库时执行 node work/fetch-vendor.mjs 重建，或可访问 cdn.jsdelivr.net），然后刷新页面重试。",
+          "severity": "P1"
+        },
+        {
+          "id": "M-095",
+          "group": "G8 可及性",
+          "name": "<select> 键盘操作不被全局快捷键吞掉",
+          "status": "fail",
+          "durationMs": 42361,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-095-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "boot 未就绪（data-boot=timeout）：页面资源加载超时，暂时无法显示地球。请确认本地 vendor/ 目录完整（缺库时执行 node work/fetch-vendor.mjs 重建，或可访问 cdn.jsdelivr.net），然后刷新页面重试。",
+          "severity": "P1"
+        },
+        {
+          "id": "M-096",
+          "group": "G8 可及性",
+          "name": "研判完成后打开设置面板：五个开关都点得到（不被智能体面板遮挡）",
+          "status": "fail",
+          "durationMs": 37121,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-096-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "boot 未就绪（data-boot=timeout）：页面资源加载超时，暂时无法显示地球。请确认本地 vendor/ 目录完整（缺库时执行 node work/fetch-vendor.mjs 重建，或可访问 cdn.jsdelivr.net），然后刷新页面重试。",
+          "severity": "P1"
+        },
+        {
+          "id": "M-135",
+          "group": "G12 边界条件",
+          "name": "面板关闭即停步骤计时（不得继续写隐藏 DOM）",
+          "status": "fail",
+          "durationMs": 187523,
+          "checks": [
+            {
+              "msg": "console 应用警告：[select-keyboard] No available adapters. | [settings-overlap] No available adapters. | [timer-stop] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 3 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend. | THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend. | THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-135-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "page.waitForFunction: Timeout 30000ms exceeded.",
+          "severity": "P2"
+        }
+      ],
+      "summary": {
+        "pass": 26,
+        "fail": 48,
+        "skip": 0,
+        "total": 74
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [
+        {
+          "case": "M-002",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "main-flow"
+        },
+        {
+          "case": "M-002",
+          "type": "warning",
+          "text": "[.WebGL-0x279c0056e900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+          "loc": "http://localhost:8787/",
+          "from": "main-flow"
+        },
+        {
+          "case": "M-002",
+          "type": "warning",
+          "text": "[.WebGL-0x279c0056e900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+          "loc": "http://localhost:8787/",
+          "from": "main-flow"
+        },
+        {
+          "case": "M-002",
+          "type": "warning",
+          "text": "[.WebGL-0x279c0056e900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+          "loc": "http://localhost:8787/",
+          "from": "main-flow"
+        },
+        {
+          "case": "M-002",
+          "type": "warning",
+          "text": "[.WebGL-0x279c0056e900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+          "loc": "http://localhost:8787/",
+          "from": "main-flow"
+        },
+        {
+          "case": "M-042",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "main-flow"
+        },
+        {
+          "case": "M-057",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/#ge_share=eyJ2IjoxLCJjIjpbMTA1LDI4LDE3NTAwMDAwLDYuMjgzLC0wLjc4NV0sIkwiOlsic2F0",
+          "from": "share-restore"
+        },
+        {
+          "case": "M-057",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/#ge_share=zzzzzzzz",
+          "from": "share-bad"
+        },
+        {
+          "case": "M-070",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/?offline=1",
+          "from": "offline-url"
+        },
+        {
+          "case": "M-073",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "slow-upstream"
+        },
+        {
+          "case": "M-074",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "rates-partial"
+        },
+        {
+          "case": "M-080",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "vp-900"
+        },
+        {
+          "case": "M-081",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "vp-767"
+        },
+        {
+          "case": "M-082",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "vp-560"
+        },
+        {
+          "case": "M-083",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "vp-375"
+        },
+        {
+          "case": "M-124",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/index.html?ma_debug",
+          "from": "main-flow"
+        },
+        {
+          "case": "M-084",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "coarse-320"
+        },
+        {
+          "case": "M-085",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "landscape-844"
+        },
+        {
+          "case": "M-086",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "dpr2-1440"
+        },
+        {
+          "case": "M-087",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "touch-375"
+        },
+        {
+          "case": "M-111",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "ovf-320"
+        },
+        {
+          "case": "M-111",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "ovf-375"
+        },
+        {
+          "case": "M-111",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "ovf-479"
+        },
+        {
+          "case": "M-111",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "ovf-560"
+        },
+        {
+          "case": "M-111",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "ovf-767"
+        },
+        {
+          "case": "M-111",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "ovf-900"
+        },
+        {
+          "case": "M-111",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "ovf-1023"
+        },
+        {
+          "case": "M-112",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "dark-theme"
+        },
+        {
+          "case": "M-112",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "ovf-1440"
+        },
+        {
+          "case": "M-113",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "glass-off"
+        },
+        {
+          "case": "M-114",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "reduced-motion"
+        },
+        {
+          "case": "M-115",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "theme-hydration"
+        },
+        {
+          "case": "M-120",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/?offline=1",
+          "from": "cleanliness"
+        },
+        {
+          "case": "M-130",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "poised-storage"
+        },
+        {
+          "case": "M-132",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "double-submit"
+        },
+        {
+          "case": "M-132",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "input-edge"
+        },
+        {
+          "case": "M-133",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "resize-storm"
+        },
+        {
+          "case": "M-135",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "select-keyboard"
+        },
+        {
+          "case": "M-135",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/?offline=1",
+          "from": "settings-overlap"
+        },
+        {
+          "case": "M-135",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "timer-stop"
+        }
+      ],
+      "externalRequests": [
+        {
+          "host": "earthquake.usgs.gov",
+          "count": 7,
+          "sample": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson"
+        },
+        {
+          "host": "server.arcgisonline.com",
+          "count": 92,
+          "sample": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/1/0/1"
+        }
+      ],
+      "localFailures": [
+        {
+          "case": "M-010",
+          "kind": "http",
+          "url": "http://localhost:8787/api/amap/maps_geo",
+          "status": 401
+        },
+        {
+          "case": "M-073",
+          "kind": "http",
+          "url": "http://localhost:8787/api/amap/maps_geo",
+          "status": 401
+        },
+        {
+          "case": "M-081",
+          "kind": "http",
+          "url": "http://localhost:8787/api/amap/maps_geo",
+          "status": 401
+        },
+        {
+          "case": "M-093",
+          "kind": "http",
+          "url": "http://localhost:8787/api/amap/maps_geo",
+          "status": 401
+        }
+      ],
+      "upstreamFailures": [
+        {
+          "case": "M-032",
+          "kind": "http",
+          "url": "http://localhost:8787/api/weather?city=beijing&lat=39.9042&lon=116.4074",
+          "status": 504,
+          "local": true
+        },
+        {
+          "case": "M-041",
+          "kind": "http",
+          "url": "http://localhost:8787/api/weather?city=beijing&lat=39.9042&lon=116.4074",
+          "status": 504,
+          "local": true
+        },
+        {
+          "case": "M-070",
+          "kind": "http",
+          "url": "http://localhost:8787/api/amap/maps_geo",
+          "status": 502,
+          "local": true
+        }
+      ],
+      "pageErrorsWithStack": [],
+      "netErrors": [
+        {
+          "case": "M-010",
+          "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        },
+        {
+          "case": "M-032",
+          "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout)"
+        },
+        {
+          "case": "M-041",
+          "text": "Failed to load resource: the server responded with a status of 504 (Gateway Timeout)"
+        },
+        {
+          "case": "M-070",
+          "text": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+        },
+        {
+          "case": "M-073",
+          "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        },
+        {
+          "case": "M-081",
+          "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        },
+        {
+          "case": "M-093",
+          "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        }
+      ],
+      "serveLog": "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\serve-main.log"
+    }
+  },
+  "metrics": {
+    "main": {
+      "boot": {
+        "dcl": 1334,
+        "load": 1353,
+        "buildMs": "1755",
+        "three": "three.webgpu",
+        "wallMs": 10616
+      },
+      "pipelineMs": 28882,
+      "layoutBaseline1280": {
+        "stage": [
+          0,
+          0,
+          1280,
+          800
+        ],
+        "panel": [
+          904,
+          16,
+          360,
+          768
+        ],
+        "maBtn": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "toasts": [
+          888,
+          781,
+          0,
+          0
+        ],
+        "banner": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

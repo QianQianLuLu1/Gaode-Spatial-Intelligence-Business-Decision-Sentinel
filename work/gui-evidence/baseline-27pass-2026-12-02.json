@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-12-02T14:33:44.562Z",
+  "commit": "fbfacd7",
+  "env": {
+    "node": "v22.23.2",
+    "playwright": "1.49.1",
+    "headed": false,
+    "port": 8787,
+    "offlinePort": 8892,
+    "browser": "bundled-chromium",
+    "browserVersion": "131.0.6778.33",
+    "partial": false
+  },
+  "rerun": "node work/gui-check.mjs --target=all",
+  "cases": [
+    {
+      "id": "M-001",
+      "target": "main",
+      "name": "服务器就绪且 health 语义正确"
+    },
+    {
+      "id": "M-011",
+      "target": "main",
+      "name": "状态机可见迁移 + 无密钥离线演示横幅（确定性无密钥演示场景）"
+    },
+    {
+      "id": "M-012",
+      "target": "main",
+      "name": "步骤时间线：九步、工具中文名、耗时、成功标记"
+    },
+    {
+      "id": "M-013",
+      "target": "main",
+      "name": "分灾种风险卡：三重编码（形状+文字+颜色）与三行要素"
+    },
+    {
+      "id": "M-014",
+      "target": "main",
+      "name": "SDG 指标映射：六分组、“无公开可比数据”明示、“国家层面”标签"
+    },
+    {
+      "id": "M-015",
+      "target": "main",
+      "name": "行动建议 + 免责声明"
+    },
+    {
+      "id": "M-016",
+      "target": "main",
+      "name": "证据链：与步骤等长、含来源与耗时"
+    },
+    {
+      "id": "M-017",
+      "target": "main",
+      "name": "机器校验行（审计结果对用户透明）"
+    },
+    {
+      "id": "M-018",
+      "target": "main",
+      "name": "meta 数据模式标注：live 来源或样例标注（诚实性不变量）"
+    },
+    {
+      "id": "M-019",
+      "target": "main",
+      "name": "导出①复制简报：toast（含 role 语义）+ 剪贴板内容"
+    },
+    {
+      "id": "M-020",
+      "target": "main",
+      "name": "导出②下载 .md：文件名与章节完整"
+    },
+    {
+      "id": "M-021",
+      "target": "main",
+      "name": "导出③打印：隐藏 iframe 打印视图生成"
+    },
+    {
+      "id": "M-031",
+      "target": "main",
+      "name": "滚轮缩放不崩溃"
+    },
+    {
+      "id": "M-032",
+      "target": "main",
+      "name": "点击信标 → 城市详情卡"
+    },
+    {
+      "id": "M-033",
+      "target": "main",
+      "name": "天气与汇率展示（诚实双分支：真实数据 或 明确暂不可用）"
+    },
+    {
+      "id": "M-040",
+      "target": "main",
+      "name": "研判后信标带档案标注（aria + 风险角标）"
+    },
+    {
+      "id": "M-050",
+      "target": "main",
+      "name": "设置面板开启 GE → data-ge=on → HUD 图层加载"
+    },
+    {
+      "id": "M-052",
+      "target": "main",
+      "name": "快捷键 R/N/T 无崩溃"
+    },
+    {
+      "id": "M-053",
+      "target": "main",
+      "name": "视觉风格 1-6：HUD 角标随动 + 逐风格截图"
+    },
+    {
+      "id": "M-054",
+      "target": "main",
+      "name": "对象标注 D 键开合（状态断言，播报为辅）"
+    },
+    {
+      "id": "M-090",
+      "target": "main",
+      "name": "焦点可见（:focus-visible）与顺序：导航头锚定遍历到主 CTA"
+    },
+    {
+      "id": "M-100",
+      "target": "main",
+      "name": "首屏耗时记录（DCL / load / build / three 路径）"
+    },
+    {
+      "id": "M-101",
+      "target": "main",
+      "name": "一次完整研判耗时记录"
+    },
+    {
+      "id": "M-124",
+      "target": "main",
+      "name": "加载态：15 板块骨架 + aria-busy + 不显示历史档案"
+    },
+    {
+      "id": "M-126",
+      "target": "main",
+      "name": "单块隔离：改摘要只重绘摘要块，证据链不变"
+    },
+    {
+      "id": "M-127",
+      "target": "main",
+      "name": "可访问性与动效降级：group / aria-label / status + 骨架不动画"
+    },
+    {
+      "id": "M-122",
+      "target": "main",
+      "name": "源码 markup 真实解析差分：id 唯一/IDREF 可解/可读名齐备"
+    }
+  ]
+}

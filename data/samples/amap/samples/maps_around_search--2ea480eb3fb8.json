@@ -1,0 +1,88 @@
+{
+  "pois": [
+    {
+      "id": "B0M1PP37CQ",
+      "name": "梅溪湖金茂悦商业A区",
+      "address": "麓云路与映日路交叉口东南220米",
+      "typecode": "120302",
+      "photo": null
+    },
+    {
+      "id": "B0G3D14ZKV",
+      "name": "玲儿商场女装特卖仓(柏家塘小区店)",
+      "address": "柏家塘小区(下柏家塘)A20栋4号店铺",
+      "typecode": "061100",
+      "photo": "http://store.is.autonavi.com/showpic/721cdd51dc4d21bc41b115bd65adaa7d"
+    },
+    {
+      "id": "B0FFH9NRGX",
+      "name": "金茂览秀城",
+      "address": "梅溪湖环湖路1177号",
+      "typecode": "060101",
+      "photo": "https://store.is.autonavi.com/showpic/b8e839d6e23731bf0000003373444893?type=pic"
+    },
+    {
+      "id": "B0FFIJOXP4",
+      "name": "品尊烟酒商场(梅溪湖分店)",
+      "address": "看云路1号",
+      "typecode": "061210",
+      "photo": "http://store.is.autonavi.com/showpic/73fe1b6754365cd87355a88e0716f8b9"
+    },
+    {
+      "id": "B0LBM6YAR9",
+      "name": "和泓梅溪四季商业广场",
+      "address": "看云路20号和泓·梅溪四季",
+      "typecode": "060102",
+      "photo": "https://store.is.autonavi.com/showpic/b2c87ad22665a4df4e59bc699486cc7c"
+    },
+    {
+      "id": "B0MA7R29FO",
+      "name": "金茂览秀城L楼商场",
+      "address": "环湖路1099号金茂广场F1层",
+      "typecode": "060100",
+      "photo": "https://store.is.autonavi.com/showpic/948e102a84914fab70b275ec804b0b79"
+    },
+    {
+      "id": "B0FFFQG8AW",
+      "name": "罗马商业广场B区",
+      "address": "八家湾路与枫林三路交叉口东北120米",
+      "typecode": "060100",
+      "photo": null
+    },
+    {
+      "id": "B02DB0UJ3A",
+      "name": "罗马商业广场",
+      "address": "枫林三路608号",
+      "typecode": "060102",
+      "photo": "https://store.is.autonavi.com/showpic/2a98198f28c24576ed0912faaa197b3f"
+    },
+    {
+      "id": "B0M2KOLUO1",
+      "name": "梅溪湖国际广场",
+      "address": "龙王港-梅溪湖绿道与麓枫路交叉口南360米",
+      "typecode": "120201",
+      "photo": null
+    },
+    {
+      "id": "B0FFHNQ3J7",
+      "name": "罗马商业广场A区",
+      "address": "枫林三路608号罗马商业广场",
+      "typecode": "060100",
+      "photo": "https://store.is.autonavi.com/showpic/29acab309603332bbe586fa8d7727c1a"
+    },
+    {
+      "id": "B0MUFZG12R",
+      "name": "振业荟商场",
+      "address": "枫林三路与临水路交叉口东40米",
+      "typecode": "060100",
+      "photo": "https://store.is.autonavi.com/showpic/b7996bae20176048367a9889825a41b4"
+    },
+    {
+      "id": "B0MR0LJZEF",
+      "name": "万科梅溪郡万科里商业广场",
+      "address": "积溪路与梅溪湖路交叉口东北100米",
+      "typecode": "120000",
+      "photo": "https://store.is.autonavi.com/showpic/b8bebca8aeb465270000008421872483?type=pic"
+    }
+  ]
+}

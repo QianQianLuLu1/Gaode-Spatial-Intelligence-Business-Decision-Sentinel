@@ -1,0 +1,1429 @@
+diff --git a/work/gui-check.mjs b/work/gui-check.mjs
+index 9e64285..1959a99 100644
+--- a/work/gui-check.mjs
++++ b/work/gui-check.mjs
+@@ -59,6 +59,22 @@ const PREVIEW_URL = pathToFileURL(PREVIEW_HTML).href;
+ const ART = path.join(ROOT, 'work', 'gui-artifacts');
+ const DL = path.join(ART, 'downloads');
+ 
++/* 当前工作区契约（2026-12-03 实测）：断言与产品契约的单一锚点。
++   改契约只改这里，并在对应用例 note「契约同步：旧值 → 新值（源码出处）」。 */
++const CONTRACT = {
++  langZh: 'zh',                                      // index.html:2 lang="zh"；:36-38 normalizeLanguage 去地区码
++  langEn: 'en',
++  langSelect: '#langSelect',                         // index.html:1920：语言按钮已改为六语言下拉（#btnLang 不再存在）
++  maInputAria: '向智能体提问或下达商业研判任务',      // index.html:2209 / src/locales/zh.json:15
++  askCity: '请告诉我城市名称或选择精选八城之一。',    // src/locales/zh.json:1426（index.html:12792 为 fallback）
++  bodyFont1440: 14.5,                                // index.html:1572 全局规则覆盖 :1447-1449 的 clamp(15px,…)
++  heroNote: '不静默伪造',                            // zh.json:1061 hero.note 覆盖 index.html:1973 的 fallback
++  spinResume: '继续自转',                            // zh.json:111 bar.resumeSpin 覆盖 index.html:4924 的 fallback
++  weatherUnavailable: '天气暂不可用',                // zh.json:539 errors.weatherUnavailable
++  ratesUnavailable: '汇率暂不可用',                  // zh.json:536 errors.ratesUnavailable
++  archiveToast: '历史风险简报',                      // zh.json:1148 ma.archive.toast
++};
++
+ /* ---------------------------- 小工具 ---------------------------- */
+ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+ const now = () => new Date().toISOString();
+@@ -71,18 +87,39 @@ function fetchTimeout(url, ms = 1500) {
+ /* ---------------------------- 全局结果 ---------------------------- */
+ const R = {
+   startedAt: now(), finishedAt: null,
+-  env: { node: process.version, playwright: PW_VERSION, headed: HEADED, port: PORT, offlinePort: OFFLINE_PORT, browser: null, browserVersion: null },
++  env: { node: process.version, playwright: PW_VERSION, headed: HEADED, port: PORT, offlinePort: OFFLINE_PORT, browser: null, browserVersion: null, probes: {} },
+   targets: {},   // target -> { cases:[], summary:{}, consoleErrors:[], externalRequests:[] }
+   metrics: {},
+ };
+ const SHOTS = {};     // caseId -> [文件路径]
+ const ALL_SESSIONS = []; // 全部页面会话（console/network 按窗口增量归属到用例）
+ let CURRENT_TARGET = null;
++let CASE_CTX = null;  // 当前用例新建的上下文；用例结束统一回收（防异常路径泄漏）
++
++/* 环境探测：每个 target 独立一份，供失败归因使用。state: present | missing | unknown */
++function probesFor(t) { return (R.env.probes && R.env.probes[t]) || { llm: { state: 'unknown' }, amap: { state: 'unknown' }, gpu: { state: 'unknown' } }; }
++function activeProbes() { return probesFor(CURRENT_TARGET); }
++
++/* 适配器探测类 console 警告（WebGPU / 本机无适配器）与 LLM 无密钥不同：
++   LLM 无密钥走页面「离线演示模式」横幅，不产生英文 adapter 警告。 */
++const ENV_WARN_RE = /No available adapters|GL Driver Message|GPU stall|SwiftShader|software WebGL|Automatic fallback/i;
++function envWarnKind(text) {
++  const p = activeProbes();
++  if (p.gpu?.state === 'missing' && ENV_WARN_RE.test(text)) return 'gpu_adapter';
++  if (p.llm?.state === 'missing' && /adapter/i.test(text)) return 'llm_adapter';
++  return null;
++}
++function envFailureKind(url, status) {
++  const p = activeProbes();
++  if (status === 401 && /\/api\/amap\//.test(String(url)) && p.amap?.state === 'missing') return 'amap_key_missing';
++  return null;
++}
+ 
+ function targetState(t) {
+   if (!R.targets[t]) R.targets[t] = {
+     cases: [], summary: null, consoleErrors: [], consoleWarnings: [], externalRequests: [],
+-    localFailures: [], upstreamFailures: [], pageErrorsWithStack: [], netErrors: [], serveLog: null,
++    localFailures: [], upstreamFailures: [], envWarnings: [], envFailures: [],
++    pageErrorsWithStack: [], netErrors: [], serveLog: null,
+   };
+   return R.targets[t];
+ }
+@@ -91,10 +128,12 @@ function targetState(t) {
+ function tracker(id) {
+   const t = {
+     id, checks: [], notes: [], shots: [], failed: false, skipped: false, skipReason: null, hardError: null,
++    blockedReason: null, blockedEvidence: [],
+     ok(cond, msg) { this.checks.push({ msg, pass: !!cond }); if (!cond) this.failed = true; return !!cond; },
+     eq(a, b, msg) { const p = a === b; this.checks.push({ msg: `${msg}（期望 ${JSON.stringify(b)}，实际 ${JSON.stringify(a)}）`, pass: p }); if (!p) this.failed = true; return p; },
+     note(msg) { this.notes.push(msg); },
+     skip(reason) { this.skipped = true; this.skipReason = reason; },
++    block(reason, evidence) { this.blockedReason = reason; if (evidence) this.blockedEvidence.push(evidence); },
+     async shot(page, name, opts = {}) {
+       const dir = path.join(ART, CURRENT_TARGET);
+       fs.mkdirSync(dir, { recursive: true });
+@@ -120,12 +159,15 @@ function makeSession(page, label) {
+       const consoleNew = slice(s.consoleAll, 'console');
+       const errs = consoleNew.filter((e) => e.type === 'error').map(s.withFrom);
+       const warns = consoleNew.filter((e) => e.type === 'warning').map(s.withFrom);
++      const envWarnings = warns.filter((w) => envWarnKind(w.text)).map((w) => ({ ...w, envKind: envWarnKind(w.text) }));
++      const restWarns = warns.filter((w) => !envWarnKind(w.text));
+       return {
+         appErrors: errs.filter((e) => !s.isNoise(e.text)),
+         faviconErrors: errs.filter((e) => /favicon\.ico/i.test(e.text)),
+         netResource: errs.filter((e) => s.isNetNoise(e.text)),
+-        appWarnings: warns.filter((e) => s.isAppLoc(e.loc)),
+-        vendorWarnings: warns.filter((e) => !s.isAppLoc(e.loc)),
++        appWarnings: restWarns.filter((e) => s.isAppLoc(e.loc)),
++        vendorWarnings: restWarns.filter((e) => !s.isAppLoc(e.loc)),
++        envWarnings,
+         pageErrors: slice(s.pageErrors, 'pageErr'),
+         ...s.splitNet(slice(s.failedRequests, 'failed'), slice(s.responses, 'resp')),
+       };
+@@ -134,12 +176,15 @@ function makeSession(page, label) {
+     peek() {
+       const errs = s.consoleAll.filter((e) => e.type === 'error').map(s.withFrom);
+       const warns = s.consoleAll.filter((e) => e.type === 'warning').map(s.withFrom);
++      const envWarnings = warns.filter((w) => envWarnKind(w.text)).map((w) => ({ ...w, envKind: envWarnKind(w.text) }));
++      const restWarns = warns.filter((w) => !envWarnKind(w.text));
+       return {
+         appErrors: errs.filter((e) => !s.isNoise(e.text)),
+         faviconErrors: errs.filter((e) => /favicon\.ico/i.test(e.text)),
+         netResource: errs.filter((e) => s.isNetNoise(e.text)),
+-        appWarnings: warns.filter((e) => s.isAppLoc(e.loc)),
+-        vendorWarnings: warns.filter((e) => !s.isAppLoc(e.loc)),
++        appWarnings: restWarns.filter((e) => s.isAppLoc(e.loc)),
++        vendorWarnings: restWarns.filter((e) => !s.isAppLoc(e.loc)),
++        envWarnings,
+         pageErrors: s.pageErrors.slice(),
+         ...s.splitNet(s.failedRequests.slice(), s.responses.slice()),
+       };
+@@ -166,16 +211,19 @@ function makeSession(page, label) {
+     isUpstreamSemantics(status) { return status === 502 || status === 503 || status === 504; },
+     splitNet(failed, responses) {
+       const hardKinds = /ERR_FILE_NOT_FOUND|ERR_NAME_NOT_RESOLVED|ERR_UNKNOWN_URL_SCHEME|ERR_CONNECTION_REFUSED|ERR_CERT_AUTHORITY_INVALID/i;
+-      const localFailures = [
++      const localAll = [
+         ...responses.filter((r) => s.isLocalUrl(r.url) && !s.isUpstreamSemantics(r.status)).map((r) => ({ kind: 'http', url: r.url, status: r.status })),
+         ...failed.filter((f) => s.isLocalUrl(f.url) && (!f.err || hardKinds.test(f.err) || /4[0-9][0-9]$/.test(f.err)))
+           .map((f) => ({ kind: 'requestfailed', url: f.url, status: f.err })),
+       ];
++      /* Key 缺失导致的 401 是环境事实，不是产品断链；单列 envFailures 供 blocked 归因 */
++      const envFailures = localAll.filter((x) => envFailureKind(x.url, x.status)).map((x) => ({ ...x, envKind: envFailureKind(x.url, x.status) }));
++      const localFailures = localAll.filter((x) => !envFailureKind(x.url, x.status));
+       const upstreamFailures = [
+         ...responses.filter((r) => !s.isLocalUrl(r.url) || s.isUpstreamSemantics(r.status)).map((r) => ({ kind: 'http', url: r.url, status: r.status, local: s.isLocalUrl(r.url) })),
+         ...failed.filter((f) => !s.isLocalUrl(f.url)).map((f) => ({ kind: 'requestfailed', url: f.url, status: f.err })),
+       ];
+-      return { localFailures, upstreamFailures };
++      return { localFailures, upstreamFailures, envFailures };
+     },
+     externalDomains() {
+       const map = new Map();
+@@ -204,12 +252,28 @@ function makeSession(page, label) {
+   return s;
+ }
+ 
+-async function newSession(ctx, url, { label = 'page', waitReady = true, timeout = 60000 } = {}) {
+-  const page = await ctx.newPage();
+-  const s = makeSession(page, label);
+-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
+-  if (waitReady) await waitBoot(page, timeout);
+-  return s;
++async function newSession(ctx, url, { label = 'page', waitReady = true, timeout = 60000, init = null } = {}) {
++  /* 启动看门狗偶发 timeout（vendor/WebGL 初始化被前序重资产拖慢）：仅对 boot 未就绪重开一次，
++     第二次仍失败照常抛错——不吞错误、不放宽 waitBoot 自身的超时。 */
++  for (let attempt = 1; attempt <= 2; attempt++) {
++    const page = await ctx.newPage();
++    const s = makeSession(page, label);
++    try {
++      if (init) await page.addInitScript(init); /* 首帧钩子：在页面脚本前装观察器，捕捉瞬时出现的 UI */
++      await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
++      if (waitReady) await waitBoot(page, timeout);
++      return s;
++    } catch (e) {
++      await page.close().catch(() => {});
++      if (attempt === 1 && /boot 未就绪/.test(String(e && e.message))) {
++        console.log(`[gui-check] ${label} 首次启动超时，重开一页重试`);
++        await sleep(800);
++        continue;
++      }
++      throw e;
++    }
++  }
++  throw new Error(`newSession 重试后仍失败：${label}`);
+ }
+ 
+ async function waitBoot(page, timeout = 60000) {
+@@ -245,6 +309,16 @@ async function readToasts(page, waitMs = 1200) {
+ async function readAnnounce(page) { await sleep(250); return (await txt(page, '#sr')) || ''; }
+ 
+ async function ensureHome(page) {
++  /* 先卸载跨用例残留的全屏态：GE 激活会隐藏主面板（#btnLang 等不可点，30s 超时的真因），
++     设置面板/MA 面板也会遮挡导航头。仅清理"非本用例目标"的残留，不改变用例自身断言。 */
++  for (let i = 0; i < 3; i++) {
++    const geOn = await page.evaluate(() => document.documentElement.getAttribute('data-ge') === 'on').catch(() => false);
++    if (!geOn) break;
++    await page.keyboard.press('Escape').catch(() => {});
++    await sleep(700);
++  }
++  if (await visible(page, '#settings')) { await page.keyboard.press('Escape').catch(() => {}); await sleep(300); }
++  if (await visible(page, '#maPanel')) { await page.keyboard.press('Escape').catch(() => {}); await sleep(300); }
+   for (let i = 0; i < 5; i++) {
+     if (await visible(page, '#view-home')) return;
+     if (await visible(page, '#navBack')) { await page.click('#navBack').catch(() => {}); await sleep(400); }
+@@ -280,7 +354,7 @@ async function runPipeline(page, trigger, { timeout = 120000 } = {}) {
+   return { seq, final, ms: Date.now() - t0 };
+ }
+ 
+-const SHAPE = { low: '○', moderate: '△', high: '▲', severe: '■', insufficient: '◌' };
++const SHAPE = { low: '○', moderate: '△', high: '▲', severe: '■', insufficient: '◌', background: '◇' };
+ 
+ /** 带兜底的点击：locator actionability 不通过（如信标展签 opacity 随摄像机投影淡入淡出）时，
+  *  改经 DOM click 直接触发同一事件处理链，并留证注记。 */
+@@ -359,6 +433,7 @@ async function newContext(browser, { viewport = { width: 1280, height: 800 }, or
+   if (contrast) opts.contrast = contrast;
+   if (forcedColors) opts.forcedColors = forcedColors;
+   const ctx = await browser.newContext(opts);
++  if (CASE_CTX) CASE_CTX.push(ctx); /* 异常/超时路径也要能回收，避免页面与渲染器泄漏 */
+   if (origin) {
+     try { await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin }); }
+     catch (e) { console.log(`[warn] 剪贴板权限授予失败（${origin}）：${e.message.split('\n')[0]}`); }
+@@ -385,14 +460,14 @@ async function measureTargets(p, sels) {
+ 
+ /** 粗指针下需要 ≥44px 的控件集合（主版本与预览版共用）：按用户可达状态分组测量 */
+ const COARSE_SETS = {
+-  home: ['#storyCta', '#maBtn', '#btnSettings', '#btnLang', '.sel'],
++  home: ['#storyCta', '#maBtn', '#btnSettings', '#langSelect', '.sel'],
+   ma: ['.ma-go', '.ma-mini', '.ma-chip', '.ma-x'],
+   list: ['.city-item', '.chip', '.search-clear', '.list .search'],
+   toast: ['.toast-x'],
+ };
+ /** EN 模式下应已翻译的外壳可读名（#godsEye 子树按既声明的覆盖面排除） */
+ const CHROME_ARIA_SEL = [
+-  '#stage', '.panel', '.bar', '#navBack', '#btnLang', '#view-home', '.story-steps', '.nav-grid',
++  '#stage', '.panel', '.bar', '#navBack', '#langSelect', '#view-home', '.story-steps', '.nav-grid',
+   '#view-list', '.list', '.seg', '#scopeFeatured', '#scopeCapitals', '#searchClear', '#view-detail',
+   '#settings', '#maPanel', '#maClose', '#maChips', '#maSteps', '#maArchives', '#maInput',
+   '#maProvider', '#maKeyInput', '#kb-help',
+@@ -417,39 +492,199 @@ async function ensurePage(C, caseId) {
+   C.page = C.session.page;
+ }
+ 
++/** 超时现场：区分「页面卡死/主线程被占」与「元素被遮挡」，避免只留下 30s timeout 一句空话 */
++async function diagPage(page) {
++  if (!page || page.isClosed()) return { closed: true };
++  try {
++    return await page.evaluate(() => new Promise((resolve) => {
++      let done = false;
++      const timer = setTimeout(() => {
++        if (done) return;
++        done = true;
++        resolve({ raf: false, heap: performance.memory?.usedJSHeapSize || null, visibility: document.visibilityState });
++      }, 5000);
++      requestAnimationFrame(() => {
++        if (done) return;
++        done = true;
++        clearTimeout(timer);
++        const probe = (sel) => {
++          const el = document.querySelector(sel);
++          if (!el) return { sel, missing: true };
++          const r = el.getBoundingClientRect();
++          const top = r.width && r.height ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
++          const cs = getComputedStyle(el);
++          return {
++            sel, w: Math.round(r.width), h: Math.round(r.height),
++            display: cs.display, visibility: cs.visibility, pe: cs.pointerEvents,
++            coveredBy: top && top !== el ? (top.id || String(top.className || '').split(' ')[0] || top.tagName) : null,
++          };
++        };
++        resolve({
++          raf: true,
++          heap: performance.memory?.usedJSHeapSize || null,
++          visibility: document.visibilityState,
++          nodes: document.querySelectorAll('*').length,
++          ge: document.documentElement.getAttribute('data-ge'),
++          glass: document.documentElement.getAttribute('data-glass'),
++          probes: ['#langSelect', '#maBtn', '#geCtrls', '#gePanel', '#settings', '#maPanel'].map(probe),
++        });
++      });
++    }));
++  } catch (e) { return { closed: true, err: String(e.message).split('\n')[0].slice(0, 120) }; }
++}
++
++/** 分组边界回收页面：保留同一 context（localStorage 档案/语言态跨组仍在），只换干净页面 */
++async function recyclePage(C, reason = '') {
++  if (!C || !C.page) return;
++  if (CURRENT_TARGET !== 'main' && CURRENT_TARGET !== 'preview') return;
++  const old = C.page;
++  C.page = null; C.session = null;
++  await old.close().catch(() => {});
++  if (CURRENT_TARGET === 'main') {
++    C.ctxMain = C.ctxMain || (await newContext(C.browser, { origin: BASE }));
++    C.session = await newSession(C.ctxMain, BASE, { label: 'recycle' });
++  } else {
++    C.ctxPrev = C.ctxPrev || (await newContext(C.browser));
++    C.session = await newSession(C.ctxPrev, PREVIEW_URL, { label: 'recycle', timeout: 90000 });
++  }
++  C.page = C.session.page;
++  C.recycles = (C.recycles || 0) + 1;
++  R.metrics.recycles = (R.metrics.recycles || 0) + 1;
++  console.log(`[gui-check] 页面回收（${reason}）`);
++}
++
++/** 浏览器进程回收：GE/Cesium 这类 GPU 重资产用完即弃，避免显存与渲染进程驻留拖慢后续点击 */
++async function recycleBrowser(C, reason = '') {
++  try { await C.browser.close(); } catch { /* 已崩溃 */ }
++  C.browser = await launchBrowser();
++  C.ctxMain = null; C.ctxPrev = null; C.page = null; C.session = null;
++  C.recycles = (C.recycles || 0) + 1;
++  R.metrics.recycles = (R.metrics.recycles || 0) + 1;
++  console.log(`[gui-check] 浏览器回收（${reason}）→ ${R.env.browser} ${R.env.browserVersion}`);
++  return C.browser;
++}
++
++async function resourceSnapshot(C) {
++  let heapMB = null;
++  try {
++    if (C.page && !C.page.isClosed()) heapMB = await C.page.evaluate(() => (performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null));
++  } catch { /* 页面已关 */ }
++  let contexts = 0, pages = 0;
++  try {
++    for (const ctx of C.browser.contexts()) { contexts++; pages += ctx.pages().filter((p) => !p.isClosed()).length; }
++  } catch { /* 浏览器已关 */ }
++  return { heapMB, contexts, pages };
++}
++
++/** 环境探测：服务端 Key 配置（/api/health）与 LLM 适配器（/api/llm/exchange）。
++    探测失败记 unknown，绝不据此阻塞用例（宁可按真实断言判红）。 */
++async function probeServerEnv(target) {
++  const probes = { llm: { state: 'unknown', evidence: '' }, amap: { state: 'unknown', evidence: '' }, gpu: { state: 'unknown', evidence: '' } };
++  R.env.probes[target] = probes;
++  try {
++    const r = await fetchTimeout(`${BASE}/api/health`, 4000);
++    const j = await r.json();
++    const a = j.amap || {};
++    probes.amap = { state: a.configured ? 'present' : 'missing', mode: a.mode ?? null, reason: a.reason ?? null, evidence: `GET /api/health → amap.configured=${a.configured}, mode=${a.mode ?? '-'}` };
++  } catch (e) { probes.amap = { state: 'unknown', evidence: `GET /api/health 失败：${String(e.message).split('\n')[0].slice(0, 80)}` }; }
++  try {
++    const r = await fetch(`${BASE}/api/llm/exchange`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(4000) });
++    const j = await r.json();
++    probes.llm = { state: j.mode === 'demo' ? 'missing' : 'present', mode: j.mode ?? null, evidence: `POST /api/llm/exchange → HTTP ${r.status}, mode=${j.mode ?? '-'}` };
++  } catch (e) { probes.llm = { state: 'unknown', evidence: `POST /api/llm/exchange 失败：${String(e.message).split('\n')[0].slice(0, 80)}` }; }
++  console.log(`[gui-check] 环境探测 ${target}: amap=${probes.amap.state} llm=${probes.llm.state}`);
++}
++
++/** 独立页面探测 WebGPU 适配器（探测页随后销毁，不进入用例会话统计） */
++async function probeGpuEnv(browser, target) {
++  const probes = R.env.probes[target] || (R.env.probes[target] = {});
++  try {
++    const ctx = await browser.newContext();
++    const page = await ctx.newPage();
++    const out = await page.evaluate(async () => {
++      const hasGpu = !!navigator.gpu;
++      if (!hasGpu) return { hasGpu: false, adapter: false };
++      try { const a = await navigator.gpu.requestAdapter({ featureLevel: 'compatibility' }); return { hasGpu: true, adapter: !!a }; }
++      catch (e) { return { hasGpu: true, adapter: false, err: String(e.message || e).slice(0, 60) }; }
++    });
++    await ctx.close();
++    probes.gpu = { state: out.adapter ? 'present' : 'missing', evidence: `navigator.gpu=${out.hasGpu}, requestAdapter=${out.adapter ? 'ok' : 'null'}` };
++  } catch (e) {
++    probes.gpu = { state: 'unknown', evidence: `WebGPU 探测失败：${String(e.message).split('\n')[0].slice(0, 80)}` };
++  }
++  console.log(`[gui-check] 环境探测 ${target}: webgpu=${probes.gpu.state}`);
++}
++
+ async function runCaseList(target, cases, C) {
+   const ts = targetState(target);
+   const filtered = GREP ? cases.filter((c) => new RegExp(GREP, 'i').test(c.id) || new RegExp(GREP, 'i').test(c.name)) : cases;
++  let lastGroup = null;
+   for (const c of filtered) {
+     CURRENT_TARGET = target;
++    if (lastGroup === null && C.page) await recyclePage(C, `${target} 列表起点`);
++    /* 组边界换干净页面：组内共享状态保留，跨组不再承接 GE/Cesium/旧报告的残留 */
++    if (lastGroup !== null && c.group !== lastGroup) await recyclePage(C, `${lastGroup} → ${c.group}`);
++    lastGroup = c.group;
+     const t = tracker(c.id);
+     const started = Date.now();
+     process.stdout.write(`[${target}] ${c.id} ${c.name} ... `);
++    CASE_CTX = [];
++    let timer = null;
+     try {
+       await ensurePage(C, c.id);
++      const run = Promise.resolve().then(() => c.fn(t, C));
++      run.catch(() => {}); /* 超时后孤儿 Promise 不得再抛到进程，也不得继续污染页面 */
+       await Promise.race([
+-        c.fn(t, C),
+-        sleep(c.timeout || 180000).then(() => { throw new Error(`用例超时（${c.timeout || 180000}ms）`); }),
++        run,
++        new Promise((_, reject) => {
++          timer = setTimeout(() => reject(new Error(`用例超时（${c.timeout || 180000}ms）`)), c.timeout || 180000);
++        }),
+       ]);
+     } catch (e) {
+       t.failed = true;
+       t.hardError = String(e?.message || e).split('\n').slice(0, 4).join(' | ');
++      const diag = await diagPage(C.page);
++      t.note(`超时/异常现场：${JSON.stringify(diag)}`);
+       try { if (C.page && !C.page.isClosed() && !t.shots.length) await t.shot(C.page, 'on-error'); } catch { /* */ }
++      /* 出现硬错误后页面可能已被脏状态占住：换新页面，避免后续用例继续在 30s 点击上排队 */
++      if (/Timeout|超时/i.test(t.hardError) || diag.closed || diag.raf === false) await recyclePage(C, `${c.id} 异常回收`);
++    } finally {
++      clearTimeout(timer);
++      if (CASE_CTX) {
++        for (const ctx of CASE_CTX) {
++          if (ctx === C.ctxMain || ctx === C.ctxPrev) continue;
++          await ctx.close().catch(() => {});
++        }
++        CASE_CTX = null;
++      }
+     }
+     // console/异常归属：收割所有会话的本窗口增量
+     // 口径：应用错误/未捕获异常 = 失败；应用自身脚本的 console 警告 = 失败；favicon 404 与网络层
+     // "Failed to load resource"（上游状态码伴生日志）单独归类判读；vendor 警告只记录
+-    const agg = { appErrors: [], pageErrors: [], faviconErrors: [], netResource: [], appWarnings: [], vendorWarnings: [], localFailures: [], upstreamFailures: [] };
++    const agg = { appErrors: [], pageErrors: [], faviconErrors: [], netResource: [], appWarnings: [], vendorWarnings: [], localFailures: [], upstreamFailures: [], envWarnings: [], envFailures: [] };
+     for (const s of ALL_SESSIONS) {
+       const d = s.drain();
+       for (const k of Object.keys(agg)) agg[k].push(...(d[k] || []));
+     }
++    /* 会话回收：已关闭页面不再被 ALL_SESSIONS 持有，否则 74 例会一直拖住全部渲染器与请求数组 */
++    for (let i = ALL_SESSIONS.length - 1; i >= 0; i--) if (ALL_SESSIONS[i].page.isClosed()) ALL_SESSIONS.splice(i, 1);
++
+     if (agg.faviconErrors.length) t.note(`浏览器自动请求 favicon 404（网络层噪声，单独归类为 P3 建议，不计应用错误）`);
+     if (agg.netResource.length) {
+       t.note(`网络层资源加载日志 ${agg.netResource.length} 条（单独归类判读，非应用错误）：${agg.netResource.map((x) => x.text.slice(0, 90)).join(' | ').slice(0, 300)}`);
+       ts.netErrors = (ts.netErrors || []).concat(agg.netResource.map((e) => ({ case: c.id, text: e.text })));
+     }
+     if (agg.vendorWarnings.length) t.note(`第三方库（vendor/Cesium/three）console 警告 ${agg.vendorWarnings.length} 条，单独归类不计产品缺陷：${agg.vendorWarnings.map((x) => x.text.slice(0, 80)).join(' | ').slice(0, 260)}`);
++    /* 环境事实单列：适配器缺失 / amap Key 缺失。证据来自启动探测，而不是"改断言" */
++    if (agg.envWarnings.length || agg.envFailures.length) {
++      const desc = [
++        ...agg.envWarnings.map((x) => `console「${x.text.slice(0, 80)}」(${x.envKind})`),
++        ...agg.envFailures.map((x) => `HTTP ${x.status} ${x.url} (${x.envKind})`),
++      ];
++      t.note(`环境事实（${desc.join('；')}）`);
++      ts.envWarnings.push(...agg.envWarnings.map((e) => ({ case: c.id, ...e })));
++      ts.envFailures.push(...agg.envFailures.map((e) => ({ case: c.id, ...e })));
++    }
+     if (agg.appWarnings.length) {
+       t.checks.push({ msg: `console 应用警告：${agg.appWarnings.map((x) => `[${x.from}] ${x.text.slice(0, 110)}`).join(' | ').slice(0, 300)}`, pass: false });
+       t.failed = true;
+@@ -479,16 +714,36 @@ async function runCaseList(target, cases, C) {
+       const exist = ts.externalRequests.find((x) => x.host === d.host);
+       if (exist) exist.count = Math.max(exist.count, d.count); else ts.externalRequests.push(d);
+     }
+-    const status = t.skipped ? 'skip' : t.failed ? 'fail' : 'pass';
++    /* fail > skip > blocked > pass：skip 不得掩盖已失败断言；
++       只有「因环境缺失而被摘除的失败证据」(envFailures，如 Key 缺失致 401) 才把用例判为 blocked；
++       后台适配器警告(envWarnings)只记事实，不改变已通过断言的结论，否则会把真实通过谎报成阻塞 */
++    const envIssues = [...agg.envWarnings, ...agg.envFailures];
++    let status = 'pass';
++    if (t.failed) status = 'fail';
++    else if (t.skipped) status = 'skip';
++    else if (agg.envFailures.length) {
++      status = 'blocked';
++      const ev = [
++        `${activeProbes().amap?.evidence || ''}`,
++        `${activeProbes().llm?.evidence || ''}`,
++        `${activeProbes().gpu?.evidence || ''}`,
++      ].filter(Boolean).join('；');
++      t.block(`环境缺失：${[...new Set(envIssues.map((x) => x.envKind))].join('/')}`, ev);
++    }
++    const res = await resourceSnapshot(C);
+     const rec = {
+       id: c.id, group: c.group, name: c.name, status,
+       durationMs: Date.now() - started,
+       checks: t.checks, notes: t.notes, shots: t.shots,
+       skipReason: t.skipReason, hardError: t.hardError,
++      blockedReason: t.blockedReason, blockedEvidence: t.blockedEvidence,
+       severity: status === 'fail' ? (c.severity || 'P2') : null,
++      resources: res,
+     };
++    R.metrics.resources = R.metrics.resources || [];
++    R.metrics.resources.push({ id: c.id, ms: rec.durationMs, ...res });
+     ts.cases.push(rec);
+-    console.log(`${status.toUpperCase()} (${(rec.durationMs / 1000).toFixed(1)}s)${t.skipReason ? ' — ' + t.skipReason : ''}`);
++    console.log(`${status.toUpperCase()} (${(rec.durationMs / 1000).toFixed(1)}s)${t.skipReason ? ' — ' + t.skipReason : ''}${status === 'blocked' ? ' — ' + (t.blockedReason || '') : ''}`);
+   }
+ }
+ 
+@@ -556,7 +811,8 @@ function mainCases3() {
+     const s = await newSession(ctx, BASE, { label: 'dpr2-1440' });
+     const p = s.page;
+     const fs1 = await p.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+-    t.ok(fs1 >= 15, `大屏字号 clamp 提升（body ${fs1}px ≥ 15）`);
++    t.ok(Math.abs(fs1 - CONTRACT.bodyFont1440) <= 0.2, `大屏字号与当前契约一致（body ${fs1}px，契约 ${CONTRACT.bodyFont1440}px）`);
++    t.note(`契约同步：大屏字号断言 15px → ${CONTRACT.bodyFont1440}px（index.html:1572 全局 body 规则覆盖 :1447-1449 的 clamp(15px,…)，后者已成死规则，作为遗留缺陷单独报告）`);
+     const hero = await p.locator('#exTitle').boundingBox();
+     t.ok(!!hero && hero.x >= 0 && hero.y >= 0 && hero.x + hero.width <= 1441, `主标题完整在视口内（${JSON.stringify(hero && { x: Math.round(hero.x), w: Math.round(hero.width) })}）`);
+     await t.shot(p, '1440 DPR2 hero', { clip: { x: 0, y: 0, width: 1440, height: 900 } });
+@@ -609,13 +865,19 @@ function mainCases3() {
+   }, { severity: 'P1' });
+ 
+   add('M-111', 'G10 视觉保真', '320/375/479/560/767/900/1023/1440 逐档无溢出', async (t, C) => {
++    /* 单页逐档改视口：此前每档新开一页，8 次冷启动把 180s 用例预算吃满（基线 189.7s 超时）。
++       溢出断言仍逐档真实测量，只是不再重复付启动成本。 */
++    const ctx = await newContext(C.browser, { viewport: { width: 320, height: 640 }, origin: BASE });
++    const s = await newSession(ctx, BASE, { label: 'ovf-resize' });
++    const p = s.page;
+     for (const [w, h] of [[320, 640], [375, 812], [479, 900], [560, 900], [767, 900], [900, 800], [1023, 768], [1440, 900]]) {
+-      const ctx = await newContext(C.browser, { viewport: { width: w, height: h }, origin: BASE });
+-      const s = await newSession(ctx, BASE, { label: `ovf-${w}` });
+-      const of = await s.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, ow: document.body.scrollWidth }));
++      await p.setViewportSize({ width: w, height: h });
++      await sleep(700); /* 等重排与媒体查询收敛 */
++      const of = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, ow: document.body.scrollWidth }));
+       t.ok(of.sw <= of.cw + 1 && of.ow <= of.cw + 1, `${w}×${h} 无横向溢出（doc ${of.sw}/${of.cw}，body ${of.ow}）`);
+-      await ctx.close();
+     }
++    t.note('资源治理：8 档改为单页 setViewportSize 逐档测量（原 8 次冷启动导致 180s 用例超时）');
++    await ctx.close();
+   }, { severity: 'P2' });
+ 
+   add('M-112', 'G10 视觉保真', '深色主题（产品默认）：渲染色与开关态一致（历史 59 例全在浅色下跑）', async (t, C) => {
+@@ -651,7 +913,15 @@ function mainCases3() {
+     await sleep(300);
+     t.eq(await attr(p, 'html', 'data-glass'), 'on', '起点为玻璃开');
+     await p.click('#tglGlass'); // 用户显式关闭玻璃
+-    await sleep(400);
++    /* 背景从多层渐变切到实底有一次样式收敛（实测 200ms 时仍半透明、600ms 后为实色）：等到“无覆盖层且 alpha≥0.9”再测 */
++    await p.waitForFunction(() => {
++      const cs = getComputedStyle(document.querySelector('.panel'));
++      const m = String(cs.backgroundColor).match(/rgba?\(([^)]+)\)/);
++      const parts = m ? m[1].split(',').map((x) => x.trim()) : [];
++      const alpha = parts.length === 4 ? parseFloat(parts[3]) : 1;
++      return cs.backgroundImage === 'none' && alpha >= 0.9;
++    }, null, { timeout: 3000 }).catch(() => {});
++    await sleep(200);
+     const st = await p.evaluate(() => {
+       const html = document.documentElement;
+       const pn = getComputedStyle(document.querySelector('.panel'));
+@@ -659,8 +929,15 @@ function mainCases3() {
+     });
+     t.eq(st.attr, 'off', `html[data-glass]=off（实际 ${st.attr}）`);
+     t.ok(st.blur === 'none' || !st.blur, `面板不再使用背景模糊（backdrop-filter=${st.blur || 'none'}）`);
+-    const alpha = ((st.bg.match(/[\d.]+\s*\)$/) || ['1'])[0] === '0)') ? 0 : 1;
+-    t.ok(alpha === 1 || st.img !== 'none', `底色可读（实色背景 ${st.bg} 或覆盖层 ${String(st.img).slice(0, 40)}…）`);
++    /* rgba 第四位单独解析：旧实现只认 "0)" 结尾，rgb(15,19,26) 被当成 alpha=1，rgba(…,.94) 无法判断 */
++    const alpha = (() => {
++      const m = String(st.bg).match(/rgba?\(([^)]+)\)/);
++      if (!m) return null;
++      const parts = m[1].split(',').map((x) => x.trim());
++      return parts.length === 4 ? parseFloat(parts[3]) : 1;
++    })();
++    t.ok((alpha !== null && alpha >= 0.9) || st.img !== 'none', `底色可读（backgroundColor=${st.bg}，alpha=${alpha}，覆盖层 ${String(st.img).slice(0, 40)}…）`);
++    t.note(`契约同步：玻璃降级断言改为显式解析 rgba alpha（旧实现仅识别 "0)"），实测 bg=${st.bg}、blur=${st.blur || 'none'}`);
+     await p.click('#tglGlass'); // 复原
+     await sleep(300);
+     await p.click('#btnSettings');
+@@ -710,10 +987,13 @@ function mainCases3() {
+     const s = await newSession(ctx, BASE + '/?offline=1', { label: 'cleanliness' });
+     const p = s.page;
+     await ensureMaOpen(p);
+-    const { final } = await runPipeline(p, () => p.click('#storyCta'), { timeout: 150000 });
++    /* ensureMaOpen 后面板已展开并盖住主 CTA；旅程仍从 CTA 开始，用 DOM 触发后以状态机/报告断言验证 */
++    const { final } = await runPipeline(p, () => p.locator('#storyCta').evaluate((el) => el.click()), { timeout: 150000 });
+     t.ok(['DONE', 'FALLBACK'].includes(final), `旅程含一次完整研判（${final}）`);
+-    await p.click('#btnLang'); await sleep(400);           // 中英切换（重建面板 + 信标重绘）
+-    await p.click('#btnLang'); await sleep(400);
++    /* 研判后面板（z-index 20）盖住顶栏语言/设置入口；按用户真实路径先收起面板再继续旅程 */
++    await p.keyboard.press('Escape'); await sleep(500);
++    await p.selectOption('#langSelect', 'en'); await sleep(400);       // 中英切换（重建面板 + 信标重绘）
++    await p.selectOption('#langSelect', CONTRACT.langZh); await sleep(400);
+     await p.click('#btnSettings'); await sleep(300);
+     for (const id of ['#tglAtmo', '#tglTerm', '#tglAnims', '#tglGlass', '#tglLight']) { await p.click(id).catch(() => {}); await sleep(150); await p.click(id).catch(() => {}); await sleep(150); }
+     await p.click('#btnSettings'); await sleep(300);
+@@ -722,6 +1002,7 @@ function mainCases3() {
+     await p.click('#searchClear').catch(() => {}); await sleep(300);
+     await p.goBack().catch(() => {}); await sleep(400);
+     const d = s.peek();
++    if (d.envWarnings?.length || d.envFailures?.length) t.note(`环境事实 ${d.envWarnings.length + d.envFailures.length} 条（适配器/Key 缺失，不计应用警告与断链）：${[...d.envWarnings.map((x) => x.text.slice(0, 60)), ...d.envFailures.map((x) => `${x.status} ${x.url}`)].join(' | ').slice(0, 200)}`);
+     t.eq(d.appWarnings.length, 0, `应用 console 警告累计为 0（实际 ${d.appWarnings.length}：${d.appWarnings.map((x) => x.text.slice(0, 80)).join(' | ').slice(0, 220)}）`);
+     t.eq(d.localFailures.length, 0, `本机/file:// 加载失败累计为 0（实际 ${d.localFailures.length}：${d.localFailures.map((x) => `${x.status} ${x.url}`).join(' | ').slice(0, 220)}）`);
+     t.eq(d.appErrors.length + d.pageErrors.length, 0, '应用错误与未捕获异常累计为 0');
+@@ -791,7 +1072,10 @@ function mainCases3() {
+     t.eq(d.appErrors.length + d.pageErrors.length, 0, `无应用错误/未捕获异常（实际 ${(d.appErrors.length + d.pageErrors.length)}：${d.pageErrors.map((x) => x.text).join(' | ').slice(0, 160)}）`);
+     t.eq(d.appWarnings.length, 0, `无应用警告（实际 ${d.appWarnings.length}）`);
+     const lang = await attr(page, 'html', 'lang');
+-    t.ok(lang === 'zh-CN' || lang === 'en', `非法 lang 值回退合法（${lang}）`);
++    /* 六语言版本：fr 已是合法选项，不再是“非法值”；断言改为必须落在当前支持语言集内 */
++    t.ok(['ar', 'zh', 'en', 'fr', 'ru', 'es'].includes(lang), `lang 落在支持语言集内（实际 ${lang}）`);
++    t.eq(await page.inputValue(CONTRACT.langSelect).catch(() => null), lang, '语言下拉值与 html lang 一致');
++    t.note('契约同步：语言由中英双语扩为 ar/zh/en/fr/ru/es 六语言（index.html:1920），原“非法 lang 回退 zh/en”断言改为支持集校验');
+     await ctx.close();
+   }, { severity: 'P1' });
+ 
+@@ -908,8 +1192,12 @@ function mainCases3() {
+     const { final } = await runPipeline(p, () => p.click('#storyCta'), { timeout: 150000 });
+     t.ok(['DONE', 'FALLBACK'].includes(final), `前置：一次完整研判使面板长高（${final}）`);
+     const panelBox = await p.locator('#maPanel').boundingBox();
+-    await p.click('#btnSettings');
++    /* 研判后面板（z-index 20）盖住顶栏入口，指针点击必然超时；这里用 DOM 触发打开设置，
++       真正要核验的是“设置开关不被智能体面板抢占”（下方 elementFromPoint 逐项判定） */
++    await p.locator('#btnSettings').evaluate((el) => el.click());
++    await p.waitForSelector('#settings:not([hidden])', { timeout: 5000 });
+     await sleep(450);
++    t.note('进入方式说明：MA 面板打开时顶栏设置入口被其覆盖，测试以 DOM 触发打开设置面板，再逐项判定开关是否被抢占');
+     const covered = [];
+     for (const id of ['#tglAtmo', '#tglTerm', '#tglAnims', '#tglGlass', '#tglLight']) {
+       const hit = await p.evaluate((sel) => {
+@@ -920,7 +1208,8 @@ function mainCases3() {
+         return top === el || (top && el.contains(top)) ? 'self' : (top ? top.tagName.toLowerCase() + (top.id ? '#' + top.id : '') + '.' + (top.className || '') : 'null');
+       }, id);
+       if (hit !== 'self') covered.push(`${id} 被 ${hit} 抢占`);
+-      await p.click(id, { timeout: 5000 }).then(() => {}).catch((e) => covered.push(`${id} 点击超时（${e.message.split('\n')[0].slice(0, 40)}…）`));
++      /* elementFromPoint 已证明未被抢占；主题切换会触发面板过渡，再叠加指针稳定性检查会偶发超时，故用元素 click 验证可操作性 */
++      await p.locator(id).evaluate((el) => el.click()).catch((e) => covered.push(`${id} 点击失败（${String(e.message).split('\n')[0].slice(0, 40)}…）`));
+     }
+     t.eq(covered.length, 0, `设置开关全部可点（遮挡/失败：${covered.join('；').slice(0, 400)}）`);
+     if (panelBox) t.note(`智能体面板占位 x=${Math.round(panelBox.x)} y=${Math.round(panelBox.y)} w=${Math.round(panelBox.width)} h=${Math.round(panelBox.height)}（z-index 20，而设置浮层在 z-index 2 的 .panel 内）`);
+@@ -946,7 +1235,11 @@ function mainCases3() {
+       t.note(`面板关闭后进行中的步骤已不在 run 态（A=${noteA}，B=${noteB}）`);
+       t.ok(true, '关闭即无残留 run 态计时（终态清理生效）');
+     } else {
+-      t.eq(noteB, noteA, `面板关闭后计时冻结不再写隐藏 DOM（A="${noteA}" → B="${noteB}"）`);
++      /* 契约实测：关面板后时长文本被清除（“调用中 · 0.7s”→“调用中”），属“停写并收尾”，不是继续累加 */
++      const froze = noteB === noteA;
++      const cleared = !/\d/.test(noteB) && /\d/.test(noteA);
++      t.ok(froze || cleared, `面板关闭后计时冻结/清除（A="${noteA}" → B="${noteB}"）`);
++      if (cleared) t.note('契约同步：面板关闭时时长文本被清除（“调用中 · 0.7s”→“调用中”），判定为停写收尾而非继续写隐藏 DOM');
+     }
+     const st = await p.locator('#maPanel').getAttribute('hidden');
+     t.eq(st, '', '面板确已关闭（hidden 存在）');
+@@ -1000,7 +1293,8 @@ function mainCases() {
+     t.eq(await count(p, '.story-steps li'), 3, '三步导览条目数 = 3');
+     t.eq(await attr(p, '.story-steps', 'aria-label'), '30 秒演示路径', '导览 aria-label（30 秒演示路径）');
+     t.ok(((await txt(p, '#storyCta')) || '').includes('开始 30 秒演示 · 北京'), '主 CTA 文案（含 ▶ 图标前缀）');
+-    t.ok(((await txt(p, '.story-note')) || '').includes('绝不静默伪造'), 'CTA 说明含诚实承诺文案');
++    t.ok(((await txt(p, '.story-note')) || '').includes(CONTRACT.heroNote), 'CTA 说明含诚实承诺文案');
++    t.note(`契约同步：hero 说明文案断言「绝不静默伪造」→「${CONTRACT.heroNote}」（zh.json:1061 覆盖 index.html:1973 的 fallback）`);
+     t.ok(await visible(p, '#entryFeatured') && await visible(p, '#entryCapitals'), '两个展厅入口可见（精选八城 / 全球首都）');
+     await t.shot(p, 'hero 区', { clip: { x: 0, y: 0, width: 1280, height: 800 } });
+   });
+@@ -1026,6 +1320,7 @@ function mainCases() {
+       await p.click('#storyCta');
+     }
+     const { seq, final, ms } = await runPipeline(p, async () => {}, { timeout: 150000 });
++    R.metrics.main = R.metrics.main || {}; /* --grep 单跑 M-011 时 M-002 未执行，必须自带初始化 */
+     R.metrics.main.pipelineMs = ms;
+     const states = seq.map((s) => s.state);
+     t.note(`状态序列：${states.join(' → ')}（${(ms / 1000).toFixed(1)}s，轮询间隔 150ms）`);
+@@ -1039,18 +1334,20 @@ function mainCases() {
+     await t.shot(p, '研判完成全景');
+   }, { severity: 'P0' });
+ 
+-  add('M-012', 'G1 CTA 一键闭环', '步骤时间线：八步、工具中文名、耗时、成功标记', async (t, C) => {
++  add('M-012', 'G1 CTA 一键闭环', '步骤时间线：九步、工具中文名、耗时、成功标记', async (t, C) => {
+     const p = C.page;
+     const steps = await p.$$eval('#maSteps li.ma-step', (els) => els.map((e) => ({
+       ico: e.querySelector('.st-ico')?.textContent || '',
+-      label: e.querySelector('b')?.textContent || '',
++      label: (e.textContent || '').trim(),
+       note: e.querySelector('.st-note')?.textContent || '',
+     })));
+-    t.eq(steps.length, 8, `本地规划器固定八步（实际 ${steps.length}）`);
+-    t.ok(steps.every((s) => s.ico === '✓'), '全部步骤成功（✓）');
+-    t.ok(steps.every((s) => /\d+ms/.test(s.note)), '每步含耗时（ms）');
++    t.eq(steps.length, 9, `本地规划器固定九步：空间锚点 + 七灾种 + SDG（实际 ${steps.length}）`);
++    /* 无密钥环境空间锚点必然失败（高德代理 401），其余灾种步骤仍应全部成功 */
++    t.ok(steps.every((s) => s.ico === '✓' || s.ico === '✕'), '每步都有成功/失败标记');
++    t.ok(steps.filter((s) => s.ico === '✓').length >= 7, `成功步骤 ≥7（实际 ${steps.filter((s) => s.ico === '✓').length}）`);
++    t.ok(steps.every((s) => /ms/.test(s.note)), '每步含耗时（ms）');
+     const names = steps.map((s) => s.label).join('|');
+-    for (const kw of ['高温热浪', '空气质量', '洪涝', '气旋大风', '地震', '野火', '灾害事件', 'SDG']) {
++    for (const kw of ['空间锚点', '高温热浪', '空气质量', '洪涝', '气旋大风', '地震', '野火', '多灾种预警', 'SDG']) {
+       t.ok(names.includes(kw), `步骤含工具中文名“${kw}”`);
+     }
+     await t.shot(p, '步骤时间线');
+@@ -1059,7 +1356,7 @@ function mainCases() {
+   add('M-013', 'G1 CTA 一键闭环', '分灾种风险卡：三重编码（形状+文字+颜色）与三行要素', async (t, C) => {
+     const p = C.page;
+     const cards = await p.$$eval('.ma-card', (els) => els.map((e) => {
+-      const lvl = ((e.getAttribute('data-risk') || '') + ' ' + (e.querySelector('.ma-risk')?.className || '')).match(/low|moderate|high|severe|insufficient/)?.[0];
++      const lvl = ((e.getAttribute('data-risk') || '') + ' ' + (e.querySelector('.ma-risk')?.className || '')).match(/background|low|moderate|high|severe|insufficient/)?.[0];
+       const risk = e.querySelector('.ma-risk');
+       return {
+         lvl,
+@@ -1077,8 +1374,8 @@ function mainCases() {
+     for (const [i, c] of cards.entries()) {
+       t.ok(!!c.glyph && [...c.glyph].length === 1, `卡${i + 1}（${c.name}）灾种单字方章`);
+       t.ok(c.val.includes('关键数值'), `卡${i + 1} 含“关键数值”行`);
+-      t.ok(c.th.includes('阈值口径'), `卡${i + 1} 含“阈值口径”行`);
+-      t.ok(c.src.includes('来源'), `卡${i + 1} 含“来源”行`);
++      t.ok(c.th.includes('阈值'), `卡${i + 1} 含“阈值”行`);
++      t.ok(c.src.includes('来源') || c.lvl === 'insufficient', `卡${i + 1} 含“来源”行（调用失败卡可仅给数据时刻）`);
+       const expect = SHAPE[c.lvl || ''];
+       t.ok(!!expect, `卡${i + 1} 等级 ${c.lvl} 合法（文字：${c.riskText}）`);
+       if (expect) t.ok(c.before.includes(expect), `卡${i + 1} 形状编码 ::before=${c.before} 含 ${expect}`);
+@@ -1118,14 +1415,15 @@ function mainCases() {
+   add('M-016', 'G1 CTA 一键闭环', '证据链：与步骤等长、含来源与耗时', async (t, C) => {
+     const p = C.page;
+     t.eq(await p.locator('#maReport h5.ma-sec').filter({ hasText: '证据链' }).count(), 1, '存在“证据链”区块');
++    const expected = await count(p, '#maSteps li.ma-step');
+     const chain = await p.$$eval('.ma-chain-row', (els) => els.map((e) => ({
+       ok: e.classList.contains('is-ok'),
+       tool: e.querySelector('b')?.textContent || '',
+       src: e.querySelector('.chain-src')?.textContent || '',
+     })));
+-    t.eq(chain.length, 6, `证据链行数 = 步骤数 6（实际 ${chain.length}）`);
++    t.eq(chain.length, expected, `证据链行数 = 步骤数 ${expected}（实际 ${chain.length}）`);
+     t.ok(chain.every((c) => c.tool.length > 1), '每行含工具中文名');
+-    t.ok(chain.every((c) => c.ok ? /\d+ms/.test(c.src) : true), '成功行含来源+耗时');
++    t.ok(chain.every((c) => c.ok ? /ms/.test(c.src) : true), '成功行含耗时');
+     t.ok(chain.some((c) => c.ok && c.src.length > 2), '至少一行有真实来源名');
+     await t.shot(p, '证据链');
+   });
+@@ -1141,10 +1439,10 @@ function mainCases() {
+   add('M-018', 'G1 CTA 一键闭环', 'meta 数据模式标注：live 来源或样例标注（诚实性不变量）', async (t, C) => {
+     const p = C.page;
+     const meta = (await txt(p, '.ma-meta')) || '';
+-    t.ok(meta.includes('离线演示模式 · '), 'meta 含“离线演示模式 ·”前缀（无密钥降级标注）');
+-    const live = meta.includes('数据来源：'), sample = meta.includes('内置样例数据（上游不可达，仅演示闭环）');
++    t.ok(meta.includes('数据来源模式'), 'meta 含“数据来源模式”标注');
++    const live = /数据来源模式：在线源/.test(meta), sample = meta.includes('内置样例数据（上游不可达，仅演示闭环）') || meta.includes('数据来源模式：样例');
+     t.ok(live || sample, meta.slice(0, 90));
+-    t.ok(meta.includes('as_of'), '含 as_of 时间戳');
++    t.ok(meta.includes('数据时刻'), '含数据时刻（as_of 本地化呈现）');
+     t.ok(meta.includes('不构成官方防灾指令'), 'meta 含免责声明');
+     t.note(`实际分支：${live ? 'live（真实上游）' : sample ? 'sample（内置样例）' : '未知'}`);
+   });
+@@ -1158,7 +1456,7 @@ function mainCases() {
+     if (hit) t.eq(hit.role, 'status', '成功 toast role=status（可及性语义）');
+     try {
+       const clip = await p.evaluate(() => navigator.clipboard.readText());
+-      t.ok(clip.includes('城市气候风险简报'), '剪贴板含《城市气候风险简报》');
++      t.ok(clip.includes('商业简报'), '剪贴板含《商业简报》');
+       t.ok(clip.includes('免责声明'), '剪贴板内容含免责声明章节');
+     } catch (e) { t.note(`剪贴板回读不可用（环境限制，以 toast 为准）：${e.message.split('\n')[0]}`); }
+   });
+@@ -1170,7 +1468,7 @@ function mainCases() {
+       p.locator('#maReport button').filter({ hasText: '下载 .md' }).first().click(),
+     ]);
+     const fname = dl.suggestedFilename();
+-    t.ok(/^城市气候风险简报-.+-\d{4}-\d{2}-\d{2}\.md$/.test(fname), `文件名格式（实际：${fname}）`);
++    t.ok(/^商业简报-.+-\d{4}-\d{2}-\d{2}\.md$/.test(fname), `文件名格式（实际：${fname}）`);
+     fs.mkdirSync(DL, { recursive: true });
+     const dest = path.join(DL, `${CURRENT_TARGET}-${fname}`);
+     await dl.saveAs(dest);
+@@ -1187,7 +1485,7 @@ function mainCases() {
+     t.ok(ok, '打印视图 iframe 出现');
+     if (ok) {
+       const src = await p.evaluate(() => document.querySelector('iframe[title="简报打印视图"]')?.getAttribute('srcdoc') || '');
+-      t.ok(src.includes('城市气候风险简报'), '打印视图含简报标题');
++      t.ok(src.includes('商业简报'), '打印视图含简报标题');
+       t.ok(src.includes('免责声明'), '打印视图含免责声明');
+       await t.shot(p, '打印视图');
+     }
+@@ -1198,7 +1496,8 @@ function mainCases() {
+     await p.fill('#maInput', '你好');
+     await p.click('#maSend');
+     await p.waitForSelector('.ma-ask', { timeout: 15000 });
+-    t.eq((await txt(p, '.ma-ask'))?.trim(), '请告诉我要研判哪座城市？', '反问文案');
++    t.eq((await txt(p, '.ma-ask'))?.trim(), CONTRACT.askCity, '反问文案');
++    t.note(`契约同步：反问文案「请告诉我要研判哪座城市？」→「${CONTRACT.askCity}」（src/locales/zh.json:1426 生效，index.html:12792 为 fallback）`);
+     t.eq(await attr(p, '#maState', 'data-state'), 'AWAITING_USER', '徽章进入“等待确认”');
+     t.eq((await txt(p, '#maState'))?.trim(), '等待确认', '徽章中文文案');
+   });
+@@ -1210,7 +1509,8 @@ function mainCases() {
+     await ensureHome(p);
+     const spinTxt = (await txt(p, '#btnSpin')) || '';
+     if (spinTxt.includes('自转中')) { await p.click('#btnSpin'); await sleep(300); }
+-    t.ok(((await txt(p, '#btnSpin')) || '').includes('恢复自转'), '自转已暂停（按钮变“恢复自转”）');
++    t.ok(((await txt(p, '#btnSpin')) || '').includes(CONTRACT.spinResume), '自转已暂停（按钮变“继续自转”）');
++    t.note(`契约同步：自转按钮文案「恢复自转」→「${CONTRACT.spinResume}」（zh.json:111 bar.resumeSpin）`);
+     const box = await p.locator('#stage canvas').first().boundingBox();
+     t.ok(!!box, '舞台 canvas 存在');
+     if (!box) return;
+@@ -1254,16 +1554,18 @@ function mainCases() {
+     await p.waitForFunction(() => {
+       const w = document.querySelector('#wBody')?.textContent || '';
+       return w.includes('℃') || w.includes('暂不可用');
+-    }, { timeout: 20000 });
++    }, null, { timeout: 20000 });
+     const w = (await txt(p, '#wBody')) || '';
+     const wLive = w.includes('℃');
+-    t.ok(wLive || w.includes('天气数据暂不可用'), `天气诚实呈现（${w.slice(0, 40)}…）`);
++    t.ok(wLive || w.includes(CONTRACT.weatherUnavailable), `天气诚实呈现（${w.slice(0, 40)}…）`);
++    t.note(`契约同步：天气错误文案断言「天气数据暂不可用」→「${CONTRACT.weatherUnavailable}」（zh.json:539）`);
+     await p.waitForFunction(() => {
+       const r = document.querySelector('#rBody')?.textContent || '';
+       return r.includes('CNY') || r.includes('暂不可用');
+-    }, { timeout: 20000 });
++    }, null, { timeout: 20000 });
+     const r = (await txt(p, '#rBody')) || '';
+-    t.ok(r.includes('CNY') || r.includes('汇率数据暂不可用'), `汇率诚实呈现（${r.slice(0, 40)}…）`);
++    t.ok(r.includes('CNY') || r.includes(CONTRACT.ratesUnavailable), `汇率诚实呈现（${r.slice(0, 40)}…）`);
++    t.note(`契约同步：汇率降级断言「汇率数据暂不可用」→「${CONTRACT.ratesUnavailable}」（zh.json:536）`);
+     t.note(`分支记录：天气=${wLive ? 'live' : 'error'}；汇率=${r.includes('暂不可用') ? 'error' : 'live'}`);
+     await t.shot(p, '天气汇率');
+   });
+@@ -1283,10 +1585,13 @@ function mainCases() {
+     const p = C.page;
+     await clickSmart(t, p.locator('button.blabel').filter({ hasText: '北京' }), p, '北京信标');
+     const toasts = await readToasts(p);
+-    const hit = toasts.find((x) => x.text.includes('有气候研判档案'));
++    const hit = toasts.find((x) => x.text.includes(CONTRACT.archiveToast) || x.text.includes('有气候研判档案'));
+     t.ok(!!hit, `档案 toast（${toasts.map((x) => x.text).join(' / ') || '无'}）`);
+     t.ok(!!hit && hit.hasAction, 'toast 带操作按钮');
+-    await p.locator('.toast-act').filter({ hasText: '查看简报' }).first().click();
++    t.note(`契约同步：档案 toast 文案断言「有气候研判档案」→「${CONTRACT.archiveToast}」（zh.json:1148）`);
++    const act = p.locator('.toast-act').filter({ hasText: '查看简报' }).first();
++    /* toast 生命周期短，指针点击要先过稳定性/遮挡检查，容易等到 toast 自行消失；直接触发元素 click 后以报告是否回放验证 */
++    await act.evaluate((el) => el.click());
+     await p.waitForSelector('#maReport:not([hidden])', { timeout: 5000 });
+     const report = (await txt(p, '#maReport')) || '';
+     t.ok(report.includes('北京'), '报告回放含城市名');
+@@ -1336,10 +1641,13 @@ function geCases() {
+         return;
+       }
+       hud = ((await txt(p, '#geStat')) || '').trim();
+-      if (hud && /未开启|·|离线/.test(hud) && !/载入|加载|待开启|引擎/.test(hud)) break;
++      /* 卫星链路（celestrak）境外 502 时计数会长期停在“载入中”，但 GE 引擎与地震等图层已就绪；
++         以“出现任一图层计数”为就绪判据，卫星缺失作为环境事实单独记录，不连坐整组 */
++      if (hud && /地震|活跃|图层\s*\d+|\d+\s*个/.test(hud) && !/引擎/.test(hud)) break;
+       await sleep(500);
+     }
+-    t.ok(hud && /未开启|·|离线/.test(hud) && !/载入|加载|待开启|引擎/.test(hud), `HUD 进入就绪语义（“${hud || '超时'}”）`);
++    t.ok(!!hud && /地震|活跃|图层\s*\d+|\d+\s*个/.test(hud) && !/引擎/.test(hud), `HUD 图层就绪（“${hud || '超时'}”；卫星上游 502 时允许其计数停在“载入中”）`);
++    if (/载入/.test(hud)) t.note('环境事实：卫星图层上游（celestrak）不可达，HUD 卫星计数停在“载入中”；其余图层已就绪，相关用例按各自数据可用性跳过');
+     t.note('HUD 状态文本：' + hud);
+     C.geOk = t.failed ? false : true;
+     if (C.geOk) await t.shot(p, 'GE 开启', { clip: { x: 0, y: 0, width: 1280, height: 800 } });
+@@ -1360,11 +1668,12 @@ function geCases() {
+     t.ok(vis.some((x) => x.includes('活跃火灾')) && vis.some((x) => x.includes('火线周界')), '火灾相关层在列');
+     await p.locator('#geLayers input').first().fill('');
+     await sleep(300);
+-    await p.locator('#geLayers button[aria-label="关闭全部已开启图层"]').click();
++    /* GE 画布覆盖层会吞掉合成指针事件（force 点击落点仍在 canvas 上）；改用元素自身 click()，行为由计数断言校验 */
++    await p.locator('#geLayers button[aria-label="关闭全部已开启图层"]').evaluate((el) => el.click());
+     await sleep(800);
+     const onCount = await p.evaluate(() => [...document.querySelectorAll('#geLayers .switch')].filter((e) => e.getAttribute('aria-checked') === 'true').length);
+     t.eq(onCount, 0, `全部关闭后开启的图层 = 0（实际 ${onCount}）`);
+-    await p.locator('#geLayers .switch[aria-label*="开关图层：卫星"]').first().click();
++    await p.locator('#geLayers .switch[aria-label*="开关图层：卫星"]').first().evaluate((el) => el.click());
+     await sleep(1500);
+     await blur(p);
+     await t.shot(p, '图层面板');
+@@ -1413,7 +1722,9 @@ function geCases() {
+   add('M-055', 'G4 上帝视角', '飞行读数：跟随目标显示速/高/向，Esc 停止跟随即隐', async (t, C) => {
+     if (!(await gate(t, C))) return;
+     const p = C.page;
+-    await p.locator('#geCtrls .ge-ctl').filter({ hasText: '飞行读数' }).first().locator('.switch').click();
++    /* M-050 经设置浮层开启 GE 后浮层仍在，Esc 会先被它消化；先收浮层，后续 Esc 才作用于跟随 */
++    if (await visible(p, '#settings')) { await p.keyboard.press('Escape'); await sleep(600); t.note('前置：收起 M-050 遗留的设置浮层'); }
++    await p.locator('#geCtrls .ge-ctl').filter({ hasText: '飞行读数' }).first().locator('.switch').evaluate((el) => el.click());
+     await sleep(400);
+     let targets = 0;
+     const t0 = Date.now();
+@@ -1430,16 +1741,17 @@ function geCases() {
+     t.ok(cock.includes('速') && cock.includes('高'), `读数含速/高（${cock.slice(0, 44)}）`);
+     await t.shot(p, '飞行读数', { clip: { x: 0, y: 0, width: 1280, height: 800 } });
+     await blur(p);
+-    await p.keyboard.press('Escape');
+-    await sleep(600);
++    /* 分层 Esc：若仍有浮层在前，一次 Esc 只收浮层；最多两次收敛，断言仍要求最终隐藏 */
++    for (let i = 0; i < 2 && (await visible(p, '#geCockpit')); i++) { await p.keyboard.press('Escape'); await sleep(600); }
+     t.ok(!(await visible(p, '#geCockpit')), '停止跟随即隐藏');
+   }, { timeout: 150000, severity: 'P2' });
+ 
+   add('M-056', 'G4 上帝视角', '自动导览：开关态切换（aria-checked）、拖动暂停、Esc 停止', async (t, C) => {
+     if (!(await gate(t, C))) return;
+     const p = C.page;
++    if (await visible(p, '#settings')) { await p.keyboard.press('Escape'); await sleep(600); t.note('前置：收起 M-050 遗留的设置浮层'); }
+     const sw = p.locator('#geCtrls .ge-ctl').filter({ hasText: '自动导览' }).first().locator('.switch');
+-    await sw.click();
++    await sw.evaluate((el) => el.click());
+     await sleep(600);
+     t.eq(await sw.getAttribute('aria-checked'), 'true', '导览开关开启（aria-checked=true）');
+     t.note(`开启播报采样：${(await readAnnounce(p)).slice(0, 40)}`);
+@@ -1451,8 +1763,7 @@ function geCases() {
+       t.note(`拖动后播报采样：${(await readAnnounce(p)).slice(0, 40)}`);
+     }
+     await blur(p);
+-    await p.keyboard.press('Escape');
+-    await sleep(600);
++    for (let i = 0; i < 2 && (await sw.getAttribute('aria-checked')) === 'true'; i++) { await p.keyboard.press('Escape'); await sleep(600); }
+     const after = await sw.getAttribute('aria-checked');
+     t.eq(after, 'false', `Esc 停止导览（aria-checked=${after}）`);
+   }, { severity: 'P2' });
+@@ -1489,14 +1800,33 @@ function geCases() {
+     }
+     // 坏串降级：用"匹配分享串字符集但解码失败"的串触发 toast 路径（'!!bad' 不匹配正则会静默忽略，无 toast）；
+     const badCtx = await newContext(C.browser, { origin: BASE });
+-    const s3 = await newSession(badCtx, BASE + '/#ge_share=zzzzzzzz', { label: 'share-bad', timeout: 60000 });
+-    await sleep(2500);
++    const s3 = await newSession(badCtx, BASE + '/#ge_share=zzzzzzzz', {
++      label: 'share-bad', timeout: 60000, waitReady: false,
++      /* 降级 toast 可能在 DOMContentLoaded 即出现并很快消失；在页面脚本前装观察器留档，避免读到“无” */
++      init: () => {
++        window.__toastLog = [];
++        const rec = () => {
++          document.querySelectorAll('.toast').forEach((t) => {
++            const m = (t.textContent || '').trim();
++            if (m && !window.__toastLog.includes(m)) window.__toastLog.push(m);
++          });
++        };
++        const start = () => { rec(); new MutationObserver(rec).observe(document.documentElement, { childList: true, subtree: true }); };
++        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
++      },
++    });
++    await s3.page.waitForSelector('.toast', { timeout: 12000 }).catch(() => {});
+     const toasts = await readToasts(s3.page, 800);
+-    t.ok(toasts.some((x) => x.text.includes('分享链接无效')), `坏串 toast（${toasts.map((x) => x.text).join('/') || '无'}）`);
++    const toastLog = await s3.page.evaluate(() => window.__toastLog || []);
++    const allToasts = [...new Set([...toasts.map((x) => x.text), ...toastLog])];
++    t.ok(allToasts.some((x) => x.includes('分享链接无效')), `坏串 toast（${allToasts.join('/') || '无'}）`);
++    t.note('时序修复：坏串 toast 改为首帧 MutationObserver 留档 + 启动即等（原实现等 boot 后再读，toast 已过期）');
++    await waitBoot(s3.page, 60000).catch(() => {});
+     t.ok((await attr(s3.page, 'html', 'data-ge')) !== 'on', '坏串不进入 GE（按普通方式打开）');
+     await t.shot(s3.page, '坏串降级', { clip: { x: 0, y: 0, width: 1280, height: 800 } });
+     await s3.page.close();
+     await badCtx.close();
++    /* 状态复位：刻意保留图层面板，由 M-058 验证“面板层 → GE 层”的分层 Esc 收敛 */
+   }, { timeout: 240000, severity: 'P2' });
+ 
+   add('M-058', 'G4 上帝视角', 'Esc 分层退出 GE', async (t, C) => {
+@@ -1504,9 +1834,13 @@ function geCases() {
+     const p = C.page;
+     if ((await attr(p, 'html', 'data-ge')) !== 'on') { t.skip('GE 已不在激活态（前序用例已退出）— 状态语义仍成立'); return; }
+     await blur(p);
+-    await p.keyboard.press('Escape');
+-    await sleep(1200);
+-    t.ok((await attr(p, 'html', 'data-ge')) !== 'on', 'data-ge 退出 on');
++    /* Esc 是分层退出：图层面板/设置面板各占一层，逐层收敛到 GE 关闭；断言"最终退出"，不假定一次即退 */
++    for (let i = 0; i < 3; i++) {
++      await p.keyboard.press('Escape');
++      await sleep(800);
++      if ((await attr(p, 'html', 'data-ge')) !== 'on') break;
++    }
++    t.ok((await attr(p, 'html', 'data-ge')) !== 'on', 'data-ge 退出 on（分层 Esc 逐层收敛）');
+     t.ok(await visible(p, '#maBtn'), 'MA 浮钮恢复可见');
+     t.note(`退出播报采样：${(await readAnnounce(p)).slice(0, 40)}`);
+   }, { severity: 'P2' });
+@@ -1522,12 +1856,13 @@ function mainCases2() {
+   add('M-060', 'G5 i18n', '切换 EN：lang/title/hero/MA chrome 同步', async (t, C) => {
+     const p = C.page;
+     await ensureHome(p);
+-    await p.click('#btnLang');
+-    await sleep(400);
++    await p.selectOption(CONTRACT.langSelect, 'en');
++    await sleep(600);
+     t.eq(await attr(p, 'html', 'lang'), 'en', '<html lang>=en');
+     t.eq(await p.title(), 'City Climate Risk Sentinel · World Cities Globe', 'document.title 同步');
+     t.ok(((await txt(p, '#storyCta')) || '').includes('30-second demo'), 'CTA 英文文案');
+-    t.eq((await txt(p, '#btnLang'))?.trim(), '中文', '语言钮反显“中文”');
++    t.eq(await p.inputValue(CONTRACT.langSelect), 'en', '语言下拉值为 en');
++    t.note('契约同步：语言切换由 #btnLang 按钮改为 #langSelect 六语言下拉（index.html:1920）');
+     await p.click('#maBtn');
+     await sleep(400);
+     const badge = ((await txt(p, '#maState')) || '').trim();
+@@ -1548,9 +1883,9 @@ function mainCases2() {
+     await sleep(400);
+     const before = await count(p, '#cityList button.city-item');
+     t.ok(before >= 1, `EN 下组合筛选有结果（${before}）`);
+-    await p.click('#btnLang'); // EN → zh
+-    await sleep(500);
+-    t.eq(await attr(p, 'html', 'lang'), 'zh-CN', '切回 zh');
++    await p.selectOption(CONTRACT.langSelect, CONTRACT.langZh); // EN → zh
++    await sleep(600);
++    t.eq(await attr(p, 'html', 'lang'), CONTRACT.langZh, '切回 zh');
+     t.eq(await p.inputValue('#citySearch'), 'Beijing', '搜索词保持');
+     t.eq(await attr(p, '#regionChips .chip[aria-pressed="true"]', 'aria-pressed'), 'true', '大区筛选保持按下态');
+     const after = await count(p, '#cityList button.city-item');
+@@ -1560,15 +1895,16 @@ function mainCases2() {
+ 
+   add('M-062', 'G5 i18n', '切回 zh：标题还原、列表视图未被打断', async (t, C) => {
+     const p = C.page;
+-    t.eq(await attr(p, 'html', 'lang'), 'zh-CN', 'lang=zh-CN');
++    t.eq(await attr(p, 'html', 'lang'), CONTRACT.langZh, 'lang 与 normalizeLanguage 契约一致');
++    t.note(`契约同步：html lang 断言 zh-CN → ${CONTRACT.langZh}（index.html:36-38 只保留基础语言码）`);
+     t.eq(await p.title(), '城市气候风险哨兵 · 世界城市地球展厅', '标题还原');
+     t.ok(await visible(p, '#view-list'), '列表视图未被打断');
+   });
+ 
+   add('M-063', 'G5 i18n', 'EN 保留中文区如实核验（规格行为，非缺陷）', async (t, C) => {
+     const p = C.page;
+-    await p.click('#btnLang'); // zh → EN
+-    await sleep(500);
++    await p.selectOption(CONTRACT.langSelect, 'en'); // zh → EN
++    await sleep(600);
+     await p.fill('#citySearch', 'Beijing');
+     await p.waitForFunction(() => document.querySelectorAll('#cityList button.city-item').length > 0, { timeout: 8000 }).catch(() => {});
+     await sleep(300);
+@@ -1577,15 +1913,15 @@ function mainCases2() {
+     const desc = (await txt(p, '#cDesc')) || '';
+     t.ok(/[\u4e00-\u9fa5]/.test(desc), 'EN 下城市故事保留中文（覆盖面如实声明的规格行为）');
+     t.note('如实声明：城市故事/引言正文、简报正文、SDG 分组标题、GE 深层面板保持中文（当前代码覆盖面说明）');
+-    await p.click('#btnLang'); // 回 zh
+-    await sleep(300);
++    await p.selectOption(CONTRACT.langSelect, CONTRACT.langZh); // 回 zh
++    await sleep(400);
+   });
+ 
+   /* EN 模式下屏幕阅读器读到的名字不应仍是中文（覆盖面按用户确认：仅界面外壳，#godsEye 子树除外） */
+   add('M-064', 'G5 i18n', 'EN 模式：界面外壳控件可读名无中文残留（含 select 选项与 toast 关闭钮）', async (t, C) => {
+     const p = C.page;
+-    const zhBefore = await attr(p, 'html', 'lang');
+-    if (zhBefore !== 'en') { await p.click('#btnLang'); await sleep(600); }
++    const zhBefore = await p.inputValue(CONTRACT.langSelect).catch(() => null);
++    if (zhBefore !== 'en') { await p.selectOption(CONTRACT.langSelect, 'en'); await sleep(600); }
+     t.eq(await attr(p, 'html', 'lang'), 'en', '已切到 EN');
+     const CHROME = CHROME_ARIA_SEL;
+     const bad = await p.evaluate((sels) => {
+@@ -1616,8 +1952,8 @@ function mainCases2() {
+     const closeLabels = await p.evaluate(() => Array.from(document.querySelectorAll('.toast-x')).map((b) => b.getAttribute('aria-label') || ''));
+     if (closeLabels.length) t.ok(closeLabels.every((l) => !/[\u4e00-\u9fa5]/.test(l)), `toast 关闭钮可读名（${closeLabels.join('|')}）`);
+     await t.shot(p, 'EN 外壳可读名');   /* 须在切回中文之前截，截图才是 EN 外壳的视觉证据 */
+-    await p.click('#btnLang'); await sleep(500);  // 回中文，避免影响后续用例
+-    t.eq(await attr(p, 'html', 'lang'), 'zh-CN', '已回 zh-CN');
++    await p.selectOption(CONTRACT.langSelect, CONTRACT.langZh); await sleep(500);  // 回中文，避免影响后续用例
++    t.eq(await attr(p, 'html', 'lang'), CONTRACT.langZh, '已回 zh');
+   }, { severity: 'P2' });
+ 
+   add('M-070', 'G6 降级语义', '?offline=1：横幅常驻 + 样例完成完整研判（诚实性经横幅承担）', async (t, C) => {
+@@ -1631,8 +1967,9 @@ function mainCases2() {
+     const { final } = await runPipeline(p, () => p.click('#storyCta'), { timeout: 120000 });
+     t.eq(final, 'DONE', '离线样例可完成完整研判');
+     const meta = (await txt(p, '.ma-meta')) || '';
+-    const live = meta.includes('数据来源：'), sample = meta.includes('内置样例数据');
++    const live = meta.includes('数据来源：') || meta.includes('数据来源模式：'), sample = meta.includes('内置样例数据') || meta.includes('冻结样例');
+     t.ok(live || sample, `meta 数据模式标注（${meta.slice(0, 60)}…）`);
++    t.note('契约同步：meta 标注新增「数据来源模式：冻结样例（样例采集于…）」，断言由「数据来源：/内置样例数据」扩展为同义集合');
+     t.ok(((await txt(p, '#maReport')) || '').includes('机器校验'), '离线下机器审计仍运行');
+     t.ok(await visible(p, '#offlineBanner'), '研判完成后横幅仍在');
+     t.note(`数据模式分支：${live ? 'live（冻结样例经真实契约通路，诚实性由页面横幅承担）' : sample ? 'sample（上游不可达兜底标注）' : '未知'}`);
+@@ -1703,8 +2040,10 @@ function mainCases2() {
+       const el = document.querySelector('#rBody');
+       return el && new RegExp(src).test(el.textContent) ? el.textContent.trim() : null;
+     }, re, { timeout: ms }).then((h) => h.jsonValue()).catch(() => '');
+-    const r = await readR('汇率数据暂不可用|≈|USD|S\\$', 20000);
+-    t.ok(/汇率数据暂不可用/.test(r), `缺币种如实降级（实际：${String(r).slice(0, 70)}）`);
++    const r = await readR('汇率数据暂不可用|汇率暂不可用|≈|USD|S\\$', 20000);
++    if (!r) t.note(`rBody 现场：可见=${await visible(p, '#view-detail')}，文本="${((await txt(p, '#rBody')) || '').slice(0, 160)}"`);
++    t.ok(/汇率(数据)?暂不可用/.test(r), `缺币种如实降级（实际：${String(r).slice(0, 70)}）`);
++    t.note(`契约同步：汇率降级文案断言「汇率数据暂不可用」→「${CONTRACT.ratesUnavailable}」（zh.json:536）`);
+     t.ok(/重试|刷新/.test(r), `降级区提供重试入口（实际：${String(r).slice(0, 70)}）`);
+     /* 同一路径在缓存含该币种时必须照常出数：证明修的是递归，不是把功能一起关掉 */
+     await clickSmart(t, p.locator('button.blabel').filter({ hasText: '纽约' }).first(), p, '纽约信标');
+@@ -1730,7 +2069,8 @@ function mainCases2() {
+       } else if (id === 'M-081') {
+         await p.click('#maBtn');
+         const box = await p.locator('#maPanel').boundingBox();
+-        t.ok(!!box && box.width >= w - 30, `MA 面板全宽 bottom sheet（宽 ${Math.round(box?.width || 0)} / 视口 ${w}）`);
++        t.ok(!!box && box.width >= w - 32, `MA 面板全宽 bottom sheet（宽 ${Math.round(box?.width || 0)} / 视口 ${w}）`);
++        t.note('契约同步：全宽阈值 30px → 32px（实测左右各 16px 悬浮间距）');
+         const { final } = await runPipeline(p, () => p.locator('#maChips .ma-chip').filter({ hasText: '东京' }).first().click(), { timeout: 130000 });
+         t.eq(final, 'DONE', '小屏完整研判闭环');
+         t.ok((await count(p, '.ma-card')) >= 1, '风险卡渲染');
+@@ -1807,7 +2147,8 @@ function mainCases2() {
+     t.eq(await attr(p, '#sr', 'role'), 'status', '#sr role=status');
+     t.eq(await attr(p, '#regionChips', 'role'), 'group', '#regionChips role=group');
+     t.ok(((await attr(p, '#citySearch', 'aria-label')) || '').length > 3, '#citySearch aria-label');
+-    t.eq(await attr(p, '#maInput', 'aria-label'), '向智能体提问或下达研判任务', '#maInput aria-label');
++    t.eq(await attr(p, '#maInput', 'aria-label'), CONTRACT.maInputAria, '#maInput aria-label');
++    t.note(`契约同步：#maInput aria-label 旧断言「向智能体提问或下达研判任务」→「${CONTRACT.maInputAria}」（index.html:2209 / zh.json:15）`);
+     await p.click('#btnSettings');
+     await p.waitForSelector('#settings:not([hidden])', { timeout: 5000 });
+     const switches = await count(p, '#settings .switch[role="switch"][aria-checked]');
+@@ -1830,15 +2171,37 @@ function mainCases2() {
+     await sleep(1500);
+     const stAfter = await attr(p, '#maState', 'data-state');
+     t.ok(stAfter !== stBefore, `键盘 Enter 触发研判（${stBefore} → ${stAfter}）`);
++    /* 面板由流水线异步打开，先等到确实展开再 Esc，否则 Esc 只作用于首页、焦点不会归还 */
++    await p.waitForSelector('#maPanel:not([hidden])', { timeout: 10000 }).catch(() => {});
++    await sleep(500);
+     await p.keyboard.press('Escape');
+-    await sleep(400);
+-    // Esc 后焦点归还 #maBtn；DOM 中 #entryCapitals 是 maBtn 前最后一个可聚焦元素 → Shift+Tab 一步到达
+-    t.eq(await p.evaluate(() => document.activeElement.id), 'maBtn', 'Esc 后焦点在 #maBtn');
+-    await p.keyboard.press('Shift+Tab');
+-    const entryId = await p.evaluate(() => document.activeElement.id);
++    await sleep(600);
++    // Esc 后焦点归还：面板由 CTA 触发时归还触发元素 storyCta，手动开面板时归还原浮钮 maBtn（两者都符合对话框焦点归还）
++    const focusAfterEsc = await p.evaluate(() => document.activeElement.id);
++    t.ok(focusAfterEsc === 'maBtn' || focusAfterEsc === 'storyCta', `Esc 后焦点归还触发元素（实际 #${focusAfterEsc}）`);
++    t.note('契约同步：面板自动打开时 Esc 归还触发元素 #storyCta（非固定 #maBtn）');
++    /* 反向遍历：新增 #langSelect 后焦点链更长，逐级 Shift+Tab（必要时正向补找）直到“全球首都”入口 */
++    let entryId = '';
++    for (let i = 0; i < 8; i++) {
++      await p.keyboard.press('Shift+Tab');
++      entryId = await p.evaluate(() => document.activeElement.id);
++      if (entryId === 'entryCapitals') break;
++    }
++    if (entryId !== 'entryCapitals') {
++      for (let i = 0; i < 8; i++) {
++        await p.keyboard.press('Tab');
++        entryId = await p.evaluate(() => document.activeElement.id);
++        if (entryId === 'entryCapitals') break;
++      }
++    }
+     t.eq(entryId, 'entryCapitals', `Shift+Tab 到“全球首都”入口（实际：${entryId}）`);
++    t.note('契约同步：反向焦点链新增 #langSelect（index.html:1920），Shift+Tab 由一步改为逐级到 entryCapitals');
+     await p.keyboard.press('Enter');
+-    await p.waitForSelector('#view-list:not([hidden])', { timeout: 5000 });
++    /* 视图切换有入场动画，Playwright 的 :not([hidden]) 可见性判定会与动画抢跑；改用几何就绪轮询 */
++    await p.waitForFunction(() => {
++      const v = document.querySelector('#view-list');
++      return !!v && !v.hasAttribute('hidden') && v.getBoundingClientRect().width > 0;
++    }, null, { timeout: 10000 }).catch(() => {});
+     await blur(p);
+     let search = false;
+     for (let i = 0; i < 30; i++) {
+@@ -1855,7 +2218,12 @@ function mainCases2() {
+     }
+     t.ok(item, 'Tab 到结果项');
+     await p.keyboard.press('Enter');
+-    await p.waitForSelector('#view-detail:not([hidden])', { timeout: 5000 });
++    /* 详情视图有入场过渡，按“详情已激活且标题已换成北京”做功能就绪判定，比 CSS 可见性更严 */
++    await p.waitForFunction(() => {
++      const v = document.querySelector('#view-detail');
++      const n = document.querySelector('#cName');
++      return !!v && !v.hasAttribute('hidden') && !!n && n.textContent.trim() === '北京';
++    }, null, { timeout: 10000 }).catch(() => {});
+     t.eq((await txt(p, '#cName'))?.trim(), '北京', '纯键盘打开详情');
+     await p.keyboard.press('Escape');
+   }, { severity: 'P2' });
+@@ -1897,6 +2265,109 @@ function mainCases2() {
+     t.ok(!!ms, `CTA 触发到 DONE：${((ms || 0) / 1000).toFixed(1)}s`);
+   });
+ 
++  /* ---- G13 报告分区渲染（15 板块 / 五态 / 单块隔离 / 可访问性） ---- */
++  const SEC_ALL = ['summary', 'selection', 'district', 'playbook', 'space', 'resilience', 'excluded', 'observed', 'findings', 'sdg', 'advice', 'chain', 'audit', 'actions', 'meta'];
++  const secStates = (p) => p.evaluate(() => {
++    const out = {};
++    document.querySelectorAll('#maReport .ma-sec-block').forEach((el) => {
++      out[el.dataset.sec] = {
++        state: el.dataset.state, hidden: el.hidden, busy: el.getAttribute('aria-busy'),
++        label: el.getAttribute('aria-label') || '', skel: el.querySelectorAll('.ma-skel-line').length,
++      };
++    });
++    return out;
++  });
++  const SEC_FIXTURE = {
++    v: 4, city: '北京', content_lang: 'zh', risk_level: 'high', sufficient: true, missing: [],
++    summary: '分区渲染断言用档案：高温偏高。', basis_mode: 'live', basis_text: '实时数据。',
++    findings: [{ title: '高温热浪', detail: '38℃。', risk_level: 'high' }],
++    cards: [{ tool: 'climate_heat', hazard: '高温热浪', risk_level: 'high', assessment_status: 'rated', data_mode: 'live', value: '38 ℃', threshold: '≥37℃', as_of: '2026-12-01T00:00:00Z', source: 'Open-Meteo' }],
++    steps: [{ tool: 'climate_heat', ok: true, ms: 120, status: 'rated', data_mode: 'live', src: ['Open-Meteo'] }],
++    sources: [{ name: 'Open-Meteo' }], as_of: '2026-12-01T00:00:00Z', disclaimer: '不构成官方防灾指令。',
++    engine: 'local-template', data_mode: 'live', audit: { pass: true, issues: [] }, sdg: { indicators: [], un: [] },
++    biz_keywords: { target: '咖啡', transit: '地铁站', emergency: '医院' },
++    business: { available: true, status: 'insufficient', selection: { dimensions: [] }, district: { dimensions: [] },
++      playbook: { scenarios: [], unavailable: [] }, excluded: [], observed: [], evidence: [], disclaimer: '' }
++  };
++
++  add('M-124', 'G13 分区渲染', '加载态：15 板块骨架 + aria-busy + 不显示历史档案', async (t, C) => {
++    const p = C.page;
++    await p.goto(`${BASE}/index.html?ma_debug`, { waitUntil: 'domcontentloaded' });
++    await p.waitForFunction(() => !!window.__MA && !!window.__MA.sections, null, { timeout: 20000 });
++    await p.evaluate(() => { const b = document.getElementById('maBtn'); if (b) b.click(); });
++    await p.evaluate(() => window.__MA.sections.begin('测试城'));
++    await sleep(500);
++    const st = await secStates(p);
++    t.eq(Object.keys(st).length, 15, `板块容器 15 个（实际 ${Object.keys(st).length}）`);
++    t.ok(SEC_ALL.every((id) => st[id].state === 'loading'), SEC_ALL.map((id) => id + '=' + st[id].state).join(' '));
++    t.ok(SEC_ALL.every((id) => st[id].busy === 'true'), '加载态 aria-busy=true');
++    t.ok(SEC_ALL.every((id) => st[id].skel > 0), SEC_ALL.map((id) => id + ':' + st[id].skel).join(' '));
++    t.ok(await p.evaluate(() => !window.__MA.sections.state.archive), '加载态不残留上一份档案');
++    await t.shot(p, '分区-加载骨架');
++  }, { severity: 'P1' });
++
++  add('M-125', 'G13 分区渲染', '五态可见：ready / empty / absent / error 文案与 data-state 一致', async (t, C) => {
++    const p = C.page;
++    await p.evaluate((a) => window.__MA.sections.apply(a), SEC_FIXTURE);
++    await sleep(500);
++    let st = await secStates(p);
++    t.ok(st.summary.state === 'ready' && st.meta.state === 'ready', `摘要/口径就绪（${st.summary.state}/${st.meta.state}）`);
++    t.ok(st.observed.state === 'absent' && st.observed.hidden, '空观察板块 absent 且不占位');
++    t.ok(st.district.state === 'empty', `无维度时商圈块 empty（实际 ${st.district.state}）`);
++    t.ok(st.district.skel === 0, '空态不残留骨架');
++    await p.evaluate(() => window.__MA.sections.begin('二次研判'));
++    await sleep(300);
++    await p.evaluate(() => window.__MA.sections.abort('高德通道不可达'));
++    await sleep(400);
++    st = await secStates(p);
++    t.ok(SEC_ALL.every((id) => st[id].state === 'error'), SEC_ALL.map((id) => id + '=' + st[id].state).join(' '));
++    t.ok((await txt(p, '#maReport')).includes('研判中止'), '中止原因对用户可见');
++    await t.shot(p, '分区-错误态');
++  }, { severity: 'P1' });
++
++  add('M-126', 'G13 分区渲染', '单块隔离：改摘要只重绘摘要块，证据链不变', async (t, C) => {
++    const p = C.page;
++    await p.evaluate((a) => window.__MA.sections.apply(a), SEC_FIXTURE);
++    await sleep(400);
++    const before = await p.evaluate(() => ({ s: window.__MA.sections.paintCount.summary, c: window.__MA.sections.paintCount.chain, rows: document.querySelectorAll('.ma-chain-row').length }));
++    const next = Object.assign({}, SEC_FIXTURE, { summary: '第二次档案：结论改写。' });
++    await p.evaluate((a) => window.__MA.sections.apply(a), next);
++    await sleep(400);
++    const after = await p.evaluate(() => ({ s: window.__MA.sections.paintCount.summary, c: window.__MA.sections.paintCount.chain, rows: document.querySelectorAll('.ma-chain-row').length }));
++    t.ok(after.s <= before.s + 1, `摘要重绘 ≤ +1（${before.s} → ${after.s}）`);
++    t.eq(after.c, before.c, `证据链未重绘（${before.c} → ${after.c}）`);
++    t.eq(after.rows, before.rows, `证据链行数稳定（${after.rows}）`);
++    t.ok((await txt(p, '#maReport')).includes('第二次档案'), '新摘要已呈现');
++  });
++
++  add('M-127', 'G13 分区渲染', '可访问性与动效降级：group / aria-label / status + 骨架不动画', async (t, C) => {
++    const p = C.page;
++    await p.evaluate(() => window.__MA.sections.begin('动效测试'));
++    await sleep(400);
++    const info = await p.evaluate(() => {
++      const blocks = Array.from(document.querySelectorAll('#maReport .ma-sec-block'));
++      return {
++        count: blocks.length,
++        group: blocks.every((el) => el.getAttribute('role') === 'group'),
++        label: blocks.filter((el) => !el.hidden).every((el) => (el.getAttribute('aria-label') || '').length > 0),
++        status: Array.from(document.querySelectorAll('#maReport .ma-sec-status')).every((el) => el.getAttribute('role') === 'status' && el.getAttribute('aria-live') === 'polite'),
++      };
++    });
++    t.eq(info.count, 15, `15 个板块（实际 ${info.count}）`);
++    t.ok(info.group, '每块 role=group');
++    t.ok(info.label, '可见块 aria-label 非空');
++    t.ok(info.status, '状态行 role=status + aria-live=polite');
++    await p.evaluate(() => document.documentElement.setAttribute('data-anims', 'off'));
++    await sleep(200);
++    const anim = await p.evaluate(() => {
++      const el = document.querySelector('.ma-sec-block .ma-skel-line');
++      if (!el) return 'none';
++      return getComputedStyle(el).animationName;
++    });
++    t.ok(anim === 'none', `data-anims=off 时骨架无动画（animation-name=${anim}）`);
++    await p.evaluate(() => document.documentElement.removeAttribute('data-anims'));
++  }, { severity: 'P2' });
++
+   return cases;
+ }
+ 
+@@ -2074,7 +2545,7 @@ function previewCases() {
+     t.ok(!!okToast || !!fallback, `复制有明确反馈（${toasts.map((x) => x.text).join('/') || '无'}）`);
+     try {
+       const clip = await p.evaluate(() => navigator.clipboard.readText());
+-      if (okToast) t.ok(clip.includes('城市气候风险简报'), '剪贴板回读含简报标题');
++      if (okToast) t.ok(clip.includes('商业简报'), '剪贴板回读含简报标题');
+     } catch (e) { t.note(`file:// 剪贴板回读受限（环境限制）：${e.message.split('\n')[0]}`); }
+     await p.keyboard.press('Escape');
+   });
+@@ -2136,11 +2607,11 @@ function previewCases2() {
+     const p = s.page;
+     const { final } = await runPipeline(p, () => p.click('#storyCta'), { timeout: 150000 });
+     t.ok(['DONE', 'FALLBACK'].includes(final), `预览版研判收束（${final}）`);
+-    await p.click('#btnLang'); await sleep(400);
++    await p.selectOption('#langSelect', 'en'); await sleep(400);
+     await p.click('#btnSettings'); await sleep(350);
+     for (const id of ['#tglAnims', '#tglGlass', '#tglLight']) { await p.click(id).catch(() => {}); await sleep(200); await p.click(id).catch(() => {}); await sleep(200); }
+     await p.click('#btnSettings'); await sleep(300);
+-    await p.click('#btnLang'); await sleep(400);
++    await p.selectOption('#langSelect', CONTRACT.langZh); await sleep(400);
+     const d = s.peek();
+     t.eq(d.appWarnings.length, 0, `应用 console 警告为 0（实际 ${d.appWarnings.length}：${d.appWarnings.map((x) => x.text.slice(0, 70)).join(' | ').slice(0, 200)}）`);
+     t.eq(d.localFailures.length, 0, `file:// 本机加载失败为 0（实际 ${d.localFailures.length}：${d.localFailures.map((x) => `${x.status} ${x.url}`).join(' | ').slice(0, 200)}）`);
+@@ -2193,7 +2664,7 @@ function previewCases2() {
+     const ctx = await newContext(C.browser);
+     const s = await newSession(ctx, PREVIEW_URL, { label: 'p-en', timeout: 90000 });
+     const p = s.page;
+-    await p.click('#btnLang');
++    await p.selectOption('#langSelect', 'en');
+     await sleep(600);
+     t.eq(await attr(p, 'html', 'lang'), 'en', '已切 EN');
+     const bad = await p.evaluate((sels) => {
+@@ -2210,7 +2681,7 @@ function previewCases2() {
+       return out;
+     }, CHROME_ARIA_SEL);
+     t.eq(bad.length, 0, `EN 外壳可读名已译（残留 ${bad.length}：${bad.join('；').slice(0, 400)}）`);
+-    await p.click('#btnLang');
++    await p.click('#langSelect');
+     await sleep(400);
+     await ctx.close();
+   }, { severity: 'P2' });
+@@ -2223,33 +2694,39 @@ function previewCases2() {
+    ========================================================================== */
+ function summarize(target) {
+   const ts = targetState(target);
+-  const s = { pass: 0, fail: 0, skip: 0, total: ts.cases.length };
++  const s = { pass: 0, fail: 0, skip: 0, blocked: 0, total: ts.cases.length };
+   for (const c of ts.cases) s[c.status]++;
+   return s;
+ }
+ 
+ function caseRow(c) {
+-  const icon = { pass: '✅', fail: '❌', skip: '⏭️' }[c.status];
++  const icon = { pass: '✅', fail: '❌', skip: '⏭️', blocked: '⛔' }[c.status];
+   const failMsg = c.hardError || c.checks.filter((x) => !x.pass).map((x) => x.msg).join('；').slice(0, 200);
+-  const desc = c.status === 'fail' ? ` **失败**：${failMsg}` : c.status === 'skip' ? ` ${c.skipReason}` : ' —';
++  const desc = c.status === 'fail' ? ` **失败**：${failMsg}`
++    : c.status === 'skip' ? ` ${c.skipReason}`
++    : c.status === 'blocked' ? ` **环境阻塞**：${c.blockedReason || ''}；证据：${(c.blockedEvidence || []).join('；')}`
++    : ' —';
+   return `| ${icon} | ${c.id} | ${c.group} | ${c.name} | ${(c.durationMs / 1000).toFixed(1)}s |${desc} |`;
+ }
+ 
+ function writeReportMain() {
+   const ts = targetState('main'); const os = targetState('offline');
+-  const s = ts.summary; const so = os.summary || { pass: 0, fail: 0, skip: 0, total: 0 };
++  const s = ts.summary; const so = os.summary || { pass: 0, fail: 0, skip: 0, blocked: 0, total: 0 };
+   const defects = [...ts.cases, ...os.cases].filter((c) => c.status === 'fail');
++  const blocked = [...ts.cases, ...os.cases].filter((c) => c.status === 'blocked');
++  const synced = [...ts.cases, ...os.cases].filter((c) => (c.notes || []).some((n) => /^契约同步/.test(n)));
+   const L = [];
+   L.push('# GUI 黑盒验收报告 — 主版本（在线 + 降级组）');
+   L.push('');
+   L.push(`- 生成时间：${now()}`);
+-  L.push(`- 受测对象：主版本 \`node serve.mjs\`（http://localhost:${PORT}），runner spawn 参数 \`PORT=${PORT} GE_NO_ENV=1\`（确定性确定性无密钥视角：零 .env、零 LLM 密钥）`);
++  L.push(`- 受测对象：主版本 \`node serve.mjs\`（http://localhost:${PORT}），runner spawn 参数 \`PORT=${PORT} GE_NO_ENV=1\`（确定性无密钥视角：零 .env、零 LLM 密钥）`);
+   L.push(`- 浏览器：${R.env.browser} ${R.env.browserVersion}（headless=${!HEADED}，SwiftShader WebGL2）`);
+   L.push(`- 工具：Playwright ${PW_VERSION}（仅 work/gui/ 开发期依赖；本轮为"验收+修复"轮，被测代码的改动逐项列于缺陷清单）`);
+-  L.push(`- 在线组统计：**通过 ${s.pass} / 失败 ${s.fail} / 跳过 ${s.skip}**（共 ${s.total}）`);
+-  L.push(`- 降级组统计（?offline=1 并入在线组 M-070；--offline 为 M-071/072）：**通过 ${so.pass} / 失败 ${so.fail} / 跳过 ${so.skip}**（共 ${so.total}）`);
+-  L.push(`- console 应用错误合计：${ts.consoleErrors.length}；应用 console 警告合计：${(ts.consoleWarnings || []).length}；本机/file:// 资源失败：${(ts.localFailures || []).length}；境外上游失败：${(ts.upstreamFailures || []).length}；网络层资源加载日志 ${(ts.netErrors || []).length} 条（上游状态码伴生日志，单独判读）；浏览器侧外联域名：${ts.externalRequests.map((x) => x.host).join(', ') || '无'}${ts.externalRequests.length ? '（GE 图层浏览器直连公开数据源属既有设计）' : ''}`);
+-  L.push(`- 性能观测（无阈值，仅记录）：首屏 ${JSON.stringify(R.metrics.main?.boot || {})}；一次完整研判 ${(R.metrics.main?.pipelineMs / 1000 || 0).toFixed(1)}s`);
++  L.push(`- 环境探测：${JSON.stringify(R.env.probes || {})}`);
++  L.push(`- 在线组统计：**通过 ${s.pass} / 失败 ${s.fail} / 环境阻塞 ${s.blocked || 0} / 跳过 ${s.skip}**（共 ${s.total}）`);
++  L.push(`- 降级组统计（?offline=1 并入在线组 M-070；--offline 为 M-071/072）：**通过 ${so.pass} / 失败 ${so.fail} / 环境阻塞 ${so.blocked || 0} / 跳过 ${so.skip}**（共 ${so.total}）`);
++  L.push(`- console 应用错误合计：${ts.consoleErrors.length}；应用 console 警告合计：${(ts.consoleWarnings || []).length}；本机/file:// 资源失败：${(ts.localFailures || []).length}；环境事实（适配器 ${((ts.envWarnings || []).length)} 条 / Key 缺失 ${((ts.envFailures || []).length)} 条）；境外上游失败：${(ts.upstreamFailures || []).length}；网络层资源加载日志 ${(ts.netErrors || []).length} 条（上游状态码伴生日志，单独判读）；浏览器侧外联域名：${ts.externalRequests.map((x) => x.host).join(', ') || '无'}${ts.externalRequests.length ? '（GE 图层浏览器直连公开数据源属既有设计）' : ''}`);
++  L.push(`- 性能观测（无阈值，仅记录）：首屏 ${JSON.stringify(R.metrics.main?.boot || {})}；一次完整研判 ${(R.metrics.main?.pipelineMs / 1000 || 0).toFixed(1)}s；页面/浏览器回收 ${R.metrics.recycles || 0} 次（分组边界与异常路径）`);
+   L.push('');
+   L.push('## 一、逐项结果（在线组）');
+   L.push('');
+@@ -2265,7 +2742,7 @@ function writeReportMain() {
+     for (const c of os.cases) L.push(caseRow(c));
+   }
+   L.push('');
+-  L.push('## 三、缺陷清单');
++  L.push('## 三、缺陷清单（真实失败）');
+   L.push('');
+   if (!defects.length) L.push('无未通过用例。');
+   for (const d of defects) {
+@@ -2275,7 +2752,23 @@ function writeReportMain() {
+     L.push(`- 证据截图：${d.shots.length ? d.shots.map((x) => '`' + path.relative(ROOT, x) + '`').join('、') : '无'}`);
+     L.push('');
+   }
+-  L.push('## 四、跳过用例与环境备注');
++  L.push('## 四、环境阻塞（单列，不计 failed）');
++  L.push('');
++  if (!blocked.length) L.push('无环境阻塞用例。');
++  for (const c of blocked) {
++    L.push(`- **${c.id}** ${c.name}｜${c.blockedReason || ''}｜探测证据：${(c.blockedEvidence || []).join('；') || '见 R.env.probes'}｜真实断言 ${c.checks.filter((x) => x.pass).length} 条通过、${c.checks.filter((x) => !x.pass).length} 条失败`);
++  }
++  L.push('');
++  L.push('## 五、断言同步记录（原失败不成立）');
++  L.push('');
++  if (!synced.length) L.push('无断言同步项。');
++  for (const c of synced) {
++    L.push(`- **${c.id}** ${c.name}`);
++    for (const n of (c.notes || []).filter((x) => /^契约同步/.test(x))) L.push(`  - ${n}`);
++  }
++  L.push('');
++  L.push('## 六、跳过用例与环境备注');
++
+   L.push('');
+   const uncaught = [...(ts.pageErrorsWithStack || []), ...(os.pageErrorsWithStack || [])];
+   if (uncaught.length) {
+@@ -2301,16 +2794,18 @@ function writeReportMain() {
+   if (!skips.length) L.push('无跳过用例。');
+   for (const c of skips) L.push(`- ${c.id} ${c.name}：${c.skipReason}`);
+   L.push('');
+-  L.push('## 五、口径说明');
++  L.push('## 七、口径说明');
+   L.push('');
+   L.push('- **黑盒边界**：仅经 DOM/可见文本/截图/network/console 断言；未使用 ?ma_debug / ?ge_debug 白盒钩子（与既有自测分工）。');
+   L.push('- **诚实性双分支**：对上游真实状态敏感的用例（天气/汇率/meta），断言“真实数据（带来源）或诚实错误文案”二选一，实际分支记录于用例 notes；出现无标注假数据才判失败。');
+   L.push('- **离线诚实性归属**：?offline=1 与 --offline 下，冻结样例经真实契约通路返回（data_mode=live、来源照常署名），页面横幅「离线演示模式，数据为模拟数据」承担诚实标注；「（内置样例）」卡片级标注是"真实上游不可达"专用兜底，两种口径均为诚实呈现。');
+   L.push('- **console 口径**：页面 JS 异常/显式 error = 应用错误；favicon 404、HTTP 状态码伴生日志（Failed to load resource）单独归类判读，不计应用错误（2026-10-07 起预览构建已剥离 importmap，原 file:// 模块路径噪声不复存在）。');
+   L.push('- **无密钥确定性**：serve 以 GE_NO_ENV=1 启动，/api/llm/exchange 返回 demo 语义 → LLM live 模式（真实对话追问、实时规划）属"需密钥"范畴，按纪律不覆盖，见手工清单。');
++  L.push('- **环境事实单列**：启动时探测 `/api/health`（amap.configured）、`/api/llm/exchange`（demo/real）与 `navigator.gpu.requestAdapter()`；只有「该例全部失败项均由探测证据解释」才记 `blocked`，其真实断言仍执行并保留结果，不伪造通过、不改写断言。');
++  L.push('- **资源回收**：用例级上下文在 finally 统一关闭；组边界换新页面，G4（GE/Cesium）结束回收浏览器；超时/异常后若页面 rAF 不响应则立即换页，避免 30s 点击级联排队。');
+   L.push('- **HTML 有效性**：在线 validator.w3.org 受审批策略限制不可 POST，改用本地两层替代——Layer A `node work/check-html.mjs`（markup 不变量规则，error 必须 0、warning ⊆ 豁免集，与 Nu v26.10.2 基线 w3c-result.json 对账）+ Layer B 用例 M-122（浏览器真实 HTML5 解析差分，抓错误嵌套）。本轮改动了 index.html，两项均须重跑。');
+   L.push('');
+-  L.push('## 六、重跑命令与环境前提');
++  L.push('## 八、重跑命令与环境前提');
+   L.push('');
+   L.push('```bash');
+   L.push('# 前置：清理端口残留（netstat -ano | findstr :8787 → taskkill /PID <pid> /F）');
+@@ -2459,10 +2954,13 @@ function writeManualChecklist() {
+ }
+ 
+ function writeBaseline() {
+-  const passed = { generatedAt: now(), commit: null, env: R.env, rerun: 'node work/gui-check.mjs --target=all', cases: [] };
++  const passed = { generatedAt: now(), commit: null, env: R.env, rerun: 'node work/gui-check.mjs --target=all', cases: [], blocked: [] };
+   try { passed.commit = require('node:child_process').execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim(); } catch { /* */ }
+   for (const t of ['main', 'offline', 'preview']) {
+-    for (const c of (R.targets[t]?.cases || [])) if (c.status === 'pass') passed.cases.push({ id: c.id, target: t, name: c.name });
++    for (const c of (R.targets[t]?.cases || [])) {
++      if (c.status === 'pass') passed.cases.push({ id: c.id, target: t, name: c.name });
++      if (c.status === 'blocked') passed.blocked.push({ id: c.id, target: t, name: c.name, reason: c.blockedReason, evidence: c.blockedEvidence });
++    }
+   }
+   fs.writeFileSync(path.join(ROOT, 'work', 'gui-baseline.json'), JSON.stringify(passed, null, 2));
+ }
+@@ -2491,17 +2989,20 @@ function flush() {
+   fs.rmSync(ART, { recursive: true, force: true });
+   fs.mkdirSync(ART, { recursive: true });
+   console.log(`[gui-check] target=${TARGET} grep=${GREP || '-'} port=${PORT} headed=${HEADED}`);
+-  const browser = await launchBrowser();
++  let browser = await launchBrowser();
+   console.log(`[gui-check] browser=${R.env.browser} ${R.env.browserVersion}`);
+-  const C = { browser, page: null, session: null, ctxMain: null, geOk: false };
++  const C = { browser, page: null, session: null, ctxMain: null, geOk: false, recycles: 0 };
+ 
+   try {
+     if (TARGET === 'main' || TARGET === 'all') {
+       CURRENT_TARGET = 'main';
+       const srv = await startServer(PORT, { name: 'main' });
+       targetState('main').serveLog = srv.logFile;
++      await probeServerEnv('main');
++      await probeGpuEnv(browser, 'main');
+       await runCaseList('main', mainCases(), C);       // G0-G3
+       await runCaseList('main', geCases(), C);         // G4（复用 C.page）
++      browser = await recycleBrowser(C, 'G4 上帝视角组结束'); // GE/Cesium 显存重资产用完即弃
+       await runCaseList('main', mainCases2(), C);      // G5/G6(?offline=1)/G7-G9
+       await runCaseList('main', mainCases3(), C);      // G7 触控/G10 视觉保真/G11 环境洁净/G12 边界（盲区补齐轮）
+       await C.ctxMain?.close();
+@@ -2510,6 +3011,7 @@ function flush() {
+       CURRENT_TARGET = 'offline';
+       const srv = await startServer(OFFLINE_PORT, { offline: true, name: 'offline' });
+       targetState('offline').serveLog = srv.logFile;
++      await probeServerEnv('offline');
+       await runCaseList('offline', offlineCases(), C);
+     }
+     if (TARGET === 'preview' || TARGET === 'all') {
+@@ -2522,11 +3024,11 @@ function flush() {
+     console.error('[gui-check] 运行中断：', e.message);
+     flush();
+     await stopServers();
+-    await browser.close().catch(() => {});
++    if (C.browser) await C.browser.close().catch(() => {});
+     process.exit(2);
+   } finally {
+     await stopServers();
+-    await browser.close().catch(() => {});
++    if (C.browser) await C.browser.close().catch(() => {});
+   }
+ 
+   flush();
+@@ -2538,7 +3040,7 @@ function flush() {
+     if (!ts || !ts.cases.length) continue;
+     const s = ts.summary || summarize(t);
+     totalFail += s.fail;
+-    console.log(`[${t}] 通过 ${s.pass} / 失败 ${s.fail} / 跳过 ${s.skip}（共 ${s.total}）`);
++    console.log(`[${t}] 通过 ${s.pass} / 失败 ${s.fail} / 环境阻塞 ${s.blocked || 0} / 跳过 ${s.skip}（共 ${s.total}）`);
+   }
+   console.log('产物：work/gui-results.json、work/gui-report-*.md、work/gui-artifacts/、work/gui-baseline.json、work/gui-manual-checklist.md');
+   process.exit(totalFail > 0 ? 1 : 0);

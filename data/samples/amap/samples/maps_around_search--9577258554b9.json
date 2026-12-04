@@ -1,0 +1,53 @@
+{
+  "pois": [
+    {
+      "id": "B0I1VDXCAG",
+      "name": "国家博物馆咖啡厅",
+      "address": "东长安街与广场东侧路交叉口东南200米",
+      "typecode": "050000",
+      "photo": null
+    },
+    {
+      "id": "B000A7ZTIO",
+      "name": "诗意栖居咖啡馆(南池子店)",
+      "address": "南池子大街15号",
+      "typecode": "050500",
+      "photo": "http://store.is.autonavi.com/showpic/7d86b280fa29bfc7144f3720509b1174"
+    },
+    {
+      "id": "B0FFFDFBZ4",
+      "name": "国家大剧院咖啡厅",
+      "address": "西长安街2号国家大剧院1层(近人大会堂西路)",
+      "typecode": "050500",
+      "photo": "https://aos-comment.amap.com/B0FFFDFBZ4/comment/179898FA_120A_49E9_A14E_BDE003248C6A_L0_001_1502_200_1749565561698_19900542.jpg"
+    },
+    {
+      "id": "B0KKPRCCM1",
+      "name": "宫喜发财-咖啡文创(东华门店)",
+      "address": "东华门大街70号",
+      "typecode": "050500",
+      "photo": "https://aos-comment.amap.com/B0KKPRCCM1/comment/content_media_external_file_111260_ss__1761204626016_49194698.jpg"
+    },
+    {
+      "id": "B0L07O3QST",
+      "name": "luckin coffee 瑞幸咖啡(东华门大街店)",
+      "address": "北京城区东华门大街与智德前巷交叉口西南60米",
+      "typecode": "050500",
+      "photo": "https://store.is.autonavi.com/showpic/c287706810a95e84ab635a931ccf264d?operate=original"
+    },
+    {
+      "id": "B0JR344HHR",
+      "name": "糖房咖啡(故宫店)",
+      "address": "南河沿5号(友方宾馆)(金鱼胡同地铁站C西南口步行410米)",
+      "typecode": "050500",
+      "photo": "https://aos-comment.amap.com/B0JR344HHR/comment/4952A06D_9CE2_4050_8D53_BA409A11A43C_L0_001_2000_150_1768037898649_52382145.jpg"
+    },
+    {
+      "id": "B0LG4CDX2R",
+      "name": "冰窖咖啡",
+      "address": "景山前街4号故宫博物院",
+      "typecode": "050500",
+      "photo": "https://store.is.autonavi.com/showpic/19e9439d8975d2090000002644918608?type=pic"
+    }
+  ]
+}

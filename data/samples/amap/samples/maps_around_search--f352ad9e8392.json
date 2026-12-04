@@ -1,0 +1,144 @@
+{
+  "pois": [
+    {
+      "id": "B0GUJ5P2E3",
+      "name": "长沙和谐医院",
+      "address": "芙蓉中路二段16号东泉井综合楼10号1-5层",
+      "typecode": "090100",
+      "photo": "http://store.is.autonavi.com/showpic/113d04a1d8cf2ab97866d5425aa2df11"
+    },
+    {
+      "id": "B0MRU6JH53",
+      "name": "长沙甲康医院",
+      "address": "建湘路与允嘉巷交叉口东南120米",
+      "typecode": "090000",
+      "photo": null
+    },
+    {
+      "id": "B0FFH2NBF9",
+      "name": "南阳街社区",
+      "address": "定王台街道府后街长治路24号",
+      "typecode": "120302",
+      "photo": "http://store.is.autonavi.com/showpic/70510bef85cec401a3292d48b8dad773"
+    },
+    {
+      "id": "B0FFFQ5VV2",
+      "name": "芙蓉区定王台街道社区卫生服务中心",
+      "address": "解放中路定王台8号(芙蓉广场地铁站1号口步行440米)",
+      "typecode": "090102",
+      "photo": "http://store.is.autonavi.com/showpic/9d3d6c97ffe3bf5a2d74bd0c194e8d9b"
+    },
+    {
+      "id": "B02DB0XE3Z",
+      "name": "湖南省人民政府机关医院",
+      "address": "五一东路69号(迎宾路口地铁站2号口步行310米)",
+      "typecode": "090100",
+      "photo": "http://store.is.autonavi.com/showpic/548806bea3102e97b0aa4085"
+    },
+    {
+      "id": "B0G067Q0EF",
+      "name": "八一桥社区卫生服务站",
+      "address": "迎宾路87号(迎宾路口地铁站8号口步行160米)",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/8e17633eb2dd68154d4686b39e764b21"
+    },
+    {
+      "id": "B0FFHMWJFY",
+      "name": "湖南省交通医院",
+      "address": "清水塘街道清水塘八一路474号",
+      "typecode": "090100",
+      "photo": "http://store.is.autonavi.com/showpic/ef561c826cd2c9a0387b3d8ccd9c7cc8"
+    },
+    {
+      "id": "B0L1BAY6W4",
+      "name": "长沙中山医院",
+      "address": "中山路18号(芙蓉广场地铁站5号口步行470米)",
+      "typecode": "090200|090100",
+      "photo": "https://aos-comment.amap.com/B0L1BAY6W4/comment/content_media_external_file_630_1763093538912_01325635.jpg"
+    },
+    {
+      "id": "B0M21HWRPO",
+      "name": "长沙中山医院中医科",
+      "address": "中山路18号",
+      "typecode": "090100",
+      "photo": "https://store.is.autonavi.com/showpic/b16c5f90e34415299314437289678397"
+    },
+    {
+      "id": "B0FFF5EU4Z",
+      "name": "颐而康颈肩腰腿痛医院(芙蓉中路)",
+      "address": "芙蓉中路一段585号",
+      "typecode": "090200",
+      "photo": "http://store.is.autonavi.com/showpic/98800433800d1d39d37a2c5323e9dfb3"
+    },
+    {
+      "id": "B0M6MUUX5F",
+      "name": "长沙中山医院生殖科",
+      "address": "中山路第18号",
+      "typecode": "070000",
+      "photo": "https://store.is.autonavi.com/showpic/ce7057165a4929101d71a6aad9948e9b"
+    },
+    {
+      "id": "B0H39RU13M",
+      "name": "湖南省人民医院(天心阁院区)",
+      "address": "解放西路61号",
+      "typecode": "090101",
+      "photo": "https://aos-comment.amap.com/B0H39RU13M/comment/3dfa0e19ebdf6b27482e91c6b9b27965_2048_2048_80.jpg"
+    },
+    {
+      "id": "B0MUMOYQPT",
+      "name": "湘雅附二店",
+      "address": "复兴街与陈家巷交叉口东南60米",
+      "typecode": "090000",
+      "photo": null
+    },
+    {
+      "id": "B02DB0463V",
+      "name": "芙蓉区定王台街道宝南街社区卫生服务站",
+      "address": "中山路67号(阳光城西南门西70米)",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/e887f3854d4ac0753718b3eece3037c7"
+    },
+    {
+      "id": "B0FFH9AWQK",
+      "name": "长沙市芙蓉区定王台街道社区卫生服务中心分部",
+      "address": "马王街45号(湖南省人民医院天心阁院区5号门南50米)",
+      "typecode": "090102",
+      "photo": "http://store.is.autonavi.com/showpic/a1bc033dc0ea6d9edabdf7fdb5d71362"
+    },
+    {
+      "id": "B0FFI1F3MH",
+      "name": "长沙市第一医院(南院)",
+      "address": "水絮塘巷67号",
+      "typecode": "090211|090101",
+      "photo": "http://store.is.autonavi.com/showpic/b97007d1d4984d717d0b523e9655b73b"
+    },
+    {
+      "id": "B0J04RW1JP",
+      "name": "开福区望麓园街道水风井社区卫生服务站",
+      "address": "建湘路292号",
+      "typecode": "090102",
+      "photo": "http://store.is.autonavi.com/showpic/fb7d04120e1e839c33ea80150dd4270a"
+    },
+    {
+      "id": "B0FFH6GJ1Q",
+      "name": "长沙市芙蓉区文艺路街道社区卫生服务中心",
+      "address": "文艺路72号(文华商住楼南门旁)",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/a94ef7d8518f0fb50431c03be7fafeaa"
+    },
+    {
+      "id": "B02DB04OJW",
+      "name": "芙蓉区定王台街道走马楼社区卫生服务站",
+      "address": "东牌楼街66号(五一广场地铁站5号口步行270米)",
+      "typecode": "090102",
+      "photo": "https://store.is.autonavi.com/showpic/f3e8cb5c2e3ccc1c9bd621e4a4d29f5b"
+    },
+    {
+      "id": "B0LRHU983E",
+      "name": "中南大学湘雅二医院-东区",
+      "address": "人民中路139号",
+      "typecode": "090100",
+      "photo": null
+    }
+  ]
+}

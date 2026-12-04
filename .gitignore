@@ -1,0 +1,93 @@
+# 本地 Agent / 编辑器状态
+.mimosa/
+.zcode/
+.qoder/
+.clawhub/
+.openclaw/
+skills/
+skills/**/config.json
+
+# 高德样例录制的本地临时产物（正式样例在 data/samples/amap/，须入库）
+work/amap-record-*/
+*.amap.local
+
+# 环境与密钥（保留空值示例）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+
+# 日志与临时/系统文件
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# 本地生成的审计截图（非源码）
+work/ui-audit-*/
+gui-test-screenshots/
+
+# 预防性依赖目录
+node_modules/
+
+# ───────── 追加：依赖与包管理缓存 ─────────
+.pnpm-store/
+.yarn/cache/
+.yarn/install-state.gz
+.npm/
+work/.gui-tools/
+
+# ───────── 追加：构建产物（生成物不手工编辑，不入库） ─────────
+/offline-preview/*.html
+/offline-preview/*.zip
+/dist/
+/out/
+/build/
+/.next/
+*.tsbuildinfo
+.parcel-cache/
+.turbo/
+.vite/
+
+# ───────── 追加：测试、覆盖率与本地证据截图 ─────────
+/coverage/
+.nyc_output/
+work/gui-artifacts/
+work/motion-artifacts/
+work/sec-artifacts/
+w3c-result.json
+
+# ───────── 追加：打包与交付临时物 ─────────
+*.zip
+
+# ───────── 追加：操作系统临时文件 ─────────
+ehthumbs.db
+desktop.ini
+*.lnk
+._*
+$RECYCLE.BIN/
+
+# ───────── 追加：编辑器 / IDE ─────────
+.idea/
+.vscode/
+*.suo
+*.swp
+*.swo
+*~
+
+# ───────── 追加：运行时缓存与本机杂项 ─────────
+.cache/
+*.bak
+*.orig
+*.pid
+
+# ───────── 追加：Python 运行残留 ─────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/

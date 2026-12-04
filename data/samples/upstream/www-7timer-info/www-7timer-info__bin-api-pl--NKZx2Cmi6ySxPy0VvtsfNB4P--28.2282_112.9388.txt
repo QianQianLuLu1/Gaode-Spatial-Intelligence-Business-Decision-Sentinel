@@ -1,0 +1,63 @@
+{
+	"product" : "civillight" ,
+	"init" : "2026120306" ,
+	"dataseries" : [
+	{
+		"date" : 20261203,
+		"weather" : "cloudy",
+		"temp2m" : {
+			"max" : 18,
+			"min" : 16
+		},
+		"wind10m_max" : 2
+	},	{
+		"date" : 20261204,
+		"weather" : "mcloudy",
+		"temp2m" : {
+			"max" : 24,
+			"min" : 16
+		},
+		"wind10m_max" : 3
+	},	{
+		"date" : 20261205,
+		"weather" : "clear",
+		"temp2m" : {
+			"max" : 28,
+			"min" : 21
+		},
+		"wind10m_max" : 3
+	},	{
+		"date" : 20261206,
+		"weather" : "lightrain",
+		"temp2m" : {
+			"max" : 18,
+			"min" : 13
+		},
+		"wind10m_max" : 3
+	},	{
+		"date" : 20261207,
+		"weather" : "lightrain",
+		"temp2m" : {
+			"max" : 12,
+			"min" : 6
+		},
+		"wind10m_max" : 4
+	},	{
+		"date" : 20261208,
+		"weather" : "lightrain",
+		"temp2m" : {
+			"max" : 5,
+			"min" : 2
+		},
+		"wind10m_max" : 3
+	},	{
+		"date" : 20261209,
+		"weather" : "lightrain",
+		"temp2m" : {
+			"max" : 2,
+			"min" : 1
+		},
+		"wind10m_max" : 3
+	}
+	]
+}

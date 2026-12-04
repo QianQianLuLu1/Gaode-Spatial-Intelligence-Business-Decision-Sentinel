@@ -1,0 +1,28 @@
+{
+  "results": [
+    {
+      "country": "中国",
+      "province": "湖南省",
+      "city": "长沙市",
+      "citycode": "0731",
+      "district": "岳麓区",
+      "street": [],
+      "number": [],
+      "adcode": "430104",
+      "location": "112.920564,28.133661",
+      "level": "兴趣点"
+    },
+    {
+      "country": "中国",
+      "province": "湖南省",
+      "city": "长沙市",
+      "citycode": "0731",
+      "district": "岳麓区",
+      "street": [],
+      "number": [],
+      "adcode": "430104",
+      "location": "112.943753,28.123918",
+      "level": "兴趣点"
+    }
+  ]
+}

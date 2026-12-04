@@ -1,0 +1,144 @@
+{
+  "pois": [
+    {
+      "id": "BV10865904",
+      "name": "博才中海小学(公交站)",
+      "address": "236路;418路;905路;地铁微巴M103线",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV11664466",
+      "name": "联丰路龙迴塘路口(公交站)",
+      "address": "236路;418路;905路;地铁微巴M103线",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV10896912",
+      "name": "联丰路含浦大道口(公交站)",
+      "address": "236路;418路;905路;地铁微巴M103线",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV10867308",
+      "name": "龙迴塘路(公交站)",
+      "address": "230路",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV10865901",
+      "name": "中海国际南门(公交站)",
+      "address": "230路;236路;418路;905路;地铁微巴M103线",
+      "typecode": "150700",
+      "photo": "https://store.is.autonavi.com/showpic/9d1717ccf7b14e75631b82ea89d528dc"
+    },
+    {
+      "id": "BV10404954",
+      "name": "湖南工业职院东门(公交站)",
+      "address": "235路;239路;38路;909路",
+      "typecode": "150700",
+      "photo": "https://store.is.autonavi.com/showpic/4e9fcdbc0f318d40186089af4be400b0"
+    },
+    {
+      "id": "BV09473962",
+      "name": "保利天瑞(公交站)",
+      "address": "地铁微巴M102线",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV10924960",
+      "name": "五星村(公交站)",
+      "address": "207路;230路;239路;276路;356路;38路;908路;909路;912路",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV10579410",
+      "name": "含浦大道联丰路口(公交站)",
+      "address": "206路;38路;418路;地铁微巴M103线",
+      "typecode": "150700",
+      "photo": "https://aos-comment.amap.com/BV10579410/comment/IMG_20241218_143555_tem_1734503763879_43946012.jpg"
+    },
+    {
+      "id": "BV10517566",
+      "name": "龙回塘(公交站)",
+      "address": "207路;230路;276路;356路;38路;908路;909路;912路",
+      "typecode": "150700",
+      "photo": "https://store.is.autonavi.com/showpic/5db9941b1d0384eccee2b09d066c2601"
+    },
+    {
+      "id": "BV10550530",
+      "name": "云栖路含浦大道口(公交站)",
+      "address": "207路;230路;276路;356路;38路;908路;909路;912路",
+      "typecode": "150700",
+      "photo": "https://aos-comment.amap.com/BV10550530/comment/IMG_20241129_122730_tem_1732854514744_99718415.jpg"
+    },
+    {
+      "id": "BV11381534",
+      "name": "联丰路潭州大道口(公交站)",
+      "address": "230路;236路;418路;905路;地铁微巴M103线",
+      "typecode": "150700",
+      "photo": "https://aos-comment.amap.com/BV11381534/comment/content_media_external_file_160503_ss__1760315273232_02142612.jpg"
+    },
+    {
+      "id": "BV09189789",
+      "name": "岳麓建设集团(公交站)",
+      "address": "239路",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV10857344",
+      "name": "金牛小区(公交站)",
+      "address": "230路",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV09059104",
+      "name": "罗家嘴立交桥西(公交站)",
+      "address": "207路;230路;261路;276路;30路;356路;38路;418路;908路;909路;912路;地铁微巴M103线",
+      "typecode": "150700",
+      "photo": "https://aos-comment.amap.com/BV09059104/comment/IMG_20241220_114101_tem_1734666069308_56067003.jpg"
+    },
+    {
+      "id": "BV09481955",
+      "name": "周家湾站(公交站)",
+      "address": "230路;239路",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV10230801",
+      "name": "竹桥子(公交站)",
+      "address": "230路;239路",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV10423082",
+      "name": "含浦大道学士路口(公交站)",
+      "address": "206路;276路;378路;418路",
+      "typecode": "150700",
+      "photo": null
+    },
+    {
+      "id": "BV10423081",
+      "name": "湖南工业职院南(公交站)",
+      "address": "206路;235路;236路;239路;905路;909路",
+      "typecode": "150700",
+      "photo": "https://aos-comment.amap.com/BV10423081/comment/IMG_20250327_142912_tem_1743056987727_13668218.jpg"
+    },
+    {
+      "id": "BV10231563",
+      "name": "谭家院子(公交站)",
+      "address": "230路;239路",
+      "typecode": "150700",
+      "photo": null
+    }
+  ]
+}

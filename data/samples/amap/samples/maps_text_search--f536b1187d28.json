@@ -1,0 +1,150 @@
+{
+  "suggestion": {
+    "keywords": "",
+    "ciytes": {
+      "suggestion": []
+    }
+  },
+  "pois": [
+    {
+      "id": "B0FFKDQS8R",
+      "name": "fu3福叁咖啡(西兴隆街店)",
+      "address": "北京城区西兴隆街130号",
+      "typecode": "050500",
+      "photo": "https://aos-comment.amap.com/B0FFKDQS8R/comment/content_media_external_file_4849_ss__1762907426855_64592906.jpg"
+    },
+    {
+      "id": "B0H1OUS6O1",
+      "name": "為水(前门大街店)",
+      "address": "西兴隆街85号",
+      "typecode": "050500",
+      "photo": "https://store.is.autonavi.com/showpic/93ae5621bc758fe70000009372534903?type=pic"
+    },
+    {
+      "id": "B0FFHU6907",
+      "name": "星巴克(王府井喜悦店)",
+      "address": "王府井大街301号王府井喜悦-1F层(东门进入直行10m,扶梯下到-1F可见)",
+      "typecode": "050501",
+      "photo": "https://aos-comment.amap.com/B0FFHU6907/comment/A270E28B_721D_48F7_B132_59DFCB59CA02_L0_001_962_1284_1761562803046_23251654.jpg"
+    },
+    {
+      "id": "B0KAR4G3W0",
+      "name": "瑞幸咖啡(王府井喜悦店)",
+      "address": "王府井大街301号王府井喜悦购物中心B2层P029号",
+      "typecode": "050500",
+      "photo": "https://store.is.autonavi.com/showpic/c287706810a95e84ab635a931ccf264d?operate=original"
+    },
+    {
+      "id": "B0LBMM016I",
+      "name": "Z03咖啡(前门小院店)",
+      "address": "北京城区西打磨厂街210号(前门地铁站G东南口步行320米)",
+      "typecode": "050500",
+      "photo": "https://aos-comment.amap.com/B0LBMM016I/comment/content_media_external_images_media_1000061642_ss__1740896490133_20488654.jpg"
+    },
+    {
+      "id": "B0FFJ14FZ7",
+      "name": "METAL HANDS铁手咖啡制造局(前门店)",
+      "address": "北京城区西打磨厂街228号(前门地铁站G东南口步行160米)",
+      "typecode": "080304|050000",
+      "photo": "https://aos-comment.amap.com/B0FFJ14FZ7/comment/EF45F9E4_9D5C_4893_9965_A0E49B2BE83A_L0_001_1500_200_1763880233150_31391661.jpg"
+    },
+    {
+      "id": "B0M1BSXIJT",
+      "name": "JM cafe(西兴隆街旗舰店)",
+      "address": "北京城区西兴隆街151号",
+      "typecode": "050500",
+      "photo": "https://store.is.autonavi.com/showpic/060e00ef4ac824180000008996388988?type=pic"
+    },
+    {
+      "id": "B000A37A43",
+      "name": "北京饭店阳光咖啡厅",
+      "address": "东长安街33号北京饭店A座1楼(近王府井大街)",
+      "typecode": "050500",
+      "photo": "http://store.is.autonavi.com/showpic/0dc9290311a3bc484fe0919e3575ab6b"
+    },
+    {
+      "id": "B000A83JTF",
+      "name": "星巴克(东方广场三店)",
+      "address": "东长安街1号东方广场写字楼W1座1层P-W1号8-10号",
+      "typecode": "050501",
+      "photo": "http://store.is.autonavi.com/showpic/256a8482a5cb0d9886ee989816856809"
+    },
+    {
+      "id": "B0L0RU5CNM",
+      "name": "隅田川咖啡",
+      "address": "西兴隆街103号",
+      "typecode": "050500",
+      "photo": "https://store.is.autonavi.com/showpic/1515ed8b51a214eb0000002445168642?type=pic"
+    },
+    {
+      "id": "B0I1VDXCAG",
+      "name": "国家博物馆咖啡厅",
+      "address": "东长安街与广场东侧路交叉口东南200米",
+      "typecode": "050000",
+      "photo": null
+    },
+    {
+      "id": "B0K35AFHBY",
+      "name": "luckin coffee 瑞幸咖啡(东方新天地B1店)",
+      "address": "东长安街1号北京东方新天地LG层",
+      "typecode": "050500",
+      "photo": "https://store.is.autonavi.com/showpic/c287706810a95e84ab635a931ccf264d?operate=original"
+    },
+    {
+      "id": "B0JUPMMVX6",
+      "name": "星巴克(北京东方广场西区店)",
+      "address": "北京城区东城区北京城区东长安街1号东方广场东方新天地商场地下一层",
+      "typecode": "050501",
+      "photo": "http://store.is.autonavi.com/showpic/2121480cbe273b6cf1e2d8ff89180874"
+    },
+    {
+      "id": "B0J3MCHX9H",
+      "name": "Grid Coffee PRO(王府中環店)",
+      "address": "北京城区王府中环中心B1层-122号商铺",
+      "typecode": "050500",
+      "photo": "https://aos-comment.amap.com/B0J3MCHX9H/comment/0D32864A_8AB3_4D5C_82E9_F48E3E0D2CB8_L0_001_1371_182_1763198685598_08544036.jpg"
+    },
+    {
+      "id": "B0G0256NQN",
+      "name": "星巴克(新活馆店)",
+      "address": "东打磨厂7号崇文门新世界女子百货1层",
+      "typecode": "050501",
+      "photo": "http://store.is.autonavi.com/showpic/ec3440dbf3d8f9de23da5c7a0cf58ad7"
+    },
+    {
+      "id": "B0JDYCS0B3",
+      "name": "库迪咖啡(北京医院店)",
+      "address": "东单大华路1号北京医院门诊楼B1层(门诊楼餐厅内)",
+      "typecode": "050500",
+      "photo": "https://store.is.autonavi.com/showpic/7b0db620ddccbe9ff42ce59100617216?operate=original?operate=original?operate=original?operate=original"
+    },
+    {
+      "id": "B0L2LCPIA2",
+      "name": "云·IP共创茶咖空间",
+      "address": "北京城区东打磨厂街7号宝鼎中心A座新活馆3层",
+      "typecode": "050000",
+      "photo": "https://aos-comment.amap.com/B0L2LCPIA2/comment/content_media_external_images_media_1000205968_ss__1764685042907_93319502.jpg"
+    },
+    {
+      "id": "B0I06KMVTV",
+      "name": "VOYAGECOFFEE三里河公园店",
+      "address": "长巷五条19号",
+      "typecode": "050500",
+      "photo": "https://aos-comment.amap.com/B0I06KMVTV/comment/content_media_external_images_media_2935_ss__1731586759389_85840336.jpg"
+    },
+    {
+      "id": "B0FFJQ5J6R",
+      "name": "大小咖啡BigSmallCoffee(前门店)",
+      "address": "西兴隆街60号",
+      "typecode": "050000",
+      "photo": "https://aos-comment.amap.com/B0FFJQ5J6R/comment/fede6331cbe9489e2fc7863f516a0e62_2048_2048_80.jpg"
+    },
+    {
+      "id": "B0G2M10Z85",
+      "name": "瑞幸咖啡(东方新天地店)",
+      "address": "东长安街1号北京东方新天地UG层A503(南1门附近)",
+      "typecode": "050500",
+      "photo": "https://store.is.autonavi.com/showpic/c287706810a95e84ab635a931ccf264d?operate=original"
+    }
+  ]
+}

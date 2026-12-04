@@ -1,0 +1,89 @@
+{
+  "generatedAt": "2026-12-03T20:53:29.655Z",
+  "commit": "fbfacd7",
+  "env": {
+    "node": "v22.23.2",
+    "playwright": "1.49.1",
+    "headed": false,
+    "port": 8787,
+    "offlinePort": 8892,
+    "browser": "bundled-chromium",
+    "browserVersion": "131.0.6778.33",
+    "probes": {},
+    "partial": false
+  },
+  "rerun": "node work/gui-check.mjs --target=all",
+  "cases": [
+    {
+      "id": "P-001",
+      "target": "preview",
+      "name": "file:// 双击打开：boot=ready + 预览版标题"
+    },
+    {
+      "id": "P-002",
+      "target": "preview",
+      "name": "console 无应用错误（自打开以来累计）"
+    },
+    {
+      "id": "P-003",
+      "target": "preview",
+      "name": "零外联：无任何 http(s) 请求"
+    },
+    {
+      "id": "P-004",
+      "target": "preview",
+      "name": "模拟数据横幅常驻且含预览版专属文案"
+    },
+    {
+      "id": "P-005",
+      "target": "preview",
+      "name": "预览主路径：长沙预设研判闭环→商业三卡→风险卡→SDG→证据链→下载→信标"
+    },
+    {
+      "id": "P-006",
+      "target": "preview",
+      "name": "离线规划器降级标注清晰可见（防误判非 AI）"
+    },
+    {
+      "id": "P-007",
+      "target": "preview",
+      "name": "上帝视角诚实禁用（不静默失败）"
+    },
+    {
+      "id": "P-008",
+      "target": "preview",
+      "name": "复制简报（file:// 剪贴板受限时按降级文案判定）"
+    },
+    {
+      "id": "P-009",
+      "target": "preview",
+      "name": "README 兜底说明齐备"
+    },
+    {
+      "id": "P-010",
+      "target": "preview",
+      "name": "320×568 粗指针：无溢出 + 触控目标 ≥44px"
+    },
+    {
+      "id": "P-011",
+      "target": "preview",
+      "name": "旅程累计：零外联 + 应用警告=0 + 本机加载失败=0"
+    },
+    {
+      "id": "P-012",
+      "target": "preview",
+      "name": "深色主题 file://：渲染色与开关态一致"
+    },
+    {
+      "id": "P-013",
+      "target": "preview",
+      "name": "select 键盘与设置开关可点 file://（遮挡缺陷在产物中同样不复发）"
+    },
+    {
+      "id": "P-014",
+      "target": "preview",
+      "name": "EN 外壳可读名与选项文案 file:// 无中文残留"
+    }
+  ],
+  "blocked": []
+}

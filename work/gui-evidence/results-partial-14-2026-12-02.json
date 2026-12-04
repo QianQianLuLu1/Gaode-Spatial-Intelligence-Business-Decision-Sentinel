@@ -1,0 +1,826 @@
+{
+  "startedAt": "2026-12-02T14:43:38.996Z",
+  "finishedAt": "2026-12-02T14:46:11.871Z",
+  "env": {
+    "node": "v22.23.2",
+    "playwright": "1.49.1",
+    "headed": false,
+    "port": 8787,
+    "offlinePort": 8892,
+    "browser": "bundled-chromium",
+    "browserVersion": "131.0.6778.33",
+    "partial": true
+  },
+  "targets": {
+    "main": {
+      "cases": [
+        {
+          "id": "M-010",
+          "group": "G1 CTA 一键闭环",
+          "name": "点击主 CTA：面板自开并自动开始研判",
+          "status": "fail",
+          "durationMs": 23978,
+          "checks": [
+            {
+              "msg": "MA 面板自动打开",
+              "pass": true
+            },
+            {
+              "msg": "状态离开待命（IDLE → EXECUTING）",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[auto-M-010] No available adapters. | [auto-M-010] [.WebGL-0x1dac02f9ff00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadP | [auto-M-010] [.WebGL-0x1dac02f9ff00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadP | [auto-M-01",
+              "pass": false
+            },
+            {
+              "msg": "本机/file:// 加载失败 1 条（不存在的路径或代理自身 5xx，502/503/504 的上游不可达语义不计入）：401 http://localhost:8787/api/amap/maps_geo",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "网络层资源加载日志 1 条（单独归类判读，非应用错误）：Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-010-面板自开.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P0"
+        },
+        {
+          "id": "M-011",
+          "group": "G1 CTA 一键闭环",
+          "name": "状态机可见迁移 + 无密钥离线演示横幅（确定性无密钥演示场景）",
+          "status": "fail",
+          "durationMs": 33298,
+          "checks": [],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-011-on-error.png"
+          ],
+          "skipReason": null,
+          "hardError": "Cannot set properties of undefined (setting 'pipelineMs')",
+          "severity": "P0"
+        },
+        {
+          "id": "M-012",
+          "group": "G1 CTA 一键闭环",
+          "name": "步骤时间线：九步、工具中文名、耗时、成功标记",
+          "status": "pass",
+          "durationMs": 2920,
+          "checks": [
+            {
+              "msg": "本地规划器固定九步：空间锚点 + 七灾种 + SDG（实际 9）（期望 9，实际 9）",
+              "pass": true
+            },
+            {
+              "msg": "每步都有成功/失败标记",
+              "pass": true
+            },
+            {
+              "msg": "成功步骤 ≥7（实际 8）",
+              "pass": true
+            },
+            {
+              "msg": "每步含耗时（ms）",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“空间锚点”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“高温热浪”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“空气质量”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“洪涝”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“气旋大风”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“地震”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“野火”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“多灾种预警”",
+              "pass": true
+            },
+            {
+              "msg": "步骤含工具中文名“SDG”",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-012-步骤时间线.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-013",
+          "group": "G1 CTA 一键闭环",
+          "name": "分灾种风险卡：三重编码（形状+文字+颜色）与三行要素",
+          "status": "pass",
+          "durationMs": 3956,
+          "checks": [
+            {
+              "msg": "风险卡 ≥3 张（实际 9）",
+              "pass": true
+            },
+            {
+              "msg": "卡1（amap_geo）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡1 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡1 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡1 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡1 等级 insufficient 合法（文字：调用失败）",
+              "pass": true
+            },
+            {
+              "msg": "卡1 形状编码 ::before=\"◌ \" 含 ◌",
+              "pass": true
+            },
+            {
+              "msg": "卡1 有颜色编码（rgb(93, 106, 116)）",
+              "pass": true
+            },
+            {
+              "msg": "卡2（高温热浪）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡2 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡2 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡2 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡2 等级 moderate 合法（文字：中风险）",
+              "pass": true
+            },
+            {
+              "msg": "卡2 形状编码 ::before=\"△ \" 含 △",
+              "pass": true
+            },
+            {
+              "msg": "卡2 有颜色编码（rgb(138, 101, 18)）",
+              "pass": true
+            },
+            {
+              "msg": "卡3（空气质量）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡3 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡3 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡3 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡3 等级 severe 合法（文字：严重）",
+              "pass": true
+            },
+            {
+              "msg": "卡3 形状编码 ::before=\"■ \" 含 ■",
+              "pass": true
+            },
+            {
+              "msg": "卡3 有颜色编码（rgb(160, 74, 64)）",
+              "pass": true
+            },
+            {
+              "msg": "卡4（极端降水与洪涝）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡4 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡4 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡4 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡4 等级 insufficient 合法（文字：证据不足）",
+              "pass": true
+            },
+            {
+              "msg": "卡4 形状编码 ::before=\"◌ \" 含 ◌",
+              "pass": true
+            },
+            {
+              "msg": "卡4 有颜色编码（rgb(93, 106, 116)）",
+              "pass": true
+            },
+            {
+              "msg": "卡5（气旋大风）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡5 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡5 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡5 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡5 等级 low 合法（文字：低风险）",
+              "pass": true
+            },
+            {
+              "msg": "卡5 形状编码 ::before=\"○ \" 含 ○",
+              "pass": true
+            },
+            {
+              "msg": "卡5 有颜色编码（rgb(63, 125, 92)）",
+              "pass": true
+            },
+            {
+              "msg": "卡6（野火）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡6 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡6 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡6 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡6 等级 insufficient 合法（文字：证据不足）",
+              "pass": true
+            },
+            {
+              "msg": "卡6 形状编码 ::before=\"◌ \" 含 ◌",
+              "pass": true
+            },
+            {
+              "msg": "卡6 有颜色编码（rgb(93, 106, 116)）",
+              "pass": true
+            },
+            {
+              "msg": "卡7（地震）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡7 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡7 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡7 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡7 等级 low 合法（文字：低风险）",
+              "pass": true
+            },
+            {
+              "msg": "卡7 形状编码 ::before=\"○ \" 含 ○",
+              "pass": true
+            },
+            {
+              "msg": "卡7 有颜色编码（rgb(63, 125, 92)）",
+              "pass": true
+            },
+            {
+              "msg": "卡8（多灾种预警）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡8 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡8 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡8 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡8 等级 low 合法（文字：低风险）",
+              "pass": true
+            },
+            {
+              "msg": "卡8 形状编码 ::before=\"○ \" 含 ○",
+              "pass": true
+            },
+            {
+              "msg": "卡8 有颜色编码（rgb(63, 125, 92)）",
+              "pass": true
+            },
+            {
+              "msg": "卡9（SDG 背景指标）灾种单字方章",
+              "pass": true
+            },
+            {
+              "msg": "卡9 含“关键数值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡9 含“阈值”行",
+              "pass": true
+            },
+            {
+              "msg": "卡9 含“来源”行（调用失败卡可仅给数据时刻）",
+              "pass": true
+            },
+            {
+              "msg": "卡9 等级 background 合法（文字：背景指标）",
+              "pass": true
+            },
+            {
+              "msg": "卡9 形状编码 ::before=\"◇ \" 含 ◇",
+              "pass": true
+            },
+            {
+              "msg": "卡9 有颜色编码（rgb(70, 82, 92)）",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "三重编码明细：amap_geo=insufficient\"◌ \"(rgb(93, 106, 116))；高温热浪=moderate\"△ \"(rgb(138, 101, 18))；空气质量=severe\"■ \"(rgb(160, 74, 64))；极端降水与洪涝=insufficient\"◌ \"(rgb(93, 106, 116))；气旋大风=low\"○ \"(rgb(63, 125, 92))；野火=insufficient\"◌ \"(rgb(93, 106, 116))；地震=low\"○ \"(rgb(63, 125, 92))；多灾种预警=low\"○ \"(rgb(63, 125, 92))；SDG 背景指标=background\"◇ \"(rgb(70, 82, 92))"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-013-风险卡片区.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-014",
+          "group": "G1 CTA 一键闭环",
+          "name": "SDG 指标映射：六分组、“无公开可比数据”明示、“国家层面”标签",
+          "status": "pass",
+          "durationMs": 5649,
+          "checks": [
+            {
+              "msg": "存在“SDG 指标映射”区块（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "SDG 分组数 = 6（实际 6）（期望 6，实际 6）",
+              "pass": true
+            },
+            {
+              "msg": "强制缺失行（13.3/13.a·13.b/9.1）≥3（实际 3）",
+              "pass": true
+            },
+            {
+              "msg": "含“无公开可比数据”明示",
+              "pass": true
+            },
+            {
+              "msg": "含“国家层面”标签（不冒充城市数据）",
+              "pass": true
+            },
+            {
+              "msg": "含口径说明",
+              "pass": true
+            },
+            {
+              "msg": "含 SDG 13.3 相关行",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "分组标题：暴露与损失SDG 13.1 · 交叉 11.5 / 治理与减排政策SDG 13.2 / 预警与教育能力SDG 13.3 / 国际资金与能力建设（背景）SDG 13.a / 13.b / 交叉指标SDG 3.9 · 9.1 / 社会经济背景国家层面"
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-014-SDG-分组.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-015",
+          "group": "G1 CTA 一键闭环",
+          "name": "行动建议 + 免责声明",
+          "status": "pass",
+          "durationMs": 131,
+          "checks": [
+            {
+              "msg": "存在“行动建议”区块（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "行动建议行 ≥1（实际 5）",
+              "pass": true
+            },
+            {
+              "msg": "免责声明“不构成官方防灾指令”",
+              "pass": true
+            },
+            {
+              "msg": "建议表口径标注（静态规则 · 参考性质）",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-016",
+          "group": "G1 CTA 一键闭环",
+          "name": "证据链：与步骤等长、含来源与耗时",
+          "status": "pass",
+          "durationMs": 4521,
+          "checks": [
+            {
+              "msg": "存在“证据链”区块（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "证据链行数 = 步骤数 9（实际 9）（期望 9，实际 9）",
+              "pass": true
+            },
+            {
+              "msg": "每行含工具中文名",
+              "pass": true
+            },
+            {
+              "msg": "成功行含耗时",
+              "pass": true
+            },
+            {
+              "msg": "至少一行有真实来源名",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-016-证据链.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-017",
+          "group": "G1 CTA 一键闭环",
+          "name": "机器校验行（审计结果对用户透明）",
+          "status": "pass",
+          "durationMs": 15,
+          "checks": [
+            {
+              "msg": "存在机器校验行",
+              "pass": true
+            },
+            {
+              "msg": "审计语义明确（机器校验：1 项提示 —— 不可达项已单列：1 项…）",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "审计行全文：机器校验：1 项提示 —— 不可达项已单列：1 项"
+          ],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-018",
+          "group": "G1 CTA 一键闭环",
+          "name": "meta 数据模式标注：live 来源或样例标注（诚实性不变量）",
+          "status": "pass",
+          "durationMs": 20,
+          "checks": [
+            {
+              "msg": "meta 含“数据来源模式”标注",
+              "pass": true
+            },
+            {
+              "msg": "规划/汇报：本地规则模板 · 数据来源模式：在线源来源 · 数据时刻 2026-12-02 22:44 UTC+8 · 研判由多智能体内核自动生成，风险等级由后端公开阈值规则计算（",
+              "pass": true
+            },
+            {
+              "msg": "含数据时刻（as_of 本地化呈现）",
+              "pass": true
+            },
+            {
+              "msg": "meta 含免责声明",
+              "pass": true
+            }
+          ],
+          "notes": [
+            "实际分支：live（真实上游）"
+          ],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-019",
+          "group": "G1 CTA 一键闭环",
+          "name": "导出①复制简报：toast（含 role 语义）+ 剪贴板内容",
+          "status": "pass",
+          "durationMs": 9174,
+          "checks": [
+            {
+              "msg": "成功 toast（实际：简报已复制到剪贴板）",
+              "pass": true
+            },
+            {
+              "msg": "成功 toast role=status（可及性语义）（期望 \"status\"，实际 \"status\"）",
+              "pass": true
+            },
+            {
+              "msg": "剪贴板含《商业简报》",
+              "pass": true
+            },
+            {
+              "msg": "剪贴板内容含免责声明章节",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-124",
+          "group": "G13 分区渲染",
+          "name": "加载态：15 板块骨架 + aria-busy + 不显示历史档案",
+          "status": "fail",
+          "durationMs": 8740,
+          "checks": [
+            {
+              "msg": "板块容器 15 个（实际 15）（期望 15，实际 15）",
+              "pass": true
+            },
+            {
+              "msg": "summary=loading selection=loading district=loading playbook=loading space=loading resilience=loading excluded=loading observed=loading findings=loading sdg=loading advice=loading chain=loading audit=loading actions=loading meta=loading",
+              "pass": true
+            },
+            {
+              "msg": "加载态 aria-busy=true",
+              "pass": true
+            },
+            {
+              "msg": "summary:5 selection:19 district:16 playbook:4 space:10 resilience:18 excluded:2 observed:1 findings:2 sdg:6 advice:4 chain:9 audit:1 actions:3 meta:2",
+              "pass": true
+            },
+            {
+              "msg": "加载态不残留上一份档案",
+              "pass": true
+            },
+            {
+              "msg": "console 应用警告：[auto-M-010] No available adapters.",
+              "pass": false
+            }
+          ],
+          "notes": [
+            "第三方库（vendor/Cesium/three）console 警告 1 条，单独归类不计产品缺陷：THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+          ],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-124-分区-加载骨架.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": "P1"
+        },
+        {
+          "id": "M-125",
+          "group": "G13 分区渲染",
+          "name": "五态可见：ready / empty / absent / error 文案与 data-state 一致",
+          "status": "pass",
+          "durationMs": 7857,
+          "checks": [
+            {
+              "msg": "摘要/口径就绪（ready/ready）",
+              "pass": true
+            },
+            {
+              "msg": "空观察板块 absent 且不占位",
+              "pass": true
+            },
+            {
+              "msg": "无维度时商圈块 empty（实际 empty）",
+              "pass": true
+            },
+            {
+              "msg": "空态不残留骨架",
+              "pass": true
+            },
+            {
+              "msg": "summary=error selection=error district=error playbook=error space=error resilience=error excluded=error observed=error findings=error sdg=error advice=error chain=error audit=error actions=error meta=error",
+              "pass": true
+            },
+            {
+              "msg": "中止原因对用户可见",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-125-分区-错误态.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-126",
+          "group": "G13 分区渲染",
+          "name": "单块隔离：改摘要只重绘摘要块，证据链不变",
+          "status": "pass",
+          "durationMs": 2516,
+          "checks": [
+            {
+              "msg": "摘要重绘 ≤ +1（5 → 6）",
+              "pass": true
+            },
+            {
+              "msg": "证据链未重绘（5 → 5）（期望 5，实际 5）",
+              "pass": true
+            },
+            {
+              "msg": "证据链行数稳定（1）（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "新摘要已呈现",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        },
+        {
+          "id": "M-127",
+          "group": "G13 分区渲染",
+          "name": "可访问性与动效降级：group / aria-label / status + 骨架不动画",
+          "status": "pass",
+          "durationMs": 2128,
+          "checks": [
+            {
+              "msg": "15 个板块（实际 15）（期望 15，实际 15）",
+              "pass": true
+            },
+            {
+              "msg": "每块 role=group",
+              "pass": true
+            },
+            {
+              "msg": "可见块 aria-label 非空",
+              "pass": true
+            },
+            {
+              "msg": "状态行 role=status + aria-live=polite",
+              "pass": true
+            },
+            {
+              "msg": "data-anims=off 时骨架无动画（animation-name=none）",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [],
+          "skipReason": null,
+          "hardError": null,
+          "severity": null
+        }
+      ],
+      "summary": {
+        "pass": 11,
+        "fail": 3,
+        "skip": 0,
+        "total": 14
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [
+        {
+          "case": "M-010",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/",
+          "from": "auto-M-010"
+        },
+        {
+          "case": "M-010",
+          "type": "warning",
+          "text": "[.WebGL-0x1dac02f9ff00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+          "loc": "http://localhost:8787/",
+          "from": "auto-M-010"
+        },
+        {
+          "case": "M-010",
+          "type": "warning",
+          "text": "[.WebGL-0x1dac02f9ff00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+          "loc": "http://localhost:8787/",
+          "from": "auto-M-010"
+        },
+        {
+          "case": "M-010",
+          "type": "warning",
+          "text": "[.WebGL-0x1dac02f9ff00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+          "loc": "http://localhost:8787/",
+          "from": "auto-M-010"
+        },
+        {
+          "case": "M-010",
+          "type": "warning",
+          "text": "[.WebGL-0x1dac02f9ff00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+          "loc": "http://localhost:8787/",
+          "from": "auto-M-010"
+        },
+        {
+          "case": "M-124",
+          "type": "warning",
+          "text": "No available adapters.",
+          "loc": "http://localhost:8787/index.html?ma_debug",
+          "from": "auto-M-010"
+        }
+      ],
+      "externalRequests": [],
+      "localFailures": [
+        {
+          "case": "M-010",
+          "kind": "http",
+          "url": "http://localhost:8787/api/amap/maps_geo",
+          "status": 401
+        }
+      ],
+      "upstreamFailures": [],
+      "pageErrorsWithStack": [],
+      "netErrors": [
+        {
+          "case": "M-010",
+          "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        }
+      ],
+      "serveLog": "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\serve-main.log"
+    }
+  },
+  "metrics": {}
+}
