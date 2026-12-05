@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useTaskStore } from '@/stores/task'
 import { evaluateSite } from '@/domain/site/evaluate-site'
 import { evaluateBatch } from '@/domain/site/batch'
 import { buildReport } from '@/domain/site/report'
 import { DATA_MODE_LABEL } from '@/domain/site/constants'
+import { ElMessage } from 'element-plus'
+import { UNVERIFIED_LICENSE, fetchLicense, type LicenseInfo } from '@/services/license'
 
 const props = defineProps<{ id: string }>()
 const store = useTaskStore()
+const license = ref<LicenseInfo>(UNVERIFIED_LICENSE)
 
 const task = computed(() => store.tasks.find((item) => item.id === props.id) ?? null)
 const evaluations = computed(() => {
@@ -24,9 +27,27 @@ const batch = computed(() => {
     })),
   )
 })
-const report = computed(() =>
+const baseReport = computed(() =>
   task.value ? buildReport(task.value, evaluations.value, batch.value, task.value.unroutedInputs) : null,
 )
+
+/** 许可未验时强制水印：即便报告本身全是实时数据，也不能冒充可交付件。 */
+const report = computed(() => {
+  if (!baseReport.value) return null
+  if (!license.value.watermarkRequired) return baseReport.value
+  return { ...baseReport.value, demoWatermark: true }
+})
+
+const canCommercialExport = computed(() => license.value.canCommercialExport)
+const licenseHint = computed(() => {
+  if (license.value.status === 'verified') return ''
+  if (license.value.status === 'demo') return '演示许可：可出带水印样张，不可交付付费客户'
+  return '许可未验证：仅可内部演示，商用导出已锁定'
+})
+
+onMounted(async () => {
+  license.value = await fetchLicense()
+})
 
 const modes = computed(() => {
   if (!report.value) return []
@@ -38,13 +59,52 @@ const modes = computed(() => {
 function print() {
   window.print()
 }
+
+const exporting = ref(false)
+
+/** 服务端 PDF：只提交报告模型，不提交 HTML；许可由服务端二次校验，前端禁用只是体验。 */
+async function exportPdf() {
+  if (!report.value || exporting.value) return
+  exporting.value = true
+  try {
+    const res = await fetch('/api/report/pdf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ report: report.value, commercial: true }),
+    })
+    if (!res.ok) {
+      const detail = await res.json().catch(() => null)
+      throw new Error(detail && detail.reason ? detail.reason : `PDF 导出失败（HTTP ${res.status}）`)
+    }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${report.value.taskName}-${report.value.reportVersion}.pdf`
+    link.click()
+    URL.revokeObjectURL(url)
+    ElMessage.success('PDF 已导出')
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : 'PDF 导出失败')
+  } finally {
+    exporting.value = false
+  }
+}
 </script>
 
 <template>
   <main v-if="report" class="page report-page">
     <div class="report-toolbar no-print">
       <router-link :to="`/workbench/${id}`">← 返回工作台</router-link>
-      <el-button type="primary" @click="print">打印 / 导出 PDF</el-button>
+      <div class="toolbar-actions">
+        <span v-if="licenseHint" class="license-hint">{{ licenseHint }}</span>
+        <el-button @click="print">打印（演示）</el-button>
+        <el-tooltip :disabled="canCommercialExport" content="许可未验证，商用 PDF 导出已锁定">
+          <span>
+            <el-button type="primary" :disabled="!canCommercialExport" @click="exportPdf">导出 PDF</el-button>
+          </span>
+        </el-tooltip>
+      </div>
     </div>
 
     <article class="sheet">
@@ -97,6 +157,17 @@ function print() {
   align-items: center;
   margin-bottom: 14px;
   font-size: 13px;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.license-hint {
+  color: #a05a1f;
+  font-size: 12px;
 }
 
 .sheet {

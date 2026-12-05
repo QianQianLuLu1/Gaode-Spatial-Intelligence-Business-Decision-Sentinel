@@ -20,6 +20,8 @@
     "check:offline": "node work/check-offline.mjs",
     "check:backend": "node --test work/check-backend.mjs",
     "check:climate": "node work/check-climate.mjs --no-integration",
+    "check:pdf": "node --test work/report-template.test.mjs",
+    "check:pdf:live": "node work/check-report-pdf.mjs",
     "check:business": "node --test work/business-model.test.mjs",
     "check:llm": "node work/check-llm.mjs --no-integration",
     "fetch:vendor": "node work/fetch-vendor.mjs",

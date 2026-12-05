@@ -1,0 +1,29 @@
+[Unit]
+Description=AMap spatial commercial sentinel (site workbench)
+Documentation=file:///opt/amap-sentinel/deploy/DEPLOY.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=amap
+Group=amap
+WorkingDirectory=/opt/amap-sentinel
+EnvironmentFile=/opt/amap-sentinel/.env
+Environment=NODE_ENV=production
+Environment=PORT=8787
+ExecStart=/usr/bin/node /opt/amap-sentinel/serve.mjs
+Restart=always
+RestartSec=5
+TimeoutStartSec=30
+# PDF 渲染会拉起 Chromium：给它独立 /tmp 与足够文件句柄
+PrivateTmp=true
+LimitNOFILE=8192
+
+# 基础加固：只读根、禁止提权；serve.mjs 需要写 data/ 与 work/ 日志时才放开
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

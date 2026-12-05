@@ -18,6 +18,8 @@ import { createSampleReplay } from './supabase/functions/shared/samples.mjs';
 import { createAmapSpec } from './supabase/functions/shared/amap-spec.mjs';
 import { createAmapSampleReplay } from './supabase/functions/shared/amap-samples.mjs';
 import { createAmapCore, handleAmapRoute } from './supabase/functions/amap/core.mjs';
+import { buildReportHtml, validateReport } from './work/report-template.mjs';
+import { renderReportPdf } from './work/report-pdf.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
@@ -45,6 +47,16 @@ try {
 } catch { /* 无 .env：零密钥默认启动 */ }
 
 const PORT = Number(process.env.PORT) || 8787;
+
+/* 高德商用许可状态（M9）：缺省即未验，商用导出默认拒绝。
+   verified 才允许商用导出；demo 只允许带水印的演示 PDF；未识别值一律按 unverified 兜底。 */
+const LICENSE_RAW = (process.env.GE_LICENSE_STATUS || '').trim().toLowerCase();
+const LICENSE_STATUS = ['verified', 'unverified', 'demo'].includes(LICENSE_RAW) ? LICENSE_RAW : 'unverified';
+const LICENSE = Object.freeze({
+  status: LICENSE_STATUS,
+  canCommercialExport: LICENSE_STATUS === 'verified',
+  watermarkRequired: LICENSE_STATUS !== 'verified',
+});
 
 /* Offline requests replay frozen source bytes. Request context separates mode and caches.
    GE_RECORD_SAMPLES records public upstream responses for reproducible previews. */
@@ -1343,6 +1355,50 @@ function amapHealth(mock) {
   };
 }
 
+/* 服务端 PDF（M3）：只收 ReportModel，不接受任意 HTML。
+   许可门禁（M9）：未验许可时商用导出 403；未验许可的演示导出强制加水印。 */
+async function handleReportPdf(req, res) {
+  const send = (status, body, extra = {}) => {
+    if (res.headersSent) return;
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
+    res.end(JSON.stringify(body));
+  };
+  if (req.method !== 'POST') { send(405, { ok: false, reason: 'method_not_allowed' }, { Allow: 'POST' }); return; }
+
+  const { text, tooLarge } = await readBodyCapped(req, 512 * 1024);
+  if (tooLarge) { send(413, { ok: false, reason: 'payload_too_large' }); return; }
+
+  let payload;
+  try { payload = JSON.parse(text); } catch { send(400, { ok: false, reason: 'invalid_json' }); return; }
+
+  const checked = validateReport(payload && payload.report);
+  if (!checked.ok) { send(400, { ok: false, reason: 'invalid_report', errors: checked.errors }); return; }
+
+  const commercial = payload.commercial === true;
+  if (commercial && !LICENSE.canCommercialExport) {
+    send(403, { ok: false, reason: 'license_unverified', status: LICENSE.status });
+    return;
+  }
+
+  const html = buildReportHtml(checked.report, { forceWatermark: !LICENSE.canCommercialExport });
+  try {
+    const pdf = await renderReportPdf(html);
+    const name = String(checked.report.taskName).replace(/[\r\n"\\]/g, ' ').slice(0, 80);
+    const ascii = 'site-report.pdf';
+    res.writeHead(200, {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}.pdf`,
+      'Cache-Control': 'no-store',
+    });
+    res.end(pdf);
+  } catch (err) {
+    const code = err && err.code;
+    if (code === 'pdf_browser_missing') { send(503, { ok: false, reason: 'pdf_browser_missing' }); return; }
+    if (code === 'pdf_timeout') { send(504, { ok: false, reason: 'pdf_timeout' }); return; }
+    send(500, { ok: false, reason: 'pdf_failed' });
+  }
+}
+
 async function handleRequest(req, res, url) {
   try {
     /* 健康出口：容器健康检查与前端离线横幅共用；effective 反映本次请求的实际数据模式 */
@@ -1361,8 +1417,22 @@ async function handleRequest(req, res, url) {
         amap: amapHealth(mock),
         /* JS API 2.0 状态位（只给结构，不给值）：安全密钥恒为 server-only */
         jsapi: amapJsapiHealth(),
+        license: LICENSE,
         time: new Date().toISOString(),
       }));
+      return;
+    }
+
+    /* 许可状态出口：前端据此决定「商用导出」是否可用；不返回任何密钥。 */
+    if (url.pathname === '/api/license') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, ...LICENSE }));
+      return;
+    }
+
+    /* 报告 PDF 导出：模型进、PDF 出；许可与体量在 handleReportPdf 内校验 */
+    if (url.pathname === '/api/report/pdf') {
+      await handleReportPdf(req, res);
       return;
     }
 

@@ -30,9 +30,10 @@ http://127.0.0.1:8787/workbench/
 | --- | --- |
 | `npm --prefix app run dev` | Vite 开发服务器（5173，代理 `/api` 到 8787） |
 | `npm --prefix app run typecheck` | vue-tsc 类型检查 |
-| `npm --prefix app run test -- --run` | 81 项单元/组件/流程测试 |
+| `npm --prefix app run test -- --run` | 87 项单元/组件/流程测试 |
 | `npm --prefix app run build` | 构建到根目录 `workbench/` |
-| `node work/check-workbench.mjs` | 页面、资源、JSAPI 注入、密钥不回传门禁 |
+| `node work/check-workbench.mjs` | 页面、资源、JSAPI 注入、许可状态、密钥不回传门禁 |
+| `npm run check:pdf` / `npm run check:pdf:live` | 报告模板单测 / 真浏览器 PDF 端到端 |
 | `node work/check-workbench-live.mjs` | Edge 无头浏览器 + 真实高德/气候采集验收 |
 
 根 `package.json` 也提供 `workbench:dev`、`workbench:build`、`workbench:test`、`check:workbench`。
@@ -46,7 +47,7 @@ src/stores/task.ts   Pinia 状态：任务/候选/成本/采集/批次
 src/map/             AMap JS API 2.0 加载、建图、覆盖物、图例模型
 src/components/      表单、步骤轨、结论卡、证据抽屉、预算条、地图
 src/views/           任务列表、工作台、报告
-src/__tests__/       81 项测试
+src/__tests__/       87 项测试
 ```
 
 ## 判定口径
@@ -74,8 +75,9 @@ src/__tests__/       81 项测试
 
 - 判定口径：竞争阈值集中在 `constants.ts` 的 `COMPETITION`，商圈/可达半径同样常量化；改动后必须重跑 `node work/calibrate-thresholds.mjs`。
 - 图例：地图左下常驻，逐项显示来源 / 时间 / 数据模式；无几何、代理圆、坐标非法、渲染异常各有原因码，缺口不隐藏。
-- 单测：18 文件 / 81 项通过（W1 商场路由、未纳输入、六态；W2a 洪涝口径、EP 按需；W2b 口径常量、阈值回测、覆盖物与图例）。
-- 页面门禁：14/14（健康、`/workbench/`、资源、JSAPI 注入、密钥不回传、主站不回归）。
+- 单测：19 文件 / 87 项通过（W1 商场路由、未纳输入、六态；W2a 洪涝口径、EP 按需；W2b 口径常量、阈值回测、覆盖物与图例；W3 许可降级、报告模板）。
+- 页面门禁：16/16（健康、`/workbench/`、资源、JSAPI 注入、许可状态、密钥不回传、主站不回归）。
+- 报告导出：`POST /api/report/pdf` 只收报告模型，固定模板 + CSP；许可未验时强制水印、商用导出 403。
 - 真实数据：3/3 候选出现「实时」证据；A 8 次、B 6 次、C 8 次调用；洪涝证据逐点出现并标注未分级；地图 3D 已加载；报告 6/6 段。
 - 商场代理路径：不填父级商场时真实采集 9 次，父级商场转「有条件」，8 步无待补证。
 - 既有回归：`validate`、`check:offline`（154 断言）、`check:business`（10）、`check:backend`（23）、`check:climate`（31）全绿。

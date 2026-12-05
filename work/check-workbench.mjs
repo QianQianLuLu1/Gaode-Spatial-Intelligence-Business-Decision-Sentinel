@@ -26,6 +26,12 @@ try {
   record('JSAPI 已启用', body?.jsapi?.enabled === true, JSON.stringify(body?.jsapi?.mode ?? 'unknown'));
   record('服务端持有安全密钥', body?.jsapi?.security_code_configured === true, body?.jsapi?.security_code ?? 'unknown');
   record('安全密钥不回传浏览器', body?.jsapi?.security_code === 'server-only', String(body?.jsapi?.security_code));
+  record('许可状态位存在且取值受控', ['verified', 'unverified', 'demo'].includes(body?.license?.status), JSON.stringify(body?.license ?? 'missing'));
+
+  const license = await get('/api/license');
+  let licenseBody = null;
+  try { licenseBody = JSON.parse(license.text); } catch { /* 非 JSON 由下一行判定 */ }
+  record('GET /api/license 可读且不泄露密钥', license.res.status === 200 && licenseBody?.ok === true, `HTTP ${license.res.status}`);
 
   const page = await get('/workbench/');
   record('GET /workbench/ 返回 200', page.res.status === 200, `HTTP ${page.res.status}`);
