@@ -39,6 +39,18 @@ const report = computed(() => {
 })
 
 const canCommercialExport = computed(() => license.value.canCommercialExport)
+
+/** 水印来源要分开说：许可未验 ≠ 用了冻结样例，二者混标会让客户误判数据质量。 */
+const watermarkReason = computed<'none' | 'frozen' | 'license'>(() => {
+  if (!report.value) return 'none'
+  if (baseReport.value?.demoWatermark) return 'frozen'
+  return license.value.watermarkRequired ? 'license' : 'none'
+})
+const watermarkLabel = computed(() => {
+  if (watermarkReason.value === 'frozen') return '含冻结样例'
+  if (watermarkReason.value === 'license') return '演示水印（许可未验）'
+  return '无水印'
+})
 const licenseHint = computed(() => {
   if (license.value.status === 'verified') return ''
   if (license.value.status === 'demo') return '演示许可：可出带水印样张，不可交付付费客户'
@@ -126,8 +138,8 @@ async function exportPdf() {
 
       <div class="mode-strip">
         <span v-for="item in modes" :key="item" class="tag tag-neutral">{{ item }}</span>
-        <span class="tag" :class="report.demoWatermark ? 'tag-warn' : 'tag-go'">
-          {{ report.demoWatermark ? '含冻结样例' : '无冻结样例' }}
+        <span class="tag" :class="watermarkReason === 'none' ? 'tag-go' : 'tag-warn'">
+          {{ watermarkLabel }}
         </span>
       </div>
 
