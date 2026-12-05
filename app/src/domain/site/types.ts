@@ -56,6 +56,10 @@ export interface CandidateSite {
   rent: number | null
   area: number | null
   leaseYears: number | null
+  /** 商场店必填；街边店留空。空串表示未填写，避免 null 分支。 */
+  mallName: string
+  floor: string
+  entrance: string
   steps: StepResult[]
 }
 
@@ -71,6 +75,8 @@ export interface SiteTask {
   createdAt: string
   status: TaskStatus
   candidates: CandidateSite[]
+  /** 客户提供但未进入自动路由的输入，只进报告第五段，不参与判定。 */
+  unroutedInputs: string[]
 }
 
 export interface SiteEvaluation {

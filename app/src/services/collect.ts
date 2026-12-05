@@ -1,5 +1,6 @@
 import { routeTask } from '@/domain/site/route-task'
 import { validateCost } from '@/domain/site/cost'
+import { MALL_DISTANCE } from '@/domain/site/constants'
 import { evaluateSite } from '@/domain/site/evaluate-site'
 import { hashPayload } from '@/domain/site/evidence'
 import type {
@@ -110,6 +111,14 @@ function setStep(
   if (blocker) step.blocker = blocker
 }
 
+/** 商场父级距离分级；抽成纯函数便于锁边界，避免测试依赖浮点距离。 */
+export function classifyMallDistance(distance: number): StepResult['status'] {
+  if (!Number.isFinite(distance) || distance < 0) return 'unknown'
+  if (distance <= MALL_DISTANCE.pass) return 'pass'
+  if (distance <= MALL_DISTANCE.warn) return 'warn'
+  return 'fail'
+}
+
 /** 单点 live 采集：锚点 → 商圈 → 竞争 → 可达 → 气候 → 成本 → 结论。失败项转 unknown 并记缺口。 */
 export async function collectLive(
   base: CandidateSite,
@@ -199,26 +208,125 @@ export async function collectLive(
     notes.push(`${base.name}：${reason}`)
   }
 
-  /* ── 商圈：1,000 m 内商场密度（代理） ── */
-  try {
-    const location = `${base.lngLat[0]},${base.lngLat[1]}`
-    const malls = await call('maps_around_search', { keywords: '商场', location, radius: '1000' })
-    const count = poiCount(malls.data)
-    if (count === null) {
-      setStep(steps, 'trade_area', 'unknown', '商圈检索无返回，待补证')
+  /* ── 商场店：父级商场 + 楼层/入口（客户声明） ── */
+  const location = `${base.lngLat[0]},${base.lngLat[1]}`
+  if (steps.some((step) => step.id === 'mall_parent')) {
+    const mallName = (base.mallName ?? '').trim()
+    try {
+      let name = mallName
+      let mallLocation: [number, number] | null = null
+      let tool = 'maps_geo'
+      let raw: AmapToolResult<unknown> | null = null
+      let proxy = false
+
+      if (mallName) {
+        /* MCP 的 around_search 归一化结果不带坐标，父级商场用地理编码拿精确点位。 */
+        const geo = await call('maps_geo', { address: `${mallName} 长沙`, city: '长沙' })
+        const point = geoPoint(geo.data)
+        if (point) {
+          mallLocation = point.location
+          raw = geo
+        }
+      } else {
+        proxy = true
+        tool = 'maps_around_search'
+        const malls = await call('maps_around_search', {
+          keywords: '商场',
+          location,
+          radius: String(MALL_DISTANCE.searchRadius),
+        })
+        const poi = firstPoi(malls.data)
+        if (poi) {
+          name = poi.name
+          raw = malls
+          if (poi.location) {
+            mallLocation = poi.location
+          } else {
+            const geo = await call('maps_geo', { address: `${poi.name} 长沙`, city: '长沙' })
+            const point = geoPoint(geo.data)
+            if (point) {
+              mallLocation = point.location
+              tool = 'maps_geo'
+              raw = geo
+            }
+          }
+        }
+      }
+
+      if (!mallLocation) {
+        setStep(steps, 'mall_parent', 'unknown', '父级商场定位无坐标，待补证')
+      } else {
+        const distance = Math.round(haversine(base.lngLat, mallLocation))
+        const status: StepResult['status'] = proxy ? 'warn' : classifyMallDistance(distance)
+        const summary = proxy
+          ? `未填父级商场；最近 ${name} 距候选 ${distance} m（代理，需客户确认）`
+          : distance <= MALL_DISTANCE.pass
+            ? `父级商场 ${name}，距候选 ${distance} m（≤300 m）`
+            : distance <= MALL_DISTANCE.warn
+              ? `父级商场 ${name}，距候选 ${distance} m（超过 300 m，需现场核对）`
+              : `父级商场 ${name}，距候选 ${distance} m（超过 1,000 m，疑似不在商场内）`
+        setStep(
+          steps,
+          'mall_parent',
+          status,
+          summary,
+          [
+            evidenceOf(
+              'mall_parent',
+              tool,
+              `父级商场 ${name}（${distance} m）`,
+              raw as AmapToolResult<unknown>,
+              { type: 'Point', coordinates: mallLocation },
+              proxy,
+            ),
+          ],
+        )
+      }
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : '检索失败'
+      setStep(steps, 'mall_parent', 'unknown', `父级商场待补证：${reason}`)
+      notes.push(`${base.name}：父级商场 ${reason}`)
+    }
+  }
+
+  if (steps.some((step) => step.id === 'floor_entrance')) {
+    const floor = (base.floor ?? '').trim()
+    const entrance = (base.entrance ?? '').trim()
+    if (floor && entrance) {
+      setStep(steps, 'floor_entrance', 'pass', `楼层 ${floor} / 入口 ${entrance}（客户提供，未走 API）`)
+    } else if (!floor && !entrance) {
+      setStep(steps, 'floor_entrance', 'unknown', '需客户提供楼层/入口')
     } else {
       setStep(
         steps,
-        'trade_area',
-        count > 0 ? 'pass' : 'warn',
-        count > 0 ? `1,000 m 内商场 ${count} 个（密度代理）` : '1,000 m 内未检索到商场，需人工核',
-        [evidenceOf('trade_area', 'maps_around_search', `商场 ${count} 个（密度代理）`, malls, undefined, true)],
+        'floor_entrance',
+        'unknown',
+        `楼层/入口需成对提供（当前：${floor ? `楼层=${floor}` : `入口=${entrance}`}）`,
       )
     }
-  } catch (err) {
-    const reason = err instanceof Error ? err.message : '检索失败'
-    setStep(steps, 'trade_area', 'unknown', `商圈待补证：${reason}`)
-    notes.push(`${base.name}：商圈 ${reason}`)
+  }
+
+  /* ── 街边店商圈：1,000 m 内商场密度（代理） ── */
+  if (steps.some((step) => step.id === 'trade_area')) {
+    try {
+      const malls = await call('maps_around_search', { keywords: '商场', location, radius: '1000' })
+      const count = poiCount(malls.data)
+      if (count === null) {
+        setStep(steps, 'trade_area', 'unknown', '商圈检索无返回，待补证')
+      } else {
+        setStep(
+          steps,
+          'trade_area',
+          count > 0 ? 'pass' : 'warn',
+          count > 0 ? `1,000 m 内商场 ${count} 个（密度代理）` : '1,000 m 内未检索到商场，需人工核',
+          [evidenceOf('trade_area', 'maps_around_search', `商场 ${count} 个（密度代理）`, malls, undefined, true)],
+        )
+      }
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : '检索失败'
+      setStep(steps, 'trade_area', 'unknown', `商圈待补证：${reason}`)
+      notes.push(`${base.name}：商圈 ${reason}`)
+    }
   }
 
   /* ── 竞争：1,000 m 内同类门店密度 ── */

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MALL_LIMITS, UNROUTED_LIMITS } from '@/domain/site/constants'
 import type { Category, CityCode, SiteTask, TaskType } from '@/domain/site/types'
 
 const STORAGE_KEY = 'site-workbench.v1'
@@ -38,6 +39,9 @@ const candidateSchema = z.object({
   rent: z.number().nullable(),
   area: z.number().nullable(),
   leaseYears: z.number().nullable(),
+  mallName: z.string().max(MALL_LIMITS.mallName).default(''),
+  floor: z.string().max(MALL_LIMITS.floor).default(''),
+  entrance: z.string().max(MALL_LIMITS.entrance).default(''),
   steps: z.array(stepSchema),
 })
 
@@ -51,6 +55,7 @@ const taskSchema = z.object({
   createdAt: z.string(),
   status: z.enum(['draft', 'routed', 'collecting', 'ready', 'decided', 'archived']),
   candidates: z.array(candidateSchema),
+  unroutedInputs: z.array(z.string().max(UNROUTED_LIMITS.maxLength)).default([]),
 })
 
 const dbSchema = z.object({
@@ -101,6 +106,9 @@ export interface CandidateInput {
   rent?: number | null
   area?: number | null
   leaseYears?: number | null
+  mallName?: string
+  floor?: string
+  entrance?: string
 }
 
 export interface CreateTaskInput {
@@ -110,6 +118,27 @@ export interface CreateTaskInput {
   taskType: TaskType
   brand: string
   candidates: CandidateInput[]
+  unroutedInputs?: string[]
+  saveAsDraft?: boolean
+}
+
+/** 按行输入只做清洗、去重与上限校验，不做语义改写；超限抛错而不是静默截断。 */
+export function normalizeUnroutedInputs(input: string[] = []): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const item of input) {
+    const text = item.trim()
+    if (!text || seen.has(text)) continue
+    if (text.length > UNROUTED_LIMITS.maxLength) {
+      throw new Error(`未纳输入单条不能超过 ${UNROUTED_LIMITS.maxLength} 字：${text.slice(0, 20)}…`)
+    }
+    seen.add(text)
+    out.push(text)
+  }
+  if (out.length > UNROUTED_LIMITS.maxItems) {
+    throw new Error(`未纳输入最多 ${UNROUTED_LIMITS.maxItems} 条，当前 ${out.length} 条`)
+  }
+  return out
 }
 
 export type { SiteTask }

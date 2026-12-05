@@ -98,7 +98,7 @@ npm start                    # 打开 http://127.0.0.1:8787/workbench/
 验收命令：
 
 ```bash
-npm run check:workbench        # 43 项工作台测试 + 页面/JSAPI/密钥门禁（14 项）
+npm run check:workbench        # 59 项工作台测试 + 页面/JSAPI/密钥门禁（14 项）
 npm run check:workbench:live   # Edge 无头浏览器 + 真实高德/气候采集（需先启动服务）
 ```
 
@@ -230,7 +230,7 @@ npm run check:climate     # 不访问上游的气候单元检查
 npm run check:llm         # 不调用真实密钥的 LLM 单元检查
 npm run check:business    # 商业模型纯计算单测（五维加权 / 木桶韧性 / 应急预案）
 npm run workbench:build   # 构建选址工作台到 workbench/
-npm run workbench:test    # 工作台 43 项单元/组件/流程测试
+npm run workbench:test    # 工作台 59 项单元/组件/流程测试
 npm run check:workbench   # 工作台测试 + 页面/JSAPI/密钥门禁
 npm run check:workbench:live # 真实高德/气候数据的浏览器验收
 npm run build:preview     # 检查六语资源并重建单 HTML 预览产物

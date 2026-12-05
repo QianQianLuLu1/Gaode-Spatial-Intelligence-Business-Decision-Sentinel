@@ -25,7 +25,7 @@ const batch = computed(() => {
   )
 })
 const report = computed(() =>
-  task.value ? buildReport(task.value, evaluations.value, batch.value, []) : null,
+  task.value ? buildReport(task.value, evaluations.value, batch.value, task.value.unroutedInputs) : null,
 )
 
 const modes = computed(() => {

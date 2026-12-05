@@ -5,6 +5,7 @@ import type {
   GateKind,
   StepId,
   StepStatus,
+  TaskStatus,
   TaskType,
   Verdict,
 } from './types'
@@ -73,6 +74,10 @@ export const COST_LIMITS = {
   leaseYears: { min: 1, max: 10, unit: '年', integer: true },
 } as const
 
+export const MALL_LIMITS = { mallName: 60, floor: 20, entrance: 30 } as const
+export const MALL_DISTANCE = { pass: 300, warn: 1_000, searchRadius: 3_000 } as const
+export const UNROUTED_LIMITS = { maxItems: 5, maxLength: 120 } as const
+
 export const CONFIDENCE_RULES = {
   minCoverage: 0.8,
   maxProxyRatio: 0.2,
@@ -86,6 +91,15 @@ export const STATUS_LABEL: Record<StepStatus, string> = {
   unknown: '待补证',
   not_applicable: '不适用',
   out_of_scope: '超出范围',
+}
+
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
+  draft: '草稿',
+  routed: '待采集',
+  collecting: '采集中',
+  ready: '待判定',
+  decided: '已决策',
+  archived: '已归档',
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = {

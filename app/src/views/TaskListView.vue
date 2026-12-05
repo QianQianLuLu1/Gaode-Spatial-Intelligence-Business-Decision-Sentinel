@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
 import { evaluateSite } from '@/domain/site/evaluate-site'
-import { CATEGORY_LABEL, TASK_TYPE_LABEL } from '@/domain/site/constants'
+import { CATEGORY_LABEL, TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '@/domain/site/constants'
 import TaskForm from '@/components/TaskForm.vue'
 
 const store = useTaskStore()
@@ -79,6 +79,7 @@ function reset() {
         <div class="task-main">
           <div class="task-title">
             <h3>{{ task.name }}</h3>
+            <span class="tag tag-neutral">{{ TASK_STATUS_LABEL[task.status] }}</span>
             <span class="tag tag-neutral">{{ TASK_TYPE_LABEL[task.taskType] }}</span>
           </div>
           <p class="muted">

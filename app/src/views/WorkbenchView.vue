@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useTaskStore } from '@/stores/task'
-import { CATEGORY_LABEL, STATUS_LABEL, TASK_TYPE_LABEL } from '@/domain/site/constants'
+import { CATEGORY_LABEL, STATUS_LABEL, TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '@/domain/site/constants'
 import type { StepId } from '@/domain/site/types'
 import StepRail from '@/components/StepRail.vue'
 import VerdictCard from '@/components/VerdictCard.vue'
@@ -54,6 +54,12 @@ const batchTone = computed(() => {
   if (kind === 'portfolio') return 'go'
   if (kind === 'batch_invalid') return 'drop'
   return 'warn'
+})
+const statusTone = computed(() => {
+  if (!task.value) return 'tag-neutral'
+  if (task.value.status === 'decided') return 'tag-go'
+  if (task.value.status === 'ready') return 'tag-warn'
+  return 'tag-neutral'
 })
 
 function selectCandidate(id: string) {
@@ -113,6 +119,26 @@ function saveCost() {
     ElMessage.error(err instanceof Error ? err.message : '成本校验失败')
   }
 }
+
+function markDecided() {
+  if (!task.value) return
+  try {
+    store.markDecided(task.value.id)
+    ElMessage.success('结论已确认，任务进入「已决策」')
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : '状态流转失败')
+  }
+}
+
+function archive() {
+  if (!task.value) return
+  try {
+    store.archiveTask(task.value.id)
+    ElMessage.success('任务已归档')
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : '状态流转失败')
+  }
+}
 </script>
 
 <template>
@@ -125,7 +151,10 @@ function saveCost() {
 
     <div class="page-head">
       <div>
-        <h2>{{ task.name }}</h2>
+        <h2>
+          {{ task.name }}
+          <span class="tag" :class="statusTone">{{ TASK_STATUS_LABEL[task.status] }}</span>
+        </h2>
         <p>
           {{ CATEGORY_LABEL[task.category] }} · {{ TASK_TYPE_LABEL[task.taskType] }} ·
           {{ task.candidates.length }} 个候选
@@ -134,7 +163,17 @@ function saveCost() {
       </div>
       <div class="head-actions">
         <BudgetBar :calls="lastCalls" :budget="24" />
-        <el-button :loading="collecting" @click="runCollect">采集当前候选</el-button>
+        <el-button
+          v-if="task.status === 'ready'"
+          type="success"
+          @click="markDecided"
+        >
+          确认结论
+        </el-button>
+        <el-button v-if="task.status === 'decided'" @click="archive">归档</el-button>
+        <el-button :loading="collecting" :disabled="task.status === 'archived'" @click="runCollect">
+          采集当前候选
+        </el-button>
         <el-button type="primary" @click="router.push(`/report/${task.id}`)">生成报告</el-button>
       </div>
     </div>

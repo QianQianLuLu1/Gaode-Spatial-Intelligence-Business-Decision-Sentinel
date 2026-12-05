@@ -82,6 +82,9 @@ function siteA(): CandidateSite {
     rent: 38_000,
     area: 45,
     leaseYears: 3,
+    mallName: '',
+    floor: '',
+    entrance: '',
     steps,
   }
 }
@@ -115,6 +118,9 @@ function siteB(): CandidateSite {
     rent: 22_000,
     area: 60,
     leaseYears: 3,
+    mallName: '',
+    floor: '',
+    entrance: '',
     steps,
   }
 }
@@ -149,6 +155,9 @@ function siteC(): CandidateSite {
     rent: 18_000,
     area: 40,
     leaseYears: 3,
+    mallName: '',
+    floor: '',
+    entrance: '',
     steps,
   }
 }
@@ -164,6 +173,7 @@ export function demoTask(): SiteTask {
     createdAt: '2026-12-05T00:00:00.000Z',
     status: 'decided',
     candidates: [siteA(), siteB(), siteC()],
+    unroutedInputs: [],
   }
 }
 
@@ -176,6 +186,9 @@ export function emptyCandidate(index: number): CandidateSite {
     rent: null,
     area: null,
     leaseYears: null,
+    mallName: '',
+    floor: '',
+    entrance: '',
     steps: routeTask('street_new'),
   }
 }

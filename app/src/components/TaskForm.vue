@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useTaskStore } from '@/stores/task'
 import { demoTask } from '@/domain/site/fixtures'
+import { UNROUTED_LIMITS } from '@/domain/site/constants'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{
@@ -23,6 +24,9 @@ interface Row {
   rent: string
   area: string
   leaseYears: string
+  mallName: string
+  floor: string
+  entrance: string
 }
 
 function row(index: number): Row {
@@ -34,6 +38,9 @@ function row(index: number): Row {
     rent: '',
     area: '',
     leaseYears: '',
+    mallName: '',
+    floor: '',
+    entrance: '',
   }
 }
 
@@ -42,7 +49,19 @@ const brand = ref('QianLu')
 const category = ref<'coffee' | 'tea'>('coffee')
 const taskType = ref<'street_new' | 'mall_inline'>('street_new')
 const rows = ref<Row[]>([row(0)])
+const unroutedText = ref('')
 const error = ref('')
+
+const unroutedCount = computed(
+  () => unroutedText.value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean).length,
+)
+
+function splitUnrouted(): string[] {
+  return unroutedText.value
+    .split(/\r?\n/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
 
 function addRow() {
   if (rows.value.length >= 3) return
@@ -64,11 +83,15 @@ function fillChangsha() {
     rent: candidate.rent === null ? '' : String(candidate.rent),
     area: candidate.area === null ? '' : String(candidate.area),
     leaseYears: candidate.leaseYears === null ? '' : String(candidate.leaseYears),
+    mallName: candidate.mallName,
+    floor: candidate.floor,
+    entrance: candidate.entrance,
   }))
   taskName.value = demo.name
   brand.value = demo.brand
   category.value = demo.category
   taskType.value = demo.taskType
+  unroutedText.value = demo.unroutedInputs.join('\n')
 }
 
 function num(value: string): number | null {
@@ -77,7 +100,7 @@ function num(value: string): number | null {
   return Number(text)
 }
 
-function submit() {
+function submit(draft = false) {
   error.value = ''
   if (!taskName.value.trim()) {
     error.value = '任务名不能为空'
@@ -98,7 +121,12 @@ function submit() {
         rent: num(item.rent),
         area: num(item.area),
         leaseYears: num(item.leaseYears),
+        mallName: item.mallName,
+        floor: item.floor,
+        entrance: item.entrance,
       })),
+      unroutedInputs: splitUnrouted(),
+      saveAsDraft: draft,
     })
     emit('created', task.id)
     visible.value = false
@@ -113,6 +141,7 @@ function reset() {
   category.value = 'coffee'
   taskType.value = 'street_new'
   rows.value = [row(0)]
+  unroutedText.value = ''
   error.value = ''
 }
 </script>
@@ -167,6 +196,25 @@ function reset() {
         <el-input v-model="item.area" placeholder="面积 ㎡" />
         <el-input v-model="item.leaseYears" placeholder="租期 年" />
       </div>
+      <div v-if="taskType === 'mall_inline'" class="mall-grid">
+        <el-input v-model="item.mallName" maxlength="60" show-word-limit placeholder="父级商场（如 长沙IFS）" />
+        <el-input v-model="item.floor" maxlength="20" placeholder="楼层（如 L3）" />
+        <el-input v-model="item.entrance" maxlength="30" placeholder="入口（如 商场东门）" />
+      </div>
+    </div>
+
+    <div class="unrouted-block">
+      <div class="unrouted-head">
+        <h4>未纳入链路的输入（可选）</h4>
+        <span class="muted">{{ unroutedCount }}/{{ UNROUTED_LIMITS.maxItems }} 条</span>
+      </div>
+      <el-input
+        v-model="unroutedText"
+        type="textarea"
+        :rows="3"
+        :placeholder="`客户口头承诺、物业限制等，每行一条（≤${UNROUTED_LIMITS.maxItems} 条，每条≤${UNROUTED_LIMITS.maxLength} 字）`"
+      />
+      <p class="hint">只写入报告第五段，不参与硬门槛判定，也不计入证据覆盖率。</p>
     </div>
 
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" class="form-error" />
@@ -174,7 +222,8 @@ function reset() {
 
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
-      <el-button type="primary" @click="submit">创建任务</el-button>
+      <el-button @click="submit(true)">保存草稿</el-button>
+      <el-button type="primary" @click="submit(false)">创建任务</el-button>
     </template>
   </el-dialog>
 </template>
@@ -236,6 +285,32 @@ function reset() {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 8px;
+}
+
+.mall-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.4fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.unrouted-block {
+  margin-top: 16px;
+}
+
+.unrouted-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.unrouted-head h4 {
+  font-size: 14px;
+}
+
+.unrouted-block .hint {
+  margin-top: 6px;
 }
 
 .form-error {

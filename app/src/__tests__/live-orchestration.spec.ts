@@ -72,6 +72,9 @@ const base: CandidateSite = {
   rent: 38_000,
   area: 45,
   leaseYears: 3,
+  mallName: '',
+  floor: '',
+  entrance: '',
   steps: [],
 }
 

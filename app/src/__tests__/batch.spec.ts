@@ -16,6 +16,9 @@ function candidate(id: string, rent: number): CandidateSite {
     rent,
     area: 50,
     leaseYears: 3,
+    mallName: '',
+    floor: '',
+    entrance: '',
     steps: routeTask('street_new'),
   }
 }

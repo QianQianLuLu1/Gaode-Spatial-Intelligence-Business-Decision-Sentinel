@@ -82,7 +82,7 @@ export function buildReport(
       title: '五、未纳入链路的输入',
       paragraphs:
         unroutedNotes.length > 0
-          ? unroutedNotes
+          ? unroutedNotes.map((note) => `客户补充（未进入自动路由，未参与判定）：${note}`)
           : ['无。所有已填写的输入均已进入路由或成本校验；未填写项按 unknown 处理。'],
     },
     {
