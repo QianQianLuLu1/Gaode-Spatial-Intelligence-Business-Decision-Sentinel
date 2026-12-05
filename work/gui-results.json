@@ -1,50 +1,75 @@
 {
-  "startedAt": "2026-12-03T20:50:40.029Z",
-  "finishedAt": "2026-12-03T20:53:29.635Z",
+  "startedAt": "2026-12-04T12:10:23.386Z",
+  "finishedAt": "2026-12-04T12:10:29.392Z",
   "env": {
     "node": "v22.23.2",
-    "playwright": "1.49.1",
+    "playwright": "1.65.2",
     "headed": false,
     "port": 8787,
     "offlinePort": 8892,
-    "browser": "bundled-chromium",
-    "browserVersion": "131.0.6778.33",
-    "probes": {},
-    "partial": false
+    "browser": "msedge",
+    "browserVersion": "157.0.4341.42",
+    "probes": {
+      "main": {
+        "llm": {
+          "state": "missing",
+          "mode": "demo",
+          "evidence": "POST /api/llm/exchange → HTTP 200, mode=demo"
+        },
+        "amap": {
+          "state": "missing",
+          "mode": "unreachable",
+          "reason": "amap_key_missing",
+          "evidence": "GET /api/health → amap.configured=false, mode=unreachable"
+        },
+        "gpu": {
+          "state": "missing",
+          "evidence": "navigator.gpu=false, requestAdapter=null"
+        }
+      }
+    },
+    "partial": true
   },
   "targets": {
-    "preview": {
+    "main": {
       "cases": [
         {
-          "id": "P-001",
-          "group": "P1 预览可用性",
-          "name": "file:// 双击打开：boot=ready + 预览版标题",
+          "id": "M-124",
+          "group": "G13 分区渲染",
+          "name": "加载态：全部板块骨架 + 加载环 + aria-busy + 不显示历史档案",
           "status": "pass",
-          "durationMs": 6034,
+          "durationMs": 1744,
           "checks": [
             {
-              "msg": "产物文件存在",
+              "msg": "板块容器与登记表一致（登记 21 / 实际 21）（期望 21，实际 21）",
               "pass": true
             },
             {
-              "msg": "boot 就绪（期望 \"ready\"，实际 \"ready\"）",
+              "msg": "断言清单覆盖全部板块（21/21）",
               "pass": true
             },
             {
-              "msg": "标题含“离线预览版”（高德空间智能商业决策哨兵 · 离线预览版）",
+              "msg": "summary=loading selection=loading district=loading playbook=loading space=loading hz-heat=loading hz-air=loading hz-flood=loading hz-cyclones=loading hz-wildfire=loading hz-earthquakes=loading hz-disasters=loading excluded=loading observed=loading findings=loading sdg=loading advice=loading chain=loading audit=loading actions=loading meta=loading",
               "pass": true
             },
             {
-              "msg": "渲染路径 data-three=three.module（headless 下 three.module=WebGL 构建回退，符合设计）",
+              "msg": "加载态 aria-busy=true",
+              "pass": true
+            },
+            {
+              "msg": "summary:5 selection:19 district:16 playbook:4 space:10 hz-heat:6 hz-air:6 hz-flood:6 hz-cyclones:6 hz-wildfire:6 hz-earthquakes:6 hz-disasters:6 excluded:2 observed:1 findings:2 sdg:6 advice:4 chain:9 audit:1 actions:3 meta:2",
+              "pass": true
+            },
+            {
+              "msg": "加载态不残留上一份档案",
               "pass": true
             }
           ],
           "notes": [
-            "文件大小：5.64 MB",
-            "环境事实（console「[.WebGL-0x2b1401ac6900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV,」(gpu_driver_noise)；console「[.WebGL-0x2b1401ac6900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV,」(gpu_driver_noise)；console「[.WebGL-0x2b1401ac6900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV,」(gpu_driver_noise)；console「[.WebGL-0x2b1401ac6900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV,」(gpu_driver_noise)）"
+            "环境事实（console「The powerPreference option is currently ignored when calling requestAdapter() on」(llm_adapter)；console「The powerPreference option is currently ignored when calling requestAdapter() on」(llm_adapter)）"
           ],
           "shots": [
-            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\preview\\P-001-预览首屏.png"
+            "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-124-分区-加载骨架.png"
           ],
           "skipReason": null,
           "hardError": null,
@@ -52,20 +77,79 @@
           "blockedEvidence": [],
           "severity": null,
           "resources": {
-            "heapMB": 87.5,
+            "heapMB": 39,
             "contexts": 1,
             "pages": 1
           }
         },
         {
-          "id": "P-002",
-          "group": "P1 预览可用性",
-          "name": "console 无应用错误（自打开以来累计）",
+          "id": "M-125",
+          "group": "G13 分区渲染",
+          "name": "五态可见：ready / empty / absent / error 文案与 data-state 一致",
           "status": "pass",
-          "durationMs": 7,
+          "durationMs": 1349,
           "checks": [
             {
-              "msg": "console 应用错误/未捕获异常 = 0（0）（期望 0，实际 0）",
+              "msg": "摘要/口径就绪（ready/ready）",
+              "pass": true
+            },
+            {
+              "msg": "空观察板块 absent 且不占位",
+              "pass": true
+            },
+            {
+              "msg": "无维度时商圈块 empty（实际 empty）",
+              "pass": true
+            },
+            {
+              "msg": "空态不残留骨架",
+              "pass": true
+            },
+            {
+              "msg": "summary=error selection=error district=error playbook=error space=error hz-heat=error hz-air=error hz-flood=error hz-cyclones=error hz-wildfire=error hz-earthquakes=error hz-disasters=error excluded=error observed=error findings=error sdg=error advice=error chain=error audit=error actions=error meta=error",
+              "pass": true
+            },
+            {
+              "msg": "中止原因对用户可见",
+              "pass": true
+            }
+          ],
+          "notes": [],
+          "shots": [
+            "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\main\\M-125-分区-错误态.png"
+          ],
+          "skipReason": null,
+          "hardError": null,
+          "blockedReason": null,
+          "blockedEvidence": [],
+          "severity": null,
+          "resources": {
+            "heapMB": 28.9,
+            "contexts": 1,
+            "pages": 1
+          }
+        },
+        {
+          "id": "M-126",
+          "group": "G13 分区渲染",
+          "name": "单块隔离：改摘要只重绘摘要块，证据链不变",
+          "status": "pass",
+          "durationMs": 823,
+          "checks": [
+            {
+              "msg": "摘要重绘 ≤ +1（5 → 6）",
+              "pass": true
+            },
+            {
+              "msg": "证据链未重绘（5 → 5）（期望 5，实际 5）",
+              "pass": true
+            },
+            {
+              "msg": "证据链行数稳定（1）（期望 1，实际 1）",
+              "pass": true
+            },
+            {
+              "msg": "新摘要已呈现",
               "pass": true
             }
           ],
@@ -77,63 +161,36 @@
           "blockedEvidence": [],
           "severity": null,
           "resources": {
-            "heapMB": 87.5,
+            "heapMB": 33.4,
             "contexts": 1,
             "pages": 1
           }
         },
         {
-          "id": "P-003",
-          "group": "P1 预览可用性",
-          "name": "零外联：无任何 http(s) 请求",
+          "id": "M-127",
+          "group": "G13 分区渲染",
+          "name": "可访问性与动效降级：group / aria-label / status + 骨架不动画",
           "status": "pass",
-          "durationMs": 212,
+          "durationMs": 633,
           "checks": [
             {
-              "msg": "http(s) 请求数 = 0（无）（期望 0，实际 0）",
+              "msg": "板块数与登记表一致（实际 21）",
               "pass": true
             },
             {
-              "msg": "仅 file:/data:/blob: 协议",
-              "pass": true
-            }
-          ],
-          "notes": [
-            "全部请求 1 条，协议分布：{\"file\":1}"
-          ],
-          "shots": [],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 87.5,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-004",
-          "group": "P1 预览可用性",
-          "name": "模拟数据横幅常驻且含预览版专属文案",
-          "status": "pass",
-          "durationMs": 3481,
-          "checks": [
-            {
-              "msg": "横幅可见",
+              "msg": "每块 role=group",
               "pass": true
             },
             {
-              "msg": "预览版模式说明（单文件预览版：file:// 打开时使用冻结样例与本地规则规划器；经 HTTP 打开时，若检测到主版本服务器则透传真实数…）",
+              "msg": "可见块 aria-label 非空",
               "pass": true
             },
             {
-              "msg": "无关闭按钮（期望 0，实际 0）",
+              "msg": "状态行 role=status + aria-live=polite",
               "pass": true
             },
             {
-              "msg": "刷新后横幅仍在（不可自动隐藏）",
+              "msg": "data-anims=off 时骨架无动画（animation-name=none）",
               "pass": true
             }
           ],
@@ -145,398 +202,18 @@
           "blockedEvidence": [],
           "severity": null,
           "resources": {
-            "heapMB": 87.5,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-005",
-          "group": "P1 预览可用性",
-          "name": "预览主路径：长沙预设研判闭环→商业三卡→风险卡→SDG→证据链→下载→信标",
-          "status": "pass",
-          "durationMs": 10154,
-          "checks": [
-            {
-              "msg": "预设计划完成研判（期望 \"DONE\"，实际 \"DONE\"）",
-              "pass": true
-            },
-            {
-              "msg": "风险卡 ≥3（10）",
-              "pass": true
-            },
-            {
-              "msg": "六灾种方章齐备（aaaa热气洪火震灾）",
-              "pass": true
-            },
-            {
-              "msg": "决策台门店选址分已填（54/100）",
-              "pass": true
-            },
-            {
-              "msg": "商圈韧性已填（C覆盖 90%）",
-              "pass": true
-            },
-            {
-              "msg": "应急预案已填（3类灾种 · 最严 高风险）",
-              "pass": true
-            },
-            {
-              "msg": "SDG 六分组（期望 6，实际 6）",
-              "pass": true
-            },
-            {
-              "msg": "证据链行（12）",
-              "pass": true
-            },
-            {
-              "msg": "下载简报含免责声明",
-              "pass": true
-            },
-            {
-              "msg": "信标带档案标注",
-              "pass": true
-            }
-          ],
-          "notes": [
-            "网络层资源加载日志 2 条（单独归类判读，非应用错误）：Access to script at 'file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/% | Failed to load resource: net::ERR_FAILED"
-          ],
-          "shots": [
-            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\preview\\P-005-预览研判闭环.png"
-          ],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 87.5,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-006",
-          "group": "P1 预览可用性",
-          "name": "离线规划器降级标注清晰可见（防误判非 AI）",
-          "status": "pass",
-          "durationMs": 3306,
-          "checks": [
-            {
-              "msg": "#maMode 横幅可见",
-              "pass": true
-            },
-            {
-              "msg": "横幅标注“离线演示模式”",
-              "pass": true
-            },
-            {
-              "msg": "报告 meta 前缀标注",
-              "pass": true
-            },
-            {
-              "msg": "简报“生成方式”明示本地规则模板",
-              "pass": true
-            },
-            {
-              "msg": "面板品牌副题（商业智能体 · 高德空间智能商业决策哨兵）",
-              "pass": true
-            }
-          ],
-          "notes": [],
-          "shots": [
-            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\preview\\P-006-降级标注特写.png"
-          ],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 87.5,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-007",
-          "group": "P1 预览可用性",
-          "name": "上帝视角诚实禁用（不静默失败）",
-          "status": "pass",
-          "durationMs": 5954,
-          "checks": [
-            {
-              "msg": "未进入 GE",
-              "pass": true
-            },
-            {
-              "msg": "出现诚实提示（预览版不含上帝视角：完整上帝视角请运行主版本（node serve.mjs） 预览版不含上帝视角：完整上帝视角请运行主版）",
-              "pass": true
-            }
-          ],
-          "notes": [
-            "实际提示：预览版不含上帝视角：完整上帝视角请运行主版本（node serve.mjs） 预览版不含上帝视角：完整上帝视角请运行主版本（node serve.mjs）"
-          ],
-          "shots": [
-            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\preview\\P-007-GE-诚实禁用.png"
-          ],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 87.5,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-008",
-          "group": "P1 预览可用性",
-          "name": "复制简报（file:// 剪贴板受限时按降级文案判定）",
-          "status": "pass",
-          "durationMs": 6246,
-          "checks": [
-            {
-              "msg": "复制有明确反馈（简报已复制到剪贴板）",
-              "pass": true
-            }
-          ],
-          "notes": [
-            "file:// 剪贴板回读受限（环境限制）：page.evaluate: NotAllowedError: Failed to execute 'readText' on 'Clipboard': Read permission denied."
-          ],
-          "shots": [],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 87.5,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-009",
-          "group": "P1 预览可用性",
-          "name": "README 兜底说明齐备",
-          "status": "pass",
-          "durationMs": 201,
-          "checks": [
-            {
-              "msg": "offline-preview/README.md 存在",
-              "pass": true
-            },
-            {
-              "msg": "含“双击”使用说明",
-              "pass": true
-            },
-            {
-              "msg": "含“预览版”定位说明",
-              "pass": true
-            }
-          ],
-          "notes": [],
-          "shots": [],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 87.5,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-010",
-          "group": "P2 预览触控与洁净",
-          "name": "320×568 粗指针：无溢出 + 触控目标 ≥44px",
-          "status": "pass",
-          "durationMs": 20087,
-          "checks": [
-            {
-              "msg": "无横向溢出（320/320）",
-              "pass": true
-            },
-            {
-              "msg": "仿真为粗指针",
-              "pass": true
-            },
-            {
-              "msg": "file:// 预览版触控目标全部 ≥44px（不达标 0 项：）（期望 0，实际 0）",
-              "pass": true
-            }
-          ],
-          "notes": [
-            "未显示/不存在的控件：首页:.sel"
-          ],
-          "shots": [
-            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\preview\\P-010-预览-320-粗指针.png"
-          ],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 24.8,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-011",
-          "group": "P2 预览触控与洁净",
-          "name": "旅程累计：零外联 + 应用警告=0 + 本机加载失败=0",
-          "status": "pass",
-          "durationMs": 41536,
-          "checks": [
-            {
-              "msg": "预览版研判收束（DONE）",
-              "pass": true
-            },
-            {
-              "msg": "应用 console 警告为 0（实际 0：）（期望 0，实际 0）",
-              "pass": true
-            },
-            {
-              "msg": "file:// 本机加载失败为 0（实际 0：）（期望 0，实际 0）",
-              "pass": true
-            },
-            {
-              "msg": "应用错误与未捕获异常为 0（期望 0，实际 0）",
-              "pass": true
-            },
-            {
-              "msg": "仍零外联（实际外联域名：无）（期望 0，实际 0）",
-              "pass": true
-            }
-          ],
-          "notes": [
-            "网络层资源加载日志 2 条（单独归类判读，非应用错误）：Access to script at 'file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/% | Failed to load resource: net::ERR_FAILED"
-          ],
-          "shots": [],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 24.8,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-012",
-          "group": "P2 预览触控与洁净",
-          "name": "深色主题 file://：渲染色与开关态一致",
-          "status": "pass",
-          "durationMs": 10558,
-          "checks": [
-            {
-              "msg": "data-theme 未误置浅色（null）",
-              "pass": true
-            },
-            {
-              "msg": "浅色开关 aria-checked=false（期望 \"false\"，实际 \"false\"）",
-              "pass": true
-            },
-            {
-              "msg": "面板深底（rgba(12, 17, 27, 0.74)，亮度 16.7）",
-              "pass": true
-            }
-          ],
-          "notes": [],
-          "shots": [
-            "D:\\项目\\网站\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\preview\\P-012-预览深色主题.png"
-          ],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 24.8,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-013",
-          "group": "P2 预览触控与洁净",
-          "name": "select 键盘与设置开关可点 file://（遮挡缺陷在产物中同样不复发）",
-          "status": "pass",
-          "durationMs": 43106,
-          "checks": [
-            {
-              "msg": "研判后设置开关仍可点（file:// 遮挡失败：）（期望 0，实际 0）",
-              "pass": true
-            },
-            {
-              "msg": "#setRes 方向键可换项（file://）",
-              "pass": true
-            },
-            {
-              "msg": "#setFps 方向键可换项（file://）",
-              "pass": true
-            }
-          ],
-          "notes": [
-            "网络层资源加载日志 2 条（单独归类判读，非应用错误）：Access to script at 'file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/% | Failed to load resource: net::ERR_FAILED"
-          ],
-          "shots": [],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 24.8,
-            "contexts": 1,
-            "pages": 1
-          }
-        },
-        {
-          "id": "P-014",
-          "group": "P2 预览触控与洁净",
-          "name": "EN 外壳可读名与选项文案 file:// 无中文残留",
-          "status": "pass",
-          "durationMs": 12851,
-          "checks": [
-            {
-              "msg": "已切 EN（期望 \"en\"，实际 \"en\"）",
-              "pass": true
-            },
-            {
-              "msg": "EN 外壳可读名已译（残留 0：）（期望 0，实际 0）",
-              "pass": true
-            }
-          ],
-          "notes": [],
-          "shots": [],
-          "skipReason": null,
-          "hardError": null,
-          "blockedReason": null,
-          "blockedEvidence": [],
-          "severity": null,
-          "resources": {
-            "heapMB": 24.8,
+            "heapMB": 36.2,
             "contexts": 1,
             "pages": 1
           }
         }
       ],
       "summary": {
-        "pass": 14,
+        "pass": 4,
         "fail": 0,
         "skip": 0,
         "blocked": 0,
-        "total": 14
+        "total": 4
       },
       "consoleErrors": [],
       "consoleWarnings": [],
@@ -545,173 +222,59 @@
       "upstreamFailures": [],
       "envWarnings": [
         {
-          "case": "P-001",
+          "case": "M-124",
           "type": "warning",
-          "text": "[.WebGL-0x2b1401ac6900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-          "loc": "file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/%E7%BA%A4%E7%92%90-%E5%9F%8E%E5%",
-          "from": "preview",
-          "envKind": "gpu_driver_noise"
+          "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+          "loc": "http://localhost:8787/vendor/three/0.185.0/build/three.webgpu.js",
+          "from": "auto-M-124",
+          "envKind": "llm_adapter"
         },
         {
-          "case": "P-001",
+          "case": "M-124",
           "type": "warning",
-          "text": "[.WebGL-0x2b1401ac6900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-          "loc": "file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/%E7%BA%A4%E7%92%90-%E5%9F%8E%E5%",
-          "from": "preview",
-          "envKind": "gpu_driver_noise"
-        },
-        {
-          "case": "P-001",
-          "type": "warning",
-          "text": "[.WebGL-0x2b1401ac6900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-          "loc": "file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/%E7%BA%A4%E7%92%90-%E5%9F%8E%E5%",
-          "from": "preview",
-          "envKind": "gpu_driver_noise"
-        },
-        {
-          "case": "P-001",
-          "type": "warning",
-          "text": "[.WebGL-0x2b1401ac6900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
-          "loc": "file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/%E7%BA%A4%E7%92%90-%E5%9F%8E%E5%",
-          "from": "preview",
-          "envKind": "gpu_driver_noise"
+          "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+          "loc": "http://localhost:8787/vendor/three/0.185.0/build/three.webgpu.js",
+          "from": "auto-M-124",
+          "envKind": "llm_adapter"
         }
       ],
       "envFailures": [],
       "pageErrorsWithStack": [],
-      "netErrors": [
-        {
-          "case": "P-005",
-          "text": "Access to script at 'file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/%E7%BA%A4%E7%92%90-%E5%9F%8E%E5%B8%82%E6%B0%94%E5%80%99%E9%A3%8E%E9%99%A9%E5%93%A8%E5%85%B5/offline-preview/supabase/functions/shared/business-model.mjs' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https."
-        },
-        {
-          "case": "P-005",
-          "text": "Failed to load resource: net::ERR_FAILED"
-        },
-        {
-          "case": "P-011",
-          "text": "Access to script at 'file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/%E7%BA%A4%E7%92%90-%E5%9F%8E%E5%B8%82%E6%B0%94%E5%80%99%E9%A3%8E%E9%99%A9%E5%93%A8%E5%85%B5/offline-preview/supabase/functions/shared/business-model.mjs' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https."
-        },
-        {
-          "case": "P-011",
-          "text": "Failed to load resource: net::ERR_FAILED"
-        },
-        {
-          "case": "P-013",
-          "text": "Access to script at 'file:///D:/%E9%A1%B9%E7%9B%AE/%E7%BD%91%E7%AB%99/%E9%AB%98%E5%BE%B7/%E7%BA%A4%E7%92%90-%E5%9F%8E%E5%B8%82%E6%B0%94%E5%80%99%E9%A3%8E%E9%99%A9%E5%93%A8%E5%85%B5/offline-preview/supabase/functions/shared/business-model.mjs' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https."
-        },
-        {
-          "case": "P-013",
-          "text": "Failed to load resource: net::ERR_FAILED"
-        }
-      ],
-      "serveLog": null
+      "netErrors": [],
+      "serveLog": "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\gui-artifacts\\serve-main.log"
     }
   },
   "metrics": {
+    "recycles": 1,
     "resources": [
       {
-        "id": "P-001",
-        "ms": 6034,
-        "heapMB": 87.5,
+        "id": "M-124",
+        "ms": 1744,
+        "heapMB": 39,
         "contexts": 1,
         "pages": 1
       },
       {
-        "id": "P-002",
-        "ms": 7,
-        "heapMB": 87.5,
+        "id": "M-125",
+        "ms": 1349,
+        "heapMB": 28.9,
         "contexts": 1,
         "pages": 1
       },
       {
-        "id": "P-003",
-        "ms": 212,
-        "heapMB": 87.5,
+        "id": "M-126",
+        "ms": 823,
+        "heapMB": 33.4,
         "contexts": 1,
         "pages": 1
       },
       {
-        "id": "P-004",
-        "ms": 3481,
-        "heapMB": 87.5,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-005",
-        "ms": 10154,
-        "heapMB": 87.5,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-006",
-        "ms": 3306,
-        "heapMB": 87.5,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-007",
-        "ms": 5954,
-        "heapMB": 87.5,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-008",
-        "ms": 6246,
-        "heapMB": 87.5,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-009",
-        "ms": 201,
-        "heapMB": 87.5,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-010",
-        "ms": 20087,
-        "heapMB": 24.8,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-011",
-        "ms": 41536,
-        "heapMB": 24.8,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-012",
-        "ms": 10558,
-        "heapMB": 24.8,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-013",
-        "ms": 43106,
-        "heapMB": 24.8,
-        "contexts": 1,
-        "pages": 1
-      },
-      {
-        "id": "P-014",
-        "ms": 12851,
-        "heapMB": 24.8,
+        "id": "M-127",
+        "ms": 633,
+        "heapMB": 36.2,
         "contexts": 1,
         "pages": 1
       }
-    ],
-    "preview": {
-      "pipelineMs": 4127
-    },
-    "recycles": 1
+    ]
   }
 }

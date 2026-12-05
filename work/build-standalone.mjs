@@ -616,8 +616,8 @@ function assemble() {
     '  if (!THREE) {\n    try {\n      THREE = await import(CFG.THREE_WEBGPU_MIRROR);\n      if (THREE && THREE.Scene) source = \'three.webgpu\';\n      else THREE = null;\n    } catch (err) { THREE = null; }\n  }\n  if (!THREE) {\n    try {\n      THREE = await import(CFG.THREE_MODULE_MIRROR);\n      if (THREE && THREE.Scene) source = \'three.module\';\n      else THREE = null;\n    } catch (err) { THREE = null; }\n  }',
     '  if (!THREE && window.THREE && window.THREE.Scene) {\n    /* 预览版：内联 WebGL 构建兜底（CDN 镜像回退已禁用，零外联） */\n    THREE = window.THREE;\n    source = \'three.module\';\n  }', 'P3a three CDN 兜底');
   out = patchOnce(out,
-    '  if (!OrbitControls) {\n    try {\n      const m = await import(CFG.THREE_ADDONS_MIRROR + \'controls/OrbitControls.js\');\n      OrbitControls = m && m.OrbitControls ? m.OrbitControls : null;\n    } catch (err) { OrbitControls = null; }\n  }',
-    '  if (!OrbitControls && window.__THREE_ADDONS__ && window.__THREE_ADDONS__.OrbitControls) {\n    /* 预览版：内联 addons 兜底（CDN 镜像回退已禁用，零外联） */\n    OrbitControls = window.__THREE_ADDONS__.OrbitControls;\n  }', 'P3b addons CDN 兜底');
+    '  if (!preferWebGL) {\n    try {\n      const m = await import(\'three/addons/controls/OrbitControls.js\');\n      OrbitControls = m && m.OrbitControls ? m.OrbitControls : null;\n    } catch (err) { OrbitControls = null; }\n    if (!OrbitControls) {\n      try {\n        const m = await import(CFG.THREE_ADDONS_MIRROR + \'controls/OrbitControls.js\');\n        OrbitControls = m && m.OrbitControls ? m.OrbitControls : null;\n      } catch (err) { OrbitControls = null; }\n    }\n  }',
+    '  if (!preferWebGL && window.__THREE_ADDONS__ && window.__THREE_ADDONS__.OrbitControls) {\n    /* 预览版：内联 addons 兜底（CDN 镜像回退已禁用，零外联） */\n    OrbitControls = window.__THREE_ADDONS__.OrbitControls;\n  }', 'P3b addons CDN 兜底');
 
   /* P4 上帝视角预览版禁用（按钮/分享直达/boot 恢复全部收敛于 setGodsEye） */
   out = patchOnce(out,

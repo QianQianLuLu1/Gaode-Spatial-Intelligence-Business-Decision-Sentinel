@@ -1535,8 +1535,8 @@ async function handleRequest(req, res, url) {
       return;
     }
     const data = await readFile(file);
-    /* 主版本页面：注入高德 JS API 配置块（仅 / 与 /index.html；离线预览版目录一律不注入） */
-    if (path === '/index.html' && extname(file).toLowerCase() === '.html') {
+    /* 主版本与选址工作台页面：注入高德 JS API 配置块；离线预览版目录一律不注入 */
+    if ((path === '/index.html' || path === '/workbench/index.html') && extname(file).toLowerCase() === '.html') {
       const html = data.toString('utf8');
       const head = '<meta charset="utf-8">';
       const out = html.includes(head) ? html.replace(head, (m) => m + '\n' + amapJsapiConfigScript()) : html;

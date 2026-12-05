@@ -12,7 +12,7 @@
 
 | 项目 | 当前要求或边界 |
 |---|---|
-| Node.js | ≥ 18；使用原生 `fetch`、`AbortSignal.timeout`、`http`、`fs`、`path` 等模块 |
+| Node.js | ≥ 20.19（推荐 22 LTS）；使用原生 `fetch`、`AbortSignal.timeout`、`http`、`fs`、`path` 等模块 |
 | 操作系统 | Windows / macOS / Linux；分别提供 `start.bat` 与 `start.sh` |
 | 浏览器 | 建议 Chrome / Edge ≥ 111、Firefox ≥ 115、Safari ≥ 17 |
 | 三维渲染 | 主版本 WebGPU 优先、WebGL2 降级、最终 WebGL 回退；上帝视角另需 WebGL2 |

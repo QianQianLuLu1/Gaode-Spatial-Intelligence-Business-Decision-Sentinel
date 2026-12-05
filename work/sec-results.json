@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-04T10:45:15.028Z",
+  "startedAt": "2026-12-04T19:33:22.186Z",
   "base": "http://localhost:8911",
   "shots": {
     "A": "A-正常-全量档案.png",
@@ -11,15 +11,15 @@
   "results": [
     {
       "scenario": "A",
-      "name": "15 个板块容器全部存在",
+      "name": "21 个板块容器全部存在",
       "pass": true,
-      "detail": "15"
+      "detail": "21"
     },
     {
       "scenario": "A",
       "name": "无板块停留在 idle/loading",
       "pass": true,
-      "detail": "summary=ready selection=ready district=ready playbook=ready space=ready resilience=ready excluded=ready observed=ready findings=ready sdg=ready advice=ready chain=ready audit=ready actions=ready meta=ready"
+      "detail": "summary=ready selection=ready district=ready playbook=ready space=ready hz-heat=ready hz-air=ready hz-flood=absent hz-cyclones=absent hz-wildfire=absent hz-earthquakes=absent hz-disasters=absent excluded=ready observed=ready findings=ready sdg=ready advice=ready chain=ready audit=ready actions=ready meta=ready"
     },
     {
       "scenario": "A",
@@ -29,7 +29,7 @@
     },
     {
       "scenario": "A",
-      "name": "14 个可见板块 aria-busy=false",
+      "name": "可见板块 aria-busy=false",
       "pass": true,
       "detail": ""
     },
@@ -47,9 +47,21 @@
     },
     {
       "scenario": "A",
-      "name": "风险卡片 4 张",
+      "name": "模块卡片一块一张（高温重复项已去重）",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "scenario": "A",
+      "name": "已评级模块各自成块且有标题",
       "pass": true,
       "detail": ""
+    },
+    {
+      "scenario": "A",
+      "name": "未规划模块不占位（absent）",
+      "pass": true,
+      "detail": "hz-flood=absent hz-cyclones=absent hz-wildfire=absent hz-earthquakes=absent hz-disasters=absent"
     },
     {
       "scenario": "A",
@@ -71,9 +83,9 @@
     },
     {
       "scenario": "B",
-      "name": "15 板块全部 loading",
+      "name": "21 板块全部 loading",
       "pass": true,
-      "detail": "summary=loading selection=loading district=loading playbook=loading space=loading resilience=loading excluded=loading observed=loading findings=loading sdg=loading advice=loading chain=loading audit=loading actions=loading meta=loading"
+      "detail": "summary=loading selection=loading district=loading playbook=loading space=loading hz-heat=loading hz-air=loading hz-flood=loading hz-cyclones=loading hz-wildfire=loading hz-earthquakes=loading hz-disasters=loading excluded=loading observed=loading findings=loading sdg=loading advice=loading chain=loading audit=loading actions=loading meta=loading"
     },
     {
       "scenario": "B",
@@ -85,13 +97,19 @@
       "scenario": "B",
       "name": "加载态出现骨架",
       "pass": true,
-      "detail": "summary:5 selection:19 district:16 playbook:4 space:10 resilience:18 excluded:2 observed:1 findings:2 sdg:6 advice:4 chain:9 audit:1 actions:3 meta:2"
+      "detail": "summary:5 selection:19 district:16 playbook:4 space:10 hz-heat:6 hz-air:6 hz-flood:6 hz-cyclones:6 hz-wildfire:6 hz-earthquakes:6 hz-disasters:6 excluded:2 observed:1 findings:2 sdg:6 advice:4 chain:9 audit:1 actions:3 meta:2"
     },
     {
       "scenario": "B",
-      "name": "加载中文案可读",
+      "name": "加载文案可见（不再 sr-only）",
       "pass": true,
-      "detail": ""
+      "detail": " 正在加载…… |  正在加载…… |  正在加载…… |  正在加载……"
+    },
+    {
+      "scenario": "B",
+      "name": "每个加载中的模块都有加载环",
+      "pass": true,
+      "detail": "21"
     },
     {
       "scenario": "B",
@@ -101,21 +119,39 @@
     },
     {
       "scenario": "B",
-      "name": "中止后全部 error",
+      "name": "数据先到仍守最低时长（300ms 时高温未 ready）",
       "pass": true,
-      "detail": ""
+      "detail": "loading"
+    },
+    {
+      "scenario": "B",
+      "name": "最低时长达标后单模块独立收敛",
+      "pass": true,
+      "detail": "heat=ready air=loading"
+    },
+    {
+      "scenario": "B",
+      "name": "中止后未完成板块全部 error",
+      "pass": true,
+      "detail": "summary=error selection=error district=error playbook=error space=error hz-heat=ready hz-air=error hz-flood=error hz-cyclones=error hz-wildfire=error hz-earthquakes=error hz-disasters=error excluded=error observed=error findings=error sdg=error advice=error chain=error audit=error actions=error meta=error"
+    },
+    {
+      "scenario": "B",
+      "name": "已收敛模块不被中止覆盖",
+      "pass": true,
+      "detail": "ready"
     },
     {
       "scenario": "B",
       "name": "错误态文案含中止原因",
       "pass": true,
-      "detail": ""
+      "detail": "研判中止，本板块未取得数据 | 研判中止，本板块未取得数据 | 研判中止，本板块未取得数据"
     },
     {
       "scenario": "C",
       "name": "空档案不出现 loading",
       "pass": true,
-      "detail": "summary=empty selection=error district=error playbook=error space=error resilience=empty excluded=absent observed=absent findings=absent sdg=absent advice=absent chain=absent audit=ready actions=absent meta=ready"
+      "detail": "summary=empty selection=error district=error playbook=error space=error hz-heat=absent hz-air=absent hz-flood=absent hz-cyclones=absent hz-wildfire=absent hz-earthquakes=absent hz-disasters=absent excluded=absent observed=absent findings=absent sdg=absent advice=absent chain=absent audit=ready actions=absent meta=ready"
     },
     {
       "scenario": "C",
@@ -175,19 +211,19 @@
       "scenario": "E1",
       "name": "单次换档只多绘一次",
       "pass": true,
-      "detail": "5 → 5"
+      "detail": "6 → 7"
     },
     {
       "scenario": "E1",
       "name": "无重复卡片堆积",
       "pass": true,
-      "detail": ""
+      "detail": "2"
     },
     {
       "scenario": "E2",
       "name": "同一档案重放不重复重建",
       "pass": true,
-      "detail": "6 → 6"
+      "detail": "8 → 8"
     },
     {
       "scenario": "E2",

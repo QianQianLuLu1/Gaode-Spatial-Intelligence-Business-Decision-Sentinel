@@ -54,7 +54,7 @@
 
 ## 快速开始
 
-要求 Node.js ≥ 18。主版本需先执行 `npm install` 安装开发工具（当前为高德地图 GUI），然后运行 `npm start`。浏览器运行时仍以本地 `vendor/` 为主；单 HTML 预览版不需要 Node 或 npm 安装。
+要求 Node.js 22 LTS（最低 20.19；Vite 8 与工作台依赖均按此基线）。主版本需先执行 `npm install` 安装开发工具（当前为高德地图 GUI），然后运行 `npm start`。浏览器运行时仍以本地 `vendor/` 为主；单 HTML 预览版不需要 Node 或 npm 安装。
 
 ```bash
 # 在主版本根目录执行
@@ -84,6 +84,24 @@ http://localhost:8787/offline-preview/高德空间智能商业决策哨兵-离�
 
 离线边界：`--offline` 或 `GE_OFFLINE=1` 只保证服务端代理不访问上游；页面 `?offline=1` 只影响本页 `/api/*` 请求。上帝视角中的浏览器直连图层仍可能外联。只有以 `file://` 打开的单 HTML 预览版保证零 HTTP/HTTPS 外联。
 
+### 选址工作台（`/workbench/`）
+
+商业化 MVP 的第一垂直切片是独立 Vue 3 岛屿，不进入单文件 `index.html`。它覆盖长沙咖啡/茶饮、员工店/商场店两类路由、1–3 候选、硬门槛判定、证据链、高德 3D 地图与固定 6 段报告。
+
+```bash
+npm --prefix app run build   # 构建到 workbench/
+npm start                    # 打开 http://127.0.0.1:8787/workbench/
+```
+
+页面顶栏可切换「实时采集 / 演示数据」；默认实时。三组高德 Key 的配置口径与主版本一致，安全密钥仍只经 `/_AMapService`。实现细节、判定口径与真实数据边界见 [app/README.md](app/README.md)。
+
+验收命令：
+
+```bash
+npm run check:workbench        # 43 项工作台测试 + 页面/JSAPI/密钥门禁（14 项）
+npm run check:workbench:live   # Edge 无头浏览器 + 真实高德/气候采集（需先启动服务）
+```
+
 ### 高德 Key 的申请与配置（必须人工完成）
 
 三个 Key 只能由使用者本人在高德开放平台控制台申请，**申请与配额审批都不在本仓库内完成**，代码也不代为注册：
@@ -108,7 +126,7 @@ npm run amap:cli    # 查看 amap-gui 官方帮助
 npm run amap:gui    # 启动本地 Electron 地图容器
 ```
 
-GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20.6 可用 `node --env-file=.env node_modules/@amap-lbs/amap-gui/dist/cli/index.js start` 加载本地凭证；Node 18 需在本机 Shell 配置环境。`amap-gui` 本身未确认会自动读取项目 `.env`。技能清单与实测命令见 [work/AMAP-SKILLS.md](work/AMAP-SKILLS.md)、[work/AMAP-CLI-NOTES.md](work/AMAP-CLI-NOTES.md)。
+GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20.6 可用 `node --env-file=.env node_modules/@amap-lbs/amap-gui/dist/cli/index.js start` 加载本地凭证；低于 20.6 的旧版 Node 需在本机 Shell 配置环境。`amap-gui` 本身未确认会自动读取项目 `.env`。技能清单与实测命令见 [work/AMAP-SKILLS.md](work/AMAP-SKILLS.md)、[work/AMAP-CLI-NOTES.md](work/AMAP-CLI-NOTES.md)。
 
 五分钟操作步骤见 [QUICKSTART.md](QUICKSTART.md)；完整环境、接口和部署边界见 [ENVIRONMENT.md](ENVIRONMENT.md)。
 
@@ -171,7 +189,10 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 ├── .env.example                       环境变量空值示例
 ├── .gitignore                         本地状态、环境与日志忽略规则
 ├── offline-preview/                   单 HTML 预览版生成目录（含目录说明 README）
+├── app/                               选址工作台 Vue 3 源码（独立 Vite 工程）
+├── workbench/                         工作台构建产物，由 serve.mjs 托管到 /workbench/
 ├── submission/                        参赛提交材料：方案文档、录屏脚本、符合性声明草稿
+├── docs/                              项目文档：商业决策、市场调研、验收记录
 ├── vendor/                            本地第三方运行时与供应链基线
 ├── src/locales/                       六语 JSON 与 resources.generated.js
 ├── data/climate/                      SDG 指标快照
@@ -208,6 +229,10 @@ npm run check:backend     # 后端确定性回归
 npm run check:climate     # 不访问上游的气候单元检查
 npm run check:llm         # 不调用真实密钥的 LLM 单元检查
 npm run check:business    # 商业模型纯计算单测（五维加权 / 木桶韧性 / 应急预案）
+npm run workbench:build   # 构建选址工作台到 workbench/
+npm run workbench:test    # 工作台 43 项单元/组件/流程测试
+npm run check:workbench   # 工作台测试 + 页面/JSAPI/密钥门禁
+npm run check:workbench:live # 真实高德/气候数据的浏览器验收
 npm run build:preview     # 检查六语资源并重建单 HTML 预览产物
 npm run pack              # 生成分发 ZIP（先以 --dry-run 人工复核清单）
 ```
@@ -241,6 +266,9 @@ node work/pack.mjs --dry-run
 - [QUICKSTART.md](QUICKSTART.md)：主版本、`file://` 预览、HTTP 预览、设置与故障。
 - [ENVIRONMENT.md](ENVIRONMENT.md)：环境变量、端口、接口、依赖、数据目录和部署边界。
 - [AGENTS.md](AGENTS.md)：工程架构与开发约定。
+- [docs/文档索引.md](docs/文档索引.md)：项目文档索引（商业、调研、验收）。
+- [商业化决策与开发指南](docs/商业/商业化决策与开发指南.md)：商业化决策与开发优先级（商业口径主文档）。
+- [市场调研报告-2026-12-05](docs/商业/市场调研报告-2026-12-05.md)：市场、竞品、许可成本与定价验证（含来源表）。
 - [SECURITY.md](SECURITY.md)：密钥处理、本地服务与分发安全。
 - [DATA_SOURCES.md](DATA_SOURCES.md)：逐源数据、许可、归因和密钥模型。
 - [LICENSE-NOTES.md](LICENSE-NOTES.md)：第三方许可与资产变更记录。
@@ -258,4 +286,4 @@ node work/pack.mjs --dry-run
 - [submission/录屏脚本.md](submission/录屏脚本.md)：操作录屏分镜与台词。
 - [submission/符合性声明草稿.md](submission/符合性声明草稿.md)：符合性声明草稿（待按官方模板签署）。
 
-阶段交付报告与验收记录不入门仓库：需要复核时以对应检查命令的实际输出为准，不复建历史轮次文档。
+阶段交付报告与验收记录统一放在 `docs/验收/`，证据目录仍保留在仓库外 `GUI验收证据/`；需要复核时以对应检查命令的实际输出为准。

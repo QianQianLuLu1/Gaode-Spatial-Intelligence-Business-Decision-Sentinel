@@ -159,7 +159,7 @@ html[lang="ar"] body{font-family:Tahoma,"Segoe UI","Noto Sans Arabic",Arial,sans
   --t-amb:2.4s;     /* 氛围循环：启动星球呼吸 */
   --t-skim:1.6s;    /* 骨架流光周期 */
   --t-breath:3.2s;  /* 骨架呼吸周期 */
-  --t-hold:.6s;     /* 分区加载最低显示时长：数据再快也不让加载动画一闪而过 */
+  --t-hold:.8s;     /* 分区加载最低显示时长：数据再快也不让加载动画一闪而过（离线样例秒回也满 0.8s） */
   --t-step:.06s;    /* 分区自上而下呈现的级联步长（8 步封顶，总时长 ≤ .48s） */
   --t-hint:7s;      /* 引导泡停留时长 */
   --cascade-step:16ms; /* 列表级联步长（--i 封顶后约 224ms 收尾） */
@@ -537,7 +537,7 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
 .ge-panel{
   position:absolute;inset-inline-end:14px;top:14px;bottom:14px;z-index:4;width:min(320px,88%);
   display:flex;flex-direction:column;gap:.55em;padding:14px 16px;overflow-y:auto;overscroll-behavior:contain;
-  color:var(--ink);background:rgb(var(--veil-rgb)/.92);border:1px solid var(--line);
+  color:var(--ink);background:rgb(var(--veil-rgb)/.97);border:1px solid var(--line);
   border-radius:var(--r-sm);box-shadow:var(--shadow-inset);
   font-size:clamp(12px,.8vmin,16px);letter-spacing:.04em;
   animation:settingsIn var(--t-med) var(--ease) both;
@@ -623,10 +623,11 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
   animation:maIn var(--t-med) var(--ease) both;
 }
 @keyframes maIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.ma-head{display:flex;align-items:center;flex-wrap:wrap;gap:.6em}
-.ma-title{margin:0;font-size:clamp(13.5px,.8vw,20px);font-weight:600;letter-spacing:.12em;color:var(--ink);flex:1 1 auto;min-width:0}
-.ma-sub{margin-inline-start:.55em;font-weight:400;font-size:.74em;color:var(--ink-3);letter-spacing:.18em}
-.ma-brandName{margin-inline-start:.55em;font-weight:500;font-size:.7em;color:var(--ink-3)}
+.ma-head{display:flex;align-items:center;flex-wrap:nowrap;gap:.6em}
+.ma-title{margin:0;font-size:clamp(13.5px,.8vw,20px);font-weight:600;letter-spacing:.12em;color:var(--ink);flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 副题独立成行（不占标题行、不再三字号混排）；品牌名已在顶栏与首页出现，面板头不重复第三遍 */
+.ma-sub{display:block;margin:0;font-weight:400;font-size:11px;color:var(--ink-3);letter-spacing:.1em;white-space:normal}
+.ma-brandName{display:none}
 .ma-badge{flex:0 0 auto;padding:.16em .6em;border-radius:1em;border:1px solid var(--line-strong);color:var(--ink-2);font-size:.78em;letter-spacing:.1em;white-space:nowrap}
 .ma-badge[data-state="PLANNING"],.ma-badge[data-state="EXECUTING"],.ma-badge[data-state="VERIFYING"],
 .ma-badge[data-state="AWAITING_USER"]{border-color:rgb(var(--gold-rgb)/.55);color:var(--gold)}
@@ -650,13 +651,15 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
   padding:.16em .35em;border-radius:var(--r-xs);background:rgb(var(--ink-rgb)/.03);
 }
 .ma-step .st-ico{flex:0 0 auto;font-variant-numeric:tabular-nums}
+/* 步骤加载环：定宽占位，进终态时清空内容但不塌陷，避免逐行跳高 */
+.ma-step .st-ring{flex:0 0 auto;width:1em;height:1em;display:inline-flex;align-items:center;justify-content:center}
 .ma-step b{flex:0 0 auto;font-weight:600;color:var(--ink-2)}
 .ma-step[data-st="run"]{color:var(--gold)}
 .ma-step[data-st="run"] b{color:var(--gold)}
 .ma-step[data-st="ok"] .st-ico{color:rgb(var(--ok-rgb))}
 .ma-step[data-st="err"]{color:rgb(var(--err-rgb)/.85)}
 .ma-step[data-st="err"] b,.ma-step[data-st="err"] .st-ico{color:rgb(var(--err-rgb))}
-.ma-step .st-note{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ma-step .st-note{flex:1 1 auto;min-width:0;overflow:visible;text-overflow:clip;white-space:normal;line-height:1.35}
 .ma-report{border:1px solid var(--line);border-radius:var(--r-md);padding:.65em .8em .6em;background:rgb(var(--ink-rgb)/.04)}
 .ma-report h4{margin:.05em 0 .35em;font-size:.92em;font-weight:600;color:var(--ink);letter-spacing:.05em;display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
 .ma-report p{margin:.25em 0;color:var(--ink-2);font-size:.84em;line-height:1.65}
@@ -768,6 +771,8 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
    证据行固定为「来源 · 采集 · 模式 · 本项目自算」。复用既有令牌，不引入新配色。 */
 .bizKicker{display:flex;align-items:baseline;gap:.6em;flex-wrap:wrap;margin:0 0 .5em}
 .bizBrand{display:inline-flex;align-items:center;gap:.45em;color:var(--ink)}
+/* 首页 hero：顶栏品牌位 + h1 已两次出现产品名，此处不再第三次重复（列表/展签仍保留品牌行） */
+#view-home .bizBrand{display:none}
 .bizBrand-mark{width:1.35em;height:1.35em;color:rgb(var(--sdg-rgb));flex:0 0 auto}
 .bizBrand b{font-weight:600;letter-spacing:.06em;font-size:.9em}
 .bizBrand-alt{font-style:normal;font-size:.72em;letter-spacing:.18em;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:.12em .5em}
@@ -924,7 +929,14 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
 .ma-sec-block{display:block;min-width:0}
 .ma-sec-block[data-state="idle"],.ma-sec-block[data-state="absent"]{display:none}
 .ma-sec-status{margin:.15em 0;font-size:.7em;line-height:1.6;color:var(--ink-3)}
+/* 加载态统一视觉：环 + 文案同一行，环由 JS 复用同一节点（重排不重启动画） */
+.ma-sec-status.is-loading{display:flex;align-items:center;gap:.45em;color:var(--gold)}
 .ma-sec-status[data-kind="error"]{color:rgb(var(--err-rgb)/.9)}
+/* 模块标题行：加载中也显示，保证拆分后每块有身份、层级不塌 */
+.ma-hz-head{display:flex;align-items:baseline;flex-wrap:wrap}
+.ma-hz-head .hz-glyph{margin-inline-end:.4em}
+.ma-hz-why{margin-inline-start:.2em;color:var(--ink-3);font-weight:400}
+.ma-hz-head .ma-risk{margin-inline-start:.5em}
 .ma-ans{display:block}
 /* 商业评估行：此前只有类名没有样式，维度名/徽标/元信息挤成一段文本 */
 .ma-biz-head{display:flex;align-items:baseline;gap:.5em;flex-wrap:wrap;margin:.15em 0 .3em}
@@ -941,20 +953,12 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
 .ma-skel-row{display:flex;gap:.5em;align-items:baseline}
 /* 分区内容呈现：造型取 AOS 2.3.4（MIT，fade-down：自上而下落位），由 WAAPI 按 --t-in/--ease 驱动。
    只写 opacity + transform，不触发重排；减少动效由 maSecMotionOK() 与页面级媒体查询双重兜底。 */
-@keyframes maSecDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-/* 加载环：造型取 SpinKit 2.0.1（MIT，© Tobias Ahlin）sk-chase 三点追逐，尺寸/颜色走变量，
-   全部由 transform/opacity 驱动，不参与布局；减少动效时整环隐藏，只留文字状态 */
-.sk-chase{position:relative;display:inline-block;flex:0 0 auto;width:var(--sk-size,.9em);height:var(--sk-size,.9em)}
-.sk-chase-dot{position:absolute;inset:0;animation:skChaseDot 2s ease-in-out infinite both}
-.sk-chase-dot::before{content:"";position:absolute;top:0;left:calc(50% - .1em);width:.2em;height:.2em;border-radius:50%;background:var(--sk-color,currentColor);animation:skChasePulse 2s ease-in-out infinite both}
-.sk-chase-dot:nth-child(1){animation-delay:-1.1s}
-.sk-chase-dot:nth-child(2){animation-delay:-1s}
-.sk-chase-dot:nth-child(3){animation-delay:-.9s}
-.sk-chase-dot:nth-child(4){animation-delay:-.8s}
-.sk-chase-dot:nth-child(5){animation-delay:-.7s}
-.sk-chase-dot:nth-child(6){animation-delay:-.6s}
-@keyframes skChaseDot{80%,100%{transform:rotate(360deg)}}
-@keyframes skChasePulse{0%,100%{transform:scale(1)}50%{transform:scale(.45)}}
+@keyframes maSecDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+/* 加载环：形态参考 SpinKit 2.0.1（MIT，© Tobias Ahlin）的加载指示，落地为「单元素转弧」——
+   13–16px 小尺寸下仍一眼认出是"在转的环"；只动一个合成层（will-change），几十个环同屏也不拖主线程。
+   尺寸/颜色走变量；减少动效时整环隐藏，只留文字状态。 */
+.sk-chase{position:relative;display:inline-block;flex:0 0 auto;width:var(--sk-size,.9em);height:var(--sk-size,.9em);border-radius:50%;border:.14em solid var(--sk-color,currentColor);border-top-color:transparent;animation:skChaseSpin .9s linear infinite;will-change:transform;contain:layout paint}
+@keyframes skChaseSpin{to{transform:rotate(360deg)}}
 
 
 /* 区块说明标签：渲染设置 / 天气 / 汇率 / 列表共用同一种「展签说明体」（HTML 加 .sec-label） */
@@ -1047,6 +1051,7 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
 .card .cBiz-head{display:flex;align-items:baseline;gap:.6em}
 .card .cBiz-mode{color:var(--ink-3);font-size:clamp(11px,.62vw,16px);letter-spacing:.06em}
 .card .cBiz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em .9em;margin-top:.5em}
+.card .cBiz-grid[hidden]{display:none}
 .card .cBiz-cell{display:flex;flex-direction:column;gap:.18em;min-width:0}
 .card .cBiz-k{color:var(--ink-3);font-size:clamp(11.5px,.66vw,18px);letter-spacing:.08em}
 .card .cBiz-v{color:var(--gold);font-size:clamp(17px,1.05vw,28px);line-height:1.2;font-variant-numeric:tabular-nums}
@@ -1728,9 +1733,35 @@ body::after{opacity:.02}
 .ol-sun{color:var(--gold);border-color:rgb(var(--gold-rgb)/.35)}
 .ol-earth{color:#9fd6ff;border-color:rgba(159,214,255,.4);font-weight:600}
 .ol-mark{font-size:11px;color:var(--ink-3);background:transparent;border-color:transparent;translate:-50% 8px}
-/* 城市标签：日地视角整体淡出 */
+/* 行星标签：可点击 / 可聚焦（与城市信标同一范式），字号随镜头距离微调保持可读 */
+.ol-planet{
+  pointer-events:auto;cursor:pointer;font-family:inherit;font-size:calc(12px * var(--ol-scale,1));
+  transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease);
+}
+.ol-planet:hover,.ol-planet.is-hover{background:rgb(var(--gold-rgb)/.16);border-color:rgb(var(--gold-rgb)/.55);color:var(--ink)}
+.ol-planet[aria-pressed="true"]{background:rgb(var(--gold-rgb)/.2);border-color:rgb(var(--gold-rgb)/.7);color:var(--gold)}
+/* 行星信息卡片 */
+.planet-card{
+  position:absolute;inset-inline-start:var(--float-gap);bottom:44px;z-index:7;margin:0;
+  min-width:210px;max-width:min(300px,80vw);padding:12px 14px;border-radius:var(--r-md);
+  background:rgb(var(--panel-rgb)/.72);border:1px solid var(--glass-edge);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  color:var(--ink-2);font-size:12.5px;line-height:1.5;
+}
+.planet-card[hidden]{display:none}
+.pc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.pc-name{margin:0;font-size:15px;font-weight:700;color:var(--ink)}
+.pc-x{border:0;background:transparent;color:var(--ink-3);cursor:pointer;font-size:14px;line-height:1;padding:4px 6px}
+.pc-x:hover{color:var(--ink)}
+.pc-rows{margin:0;display:grid;gap:5px}
+.pc-row{display:flex;justify-content:space-between;gap:12px}
+.pc-row dt{margin:0;color:var(--ink-3)}
+.pc-row dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.pc-back{margin-top:10px;width:100%}
+/* 城市标签：日地视角整体淡出（过渡期间由镜头进度驱动内联透明度，关掉 CSS 过渡避免不同步） */
 .labels{transition:opacity .35s var(--ease)}
 .labels.is-away{opacity:0}
+html[data-transition="1"] .labels{transition:none}
 .blabel{border-radius:999px}
 
 /* ---------- 通用控件 ---------- */
@@ -1797,7 +1828,7 @@ body::after{opacity:.02}
   html:not([data-glass="on"]) .ma-btn{color:var(--ink)}
 }
 html[data-glass="off"] .ma-btn{color:var(--ink)}
-.ma-panel{border-radius:20px;padding:16px 18px 12px;background:rgb(var(--panel-rgb)/.86);border-color:var(--glass-edge)}
+.ma-panel{border-radius:20px;padding:16px 18px;background:rgb(var(--panel-rgb)/.86);border-color:var(--glass-edge)}
 .ma-title{font-size:15px;letter-spacing:normal}
 .ma-input{border-radius:999px;padding-inline-start:14px}
 .ma-go,.ma-mini{border-radius:999px}
@@ -1822,6 +1853,8 @@ html[data-glass="off"] .ma-btn{color:var(--ink)}
   }
   .panel::after{display:none}
   .bar{padding-top:16px}
+  /* 侧栏占位：HUD 在 1024 长文案（en/ar）下会伸进右侧展签面板，限宽后按 flex-wrap 折行 */
+  .stage-hud{max-width:calc(100% - var(--panel-w) - var(--float-gap) * 3)}
   .ma-btn{inset-inline-end:calc(var(--panel-w) + var(--float-gap) * 2);bottom:22px}
   .ma-panel{
     top:calc(var(--banner-h,0px) + var(--float-gap));inset-inline-end:var(--float-gap);bottom:var(--float-gap);
@@ -1833,6 +1866,9 @@ html[data-glass="off"] .ma-btn{color:var(--ink)}
   /* 智能体抽屉打开时：同位的展签面板让位（隐藏，省去玻璃模糊开销） */
   body:has(#maPanel:not([hidden])) .panel{visibility:hidden}
   .godseye{z-index:5}
+  /* 城市展签面板(z10)固定在右缘，GE 图层面板若仍贴右缘会被整条压住：让到展签左侧；
+     面板下移到座舱 HUD 之下（1024/ru 长文案会折行，统一留 110px 顶距） */
+  .ge-panel{inset-inline-end:calc(var(--panel-w) + var(--float-gap) * 2);top:110px}
 }
 /* 窄屏：HUD 收紧，时间模式文字省略 */
 @media (max-width:1023px){
@@ -1840,6 +1876,8 @@ html[data-glass="off"] .ma-btn{color:var(--ink)}
   .hud-btn{padding:7px 11px;font-size:12px}
   .time-chip{padding:6px 10px;font-size:11.5px}
   .sun-info{inset-inline-start:10px;bottom:8px;font-size:11px}
+  /* 窄屏 GE 抽屉铺满舞台：半透明会把 HUD 文字透上来，改实底（抽屉本身可关，不依赖透背景） */
+  .ge-panel{background:rgb(var(--panel-rgb))}
 }
 @media (max-width:560px){
   .tc-mode{display:none}
@@ -1848,6 +1886,25 @@ html[data-glass="off"] .ma-btn{color:var(--ink)}
 /* 浅色主题：舞台仍为深空（星空与太阳需要暗背景），面板跟随浅色令牌 */
 html[data-theme="light"] .stage{background:radial-gradient(90% 80% at 38% 46%,#0d1320 0%,#05070d 70%,#020308 100%)}
 html[data-theme="light"] .sun-info{color:#c8d0da}
+/* 浅色主题下舞台仍是深空：HUD 沿用 panel 色纱幕会变成浅色玻璃叠黑底、字看不清；固定深色玻璃 + 浅字 */
+html[data-theme="light"] .view-seg,
+html[data-theme="light"] .time-chip,
+html[data-theme="light"] .stage-hud > .hud-btn{
+  background:rgb(10 14 20 / .68);border-color:rgba(255,255,255,.16);box-shadow:0 8px 24px rgba(0,0,0,.38);
+}
+html[data-theme="light"] .view-seg .hud-btn{color:#c6d1db}
+html[data-theme="light"] .view-seg .hud-btn:hover{color:#fff}
+html[data-theme="light"] .view-seg .hud-btn[aria-pressed="true"]{background:rgb(var(--gold-rgb)/.2);color:var(--gold)}
+html[data-theme="light"] .time-chip{color:#a9b6c2}
+html[data-theme="light"] .time-chip .tc-time{color:#f2f6fa}
+html[data-theme="light"] .stage-hud > .hud-btn{color:#eef3f7;border-color:rgba(255,255,255,.16)}
+html[data-theme="light"] .stage-hud > .hud-btn:hover{color:#fff;border-color:rgba(255,255,255,.32)}
+html[data-theme="light"] .stage-hud > .hud-accent{color:var(--gold)}
+/* 设置浮层打开时：同位视图内容与悬浮入口让位，避免文字穿透设置项与按钮遮挡（2026-12-05 GUI 验收） */
+#views{transition:opacity .16s var(--ease)}
+body:has(#settings:not([hidden])) #views{opacity:0}
+body:has(#settings:not([hidden])) .ma-btn,
+body:has(#settings:not([hidden])) .hint{visibility:hidden;pointer-events:none}
 /* 减动态 / 动效关闭：HUD 过渡与呼吸点静止 */
 html[data-anims="off"] .time-chip .tc-dot{animation:none}
 @media (prefers-reduced-motion:reduce){.time-chip .tc-dot{animation:none}.hud-btn,.labels{transition:none}}
@@ -1910,12 +1967,26 @@ html[dir="rtl"] .nav-back svg,html[dir="rtl"] .ne-arrow{scale:-1 1}
     <!-- 日地视角标注：太阳 / 地球 / 四节气（每帧投影定位，纯装饰性标注，读屏由视角切换播报承担） -->
     <div id="orbitLabels" class="orbit-labels" hidden>
       <span id="olSun" class="ol ol-sun" data-i18n="orbit.sun">太阳</span>
-      <span id="olEarth" class="ol ol-earth" data-i18n="orbit.earth">地球</span>
+      <button id="olEarth" class="ol ol-earth ol-planet" type="button" data-i18n="planet.earth">地球</button>
       <span class="ol ol-mark" data-i18n="orbit.mar">春分</span>
       <span class="ol ol-mark" data-i18n="orbit.jun">夏至</span>
       <span class="ol ol-mark" data-i18n="orbit.sep">秋分</span>
       <span class="ol ol-mark" data-i18n="orbit.dec">冬至</span>
     </div>
+    <!-- 行星信息卡片：点击行星 / 行星标签后随镜头过渡淡入；「返回太阳系全景」或 Esc 退回全景 -->
+    <aside id="planetCard" class="planet-card" hidden aria-labelledby="pcName">
+      <div class="pc-head">
+        <h2 id="pcName" class="pc-name"></h2>
+        <button id="pcClose" class="pc-x" type="button" data-i18n-aria="planet.card.closeAria">✕</button>
+      </div>
+      <dl class="pc-rows">
+        <div class="pc-row"><dt data-i18n="planet.card.type">类型</dt><dd id="pcType"></dd></div>
+        <div class="pc-row"><dt data-i18n="planet.card.distance">距日距离</dt><dd id="pcDistance"></dd></div>
+        <div class="pc-row"><dt data-i18n="planet.card.period">公转周期</dt><dd id="pcPeriod"></dd></div>
+        <div class="pc-row"><dt data-i18n="planet.card.diameter">赤道直径</dt><dd id="pcDiameter"></dd></div>
+      </dl>
+      <button id="pcBack" class="btn pc-back" type="button" data-i18n="planet.card.back">返回太阳系全景</button>
+    </aside>
     <!-- 舞台 HUD：视角切换（地球 / 日地）+ 模拟时间 + 播放一年 / 回到现在 -->
     <div class="stage-hud" role="group" aria-label="视角与时间" data-i18n-aria="a11y.hud">
       <div class="view-seg" role="group" aria-label="视角切换" data-i18n-aria="a11y.viewSeg">
@@ -2316,6 +2387,10 @@ html[dir="rtl"] .nav-back svg,html[dir="rtl"] .ne-arrow{scale:-1 1}
           <button id="tglSun" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="setSunLabel" aria-description="太阳方向按日期计算（昼夜与季节真实），太阳大小与日地距离为示意比例" data-i18n-description="settings.sunDescription" title="太阳方向按日期计算；大小与距离为示意比例" data-i18n-title="settings.sunTitle"><span class="knob"></span></button>
         </div>
         <div class="set-row">
+          <span class="set-label" id="setDwarfLabel" data-i18n="settings.dwarf">矮行星图层</span>
+          <button id="tglDwarf" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="setDwarfLabel" aria-description="开启后在日地视角显示冥王星等矮行星（轨道与大小为示意比例，默认关闭）" data-i18n-description="settings.dwarfDescription"><span class="knob"></span></button>
+        </div>
+        <div class="set-row">
           <span class="set-label" id="setGodsEyeLabel" data-i18n="settings.ge">上帝视角</span>
           <button id="tglGodsEye" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="setGodsEyeLabel" aria-description="开启后切换为 Cesium 影像地球，叠加实时卫星与灾害气象图层" data-i18n-description="settings.geDescription"><span class="knob"></span></button>
         </div>
@@ -2396,7 +2471,7 @@ html[dir="rtl"] .nav-back svg,html[dir="rtl"] .ne-arrow{scale:-1 1}
 <button id="maBtn" class="ma-btn" type="button" aria-expanded="false" aria-controls="maPanel" data-i18n="ma.btn">商业智能体</button>
 <section id="maPanel" class="ma-panel" hidden aria-label="商业经营智能体面板" data-i18n-aria="a11y.maPanel">
   <header class="ma-head">
-    <h3 class="ma-title"><span data-i18n="ma.title">商业智能体</span><span class="ma-sub" data-i18n="ma.subtitle">门店选址 · 商圈韧性 · 应急经营</span><span class="ma-brandName" data-i18n="brand.name">高德空间智能商业决策哨兵</span></h3>
+    <h3 class="ma-title"><span data-i18n="ma.title">商业智能体</span></h3>
     <span id="maState" class="ma-badge" data-state="IDLE">待命</span>
     <label class="sr-only" for="maLangSelect" data-i18n="a11y.language">界面语言</label>
     <select id="maLangSelect" class="lang-select lang-select-compact" data-i18n-aria="a11y.language">
@@ -2404,6 +2479,7 @@ html[dir="rtl"] .nav-back svg,html[dir="rtl"] .ne-arrow{scale:-1 1}
     </select>
     <button id="maClose" class="ma-x" type="button" aria-label="关闭智能体面板" data-i18n-aria="a11y.maClose">×</button>
   </header>
+  <span class="ma-sub" data-i18n="ma.subtitle">门店选址 · 商圈韧性 · 应急经营</span>
   <p id="maMode" class="ma-mode" hidden>离线演示模式</p>
   <div class="ma-scroll">
     <div id="maChips" class="ma-chips" role="group" aria-label="快捷研判与追问" data-i18n-aria="a11y.maChips"></div>
@@ -2415,7 +2491,14 @@ html[dir="rtl"] .nav-back svg,html[dir="rtl"] .ne-arrow{scale:-1 1}
       <div id="maSecDistrict" class="ma-sec-block" data-sec="district" data-state="idle" role="group" aria-busy="false"></div>
       <div id="maSecPlaybook" class="ma-sec-block" data-sec="playbook" data-state="idle" role="group" aria-busy="false"></div>
       <div id="maSecSpace" class="ma-sec-block" data-sec="space" data-state="idle" role="group" aria-busy="false"></div>
-      <div id="maSecResilience" class="ma-sec-block" data-sec="resilience" data-state="idle" role="group" aria-busy="false"></div>
+      <h5 id="maSecHzRule" class="ma-sec" data-i18n="business.report.resilienceSec" hidden>四、经营韧性（原七类气候风险子工具，证据结构与免责声明不变）</h5>
+      <div id="maSecHeat" class="ma-sec-block" data-sec="hz-heat" data-state="idle" role="group" aria-busy="false"></div>
+      <div id="maSecAir" class="ma-sec-block" data-sec="hz-air" data-state="idle" role="group" aria-busy="false"></div>
+      <div id="maSecFlood" class="ma-sec-block" data-sec="hz-flood" data-state="idle" role="group" aria-busy="false"></div>
+      <div id="maSecCyclones" class="ma-sec-block" data-sec="hz-cyclones" data-state="idle" role="group" aria-busy="false"></div>
+      <div id="maSecWildfire" class="ma-sec-block" data-sec="hz-wildfire" data-state="idle" role="group" aria-busy="false"></div>
+      <div id="maSecEarth" class="ma-sec-block" data-sec="hz-earthquakes" data-state="idle" role="group" aria-busy="false"></div>
+      <div id="maSecDisasters" class="ma-sec-block" data-sec="hz-disasters" data-state="idle" role="group" aria-busy="false"></div>
       <div id="maSecExcluded" class="ma-sec-block" data-sec="excluded" data-state="idle" role="group" aria-busy="false"></div>
       <div id="maSecObserved" class="ma-sec-block" data-sec="observed" data-state="idle" role="group" aria-busy="false"></div>
       <div id="maSecFindings" class="ma-sec-block" data-sec="findings" data-state="idle" role="group" aria-busy="false"></div>
@@ -2562,6 +2645,15 @@ const EL = {
   tglAtmo: $('#tglAtmo'),
   tglTerm: $('#tglTerm'),
   tglSun: $('#tglSun'),
+  tglDwarf: $('#tglDwarf'),
+  planetCard: $('#planetCard'),
+  pcName: $('#pcName'),
+  pcType: $('#pcType'),
+  pcDistance: $('#pcDistance'),
+  pcPeriod: $('#pcPeriod'),
+  pcDiameter: $('#pcDiameter'),
+  pcBack: $('#pcBack'),
+  pcClose: $('#pcClose'),
   panelEl: $('.panel'),
   viewEarth: $('#viewEarth'),
   viewOrbit: $('#viewOrbit'),
@@ -2843,12 +2935,19 @@ const CFG = {
   SUN_RADIUS: 137,           // 太阳半径（示意：约 25 倍地球半径；真实约 109 倍）
   SUN_DIST: 1600,            // 日地距离（示意：约 290 倍地球半径；真实约 23,500 倍）
   SUN_AZ0: -80,              // 载入时太阳相对默认相机的方位角（度，负 = 画面左侧）：首屏即见晨昏线
-  CAM_FAR: 30000,            // 远裁剪面：覆盖日地视角与天球
+  CAM_FAR: 60000,            // 远裁剪面：覆盖太阳系全景与天球（near=1 时深度分辨率 ≈ z²/(near·2^24)，与 far 无关）
   SKY_R: 22000,              // 天球半径（随相机平移，相当于无穷远）
-  ORBIT_CAM_DIST: 6400,      // 日地视角相机距太阳（整圈轨道入画）
+  ORBIT_CAM_DIST: 6400,      // 日地视角相机距太阳兜底值（实际由 orbitFit() 按最大轨道半径反推）
   ORBIT_MIN: 2400,           // 日地视角缩放下限
-  ORBIT_MAX: 12000,          // 日地视角缩放上限
-  VIEW_MS: 2400,             // 视角切换过渡时长
+  ORBIT_MAX: 26000,          // 日地视角缩放上限（须容纳"框入全部八大行星轨道"所需的取景距离）
+  ORBIT_FOV: 35,             // 日地全景基准视场角（与地球视角一致）
+  ORBIT_FOV_MAX: 55,         // 窄屏抬升上限：距离放不下时用更宽的 FOV 换更近的机位
+  ORBIT_FIT_MARGIN: 0.8,     // 全景取景安全余量（透视使近侧轨道显得更大）
+  PLANET_FOV: 30,            // 行星特写视场角（略窄，减小透视畸变）
+  PLANET_PICK_PX: 16,        // 行星屏幕空间拾取半径（像素）
+  CAM_MS_MIN: 1500,          // 摄像机过渡时长下限
+  CAM_MS_MAX: 2500,          // 摄像机过渡时长上限（按起止距离对数映射，越远越长）
+  VIEW_MS: 2400,             // 视角切换过渡时长（旧常量，保留给仍按固定时长取值的调用方）
   YEAR_PLAY_S: 60,           // 播放一年：约 60 秒走完一圈公转
   LABEL_DIST: 26,            // 首都模式：相机距离超过该值时常显标签整体隐藏（仅悬停/选中显示）
   LABEL_CELL: 64,            // 首都模式：常显标签防重叠网格边长（像素）
@@ -2929,8 +3028,29 @@ const S = {
   fpsCap: 0,                 // 目标帧率上限，0 = 不限制（设置面板）
   termStrength: 0,           // 黄昏线当前强度（默认关闭）
   view: 'earth',             // 视角：earth 地球视角 / orbit 日地视角
-  viewTween: null,           // 视角切换过渡
-  orbitFade: 0,              // 公转可视化透明度（0 地球视角 → 1 日地视角）
+  viewTween: null,           // 旧字段（保留兼容读，实际过渡统一走 S.camTween）
+  camTween: null,            // 摄像机全状态过渡（位置 / 朝向 / FOV）
+  camFx: { orbit: 0, planet: 0, card: 0 }, // 元素渐变通道：公转可视化 / 行星特写 / 信息卡片
+  focus: 'earth',            // 相机观察目标：earth | system | planet:<id>
+  inputLocked: false,        // 过渡期间全局输入锁
+  lastFocusPos: null,        // 上一帧观察目标位置（用于随目标平移相机）
+  earthCamPos: null,         // 离开地球视角时的相机位置（返回时恢复）
+  solar: null,               // 太阳系组（以太阳为原点，随太阳平移）
+  solarGeos: null,           // 行星 LOD 共享球体几何
+  earthMarkerDot: null,      // 地球标记点（行星悬停高亮用）
+  dwarfGroup: null,          // 矮行星图层（默认关闭）
+  dwarfOn: false,            // 矮行星图层开关（earth.dwarf）
+  planets: [],               // 行星运行时条目
+  planetMats: [],            // 行星材质（写太阳位置 uniform）
+  planetLabels: [],          // 行星标签按钮
+  planetHover: -1,           // 悬停行星下标
+  planetLabelHover: -1,      // 指针直接悬停在行星标签上时的下标（优先于屏幕拾取）
+  planetCardId: '',          // 当前卡片对应的行星 id
+  orbitFitDist: 0,           // 当前全景取景距离（resize 时判断用户是否手动缩放过）
+  eclE1: null,               // 黄道面基向量（行星轨道平面内）
+  eclE2: null,
+  solarEpoch: 0,             // 行星黄经起算时刻（模拟毫秒）
+  orbitFade: 0,              // 公转可视化透明度（0 地球视角 → 1 日地视角；由 S.camFx.orbit 同步）
   yearPlay: false,           // 日地视角：播放一年
   atmoMesh: null,            // 大气光晕 mesh（设置面板切换 visible）
   surfaceMats: []            // 海洋/陆地材质引用，用于改写黄昏线强度 uniform
@@ -3126,6 +3246,7 @@ function refreshLanguageUI() {
   if (typeof maApplyBeaconRisk === 'function') maApplyBeaconRisk();
   if (typeof updateSpinButton === 'function') updateSpinButton();
   if (typeof updateViewUi === 'function' && S.astro) updateViewUi();
+  if (typeof refreshPlanetUi === 'function') refreshPlanetUi(); /* 行星标签 / 卡片文案随语言刷新 */
   if (typeof updateCrumb === 'function') updateCrumb();
   if (EL.maState && EL.maState.dataset.state && typeof maRenderStateBadge === 'function') maRenderStateBadge(EL.maState.dataset.state);
   if (typeof geRefreshLanguage === 'function') geRefreshLanguage();
@@ -3467,6 +3588,11 @@ function freshCanvas() {
   return c;
 }
 
+/* 调试用管线强制（?renderer=webgpu|webgl2|webgl）：仅供验收脚本覆盖三条降级链路，默认不生效 */
+const RENDERER_FORCE = (() => {
+  const v = new URLSearchParams(location.search).get('renderer');
+  return v === 'webgl' || v === 'webgl2' || v === 'webgpu' ? v : '';
+})();
 async function mountRenderer(forceWebGL) {
   const THREE = S.THREE;
   const old = S.renderer;
@@ -3476,17 +3602,19 @@ async function mountRenderer(forceWebGL) {
   let renderer = null;
   let mode = '';
 
-  if (!forceWebGL && typeof THREE.WebGPURenderer === 'function' && navigator.gpu) {
+  if (!forceWebGL && RENDERER_FORCE !== 'webgl2' && RENDERER_FORCE !== 'webgl'
+    && typeof THREE.WebGPURenderer === 'function' && navigator.gpu) {
     try {
       renderer = new THREE.WebGPURenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
       await renderer.init();
       mode = 'webgpu';
+      S.rendererKind = 'webgpu';
     } catch (err) { renderer = null; }
   }
 
   if (!renderer) {
     canvas = freshCanvas();
-    if (typeof THREE.WebGPURenderer === 'function') {
+    if (typeof THREE.WebGPURenderer === 'function' && RENDERER_FORCE !== 'webgl') {
       try {
         const gl = canvas.getContext('webgl2', {
           antialias: true, alpha: true, depth: true, stencil: false,
@@ -3496,6 +3624,7 @@ async function mountRenderer(forceWebGL) {
         renderer = new THREE.WebGPURenderer({ canvas, context: gl, antialias: true, alpha: false, forceWebGL: true });
         await renderer.init();
         mode = 'webgl';
+        S.rendererKind = 'webgl2';
       } catch (err) { renderer = null; }
     }
     if (!renderer && typeof THREE.WebGLRenderer === 'function') {
@@ -3503,6 +3632,7 @@ async function mountRenderer(forceWebGL) {
       try {
         renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
         mode = 'webgl';
+        S.rendererKind = 'webgl';
       } catch (err) { renderer = null; }
     }
     if (!renderer) { S.canvas = prevCanvas; throw new Error('no-renderer'); }
@@ -3536,7 +3666,10 @@ function stageOcclusion(w) {
   const sr = EL.stage.getBoundingClientRect();
   const pr = p.getBoundingClientRect();
   const gap = 16;
-  return clamp(sr.right - pr.left + gap, 0, w * 0.6);
+  /* 面板贴 inline-end：LTR 在右、RTL 在左；取面板实际占据的那一侧宽度，RTL 不能用 right-left（会恒为整屏） */
+  const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+  const occ = rtl ? pr.right - sr.left + gap : sr.right - pr.left + gap;
+  return clamp(occ, 0, w * 0.6);
 }
 function resizeRenderer() {
   if (!S.renderer || !EL.stage) return;
@@ -3549,8 +3682,11 @@ function resizeRenderer() {
   ROOT.style.setProperty('--stage-occ', occ.toFixed(0) + 'px');
   if (S.camera) {
     S.camera.aspect = w / h;
-    if (occ > 0) S.camera.setViewOffset(w, h, occ / 2, 0, w, h);
-    else if (S.camera.view) S.camera.clearViewOffset();
+    /* RTL 面板在左：投影中心改向左偏，场景整体右移，地球落在面板右侧可视区（拾取/标签同投影） */
+    if (occ > 0) {
+      const rtl = getComputedStyle(ROOT).direction === 'rtl';
+      S.camera.setViewOffset(w, h, (rtl ? -1 : 1) * (occ / 2), 0, w, h);
+    } else if (S.camera.view) S.camera.clearViewOffset();
     S.camera.updateProjectionMatrix();
   }
   /* 球体完整可见：按可视区宽高双向反推相机距离，竖屏/窄视口下不被截断 */
@@ -3567,6 +3703,22 @@ function resizeRenderer() {
   }
   S.beaconScale = clamp(Math.min(w, h) / 820, 0.72, 1.6);
   S.beacons.forEach((b) => b.group.scale.setScalar(S.beaconScale));
+  /* 日地全景：视口变化后重新取景（仅当用户未手动缩放时，不打扰）；FOV 随取景结果同步 */
+  if (S.camera && S.view === 'orbit' && S.focus === 'system' && !S.camTween && S.sunPos) {
+    const prev = S.orbitFitDist || 0;
+    const fit2 = orbitFit();
+    S.orbitFitDist = fit2.dist;
+    const d2 = S.camera.position.distanceTo(S.sunPos);
+    if (!prev || Math.abs(d2 - prev) / Math.max(1, prev) < 0.06) {
+      S.camera.position.copy(S.sunPos).add(orbitCamOffset(fit2.dist));
+      S.camera.fov = fit2.fov;
+      S.camera.updateProjectionMatrix();
+      if (S.controls) {
+        S.controls.target.copy(S.sunPos);
+        if (S.controls.syncFromCamera) S.controls.syncFromCamera();
+      }
+    }
+  }
   S.fpsStamps.length = 0;
 }
 
@@ -3614,106 +3766,275 @@ function setSunDemo(on) {
 
 /* --------------------------------------------------------------- 视角：地球视角 / 日地视角 */
 /* 日地视角相机：从太阳看向地球一侧、绕黄道法向偏转 40°、抬高约 37°——轨道呈斜椭圆，地球在前景一侧 */
-function orbitCamOffset() {
+function orbitCamOffset(dist) {
   const n = S.eclNormal;
   const toEarth = S.sunDir.clone().negate();
   toEarth.addScaledVector(n, -toEarth.dot(n)).normalize();
   toEarth.applyAxisAngle(n, 40 * DEG);
-  return toEarth.multiplyScalar(0.8).addScaledVector(n, 0.6).normalize().multiplyScalar(CFG.ORBIT_CAM_DIST);
+  return toEarth.multiplyScalar(0.8).addScaledVector(n, 0.6).normalize().multiplyScalar(dist || CFG.ORBIT_CAM_DIST);
 }
+
+/* --------------------------------------------------------------- 摄像机全状态过渡
+   位置线性插值 + 朝向四元数球面插值 + FOV 线性插值，缓动 easeInOutCubic（加速-匀速-减速），
+   时长按起止距离对数映射到 1.5–2.5s。只做相机数学、不调用任何 renderer 专有 API，
+   因此 WebGPU / WebGL2 / WebGL 三条降级管线下的逐帧轨迹完全一致。 */
+const CAM_EASE = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const smooth01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+/* 距离越远过渡越长：1.5s 起，跨 4 个数量级加满 1s，封顶 2.5s */
+function camDuration(fromPos, toPos) {
+  const d = Math.max(1, fromPos.distanceTo(toPos));
+  const k = clamp(Math.log10(d / 10) / 4, 0, 1);
+  return Math.round(CFG.CAM_MS_MIN + (CFG.CAM_MS_MAX - CFG.CAM_MS_MIN) * k);
+}
+
+/* 目标状态：机位 + 观察点 + FOV → { pos, quat, fov }（朝向取 lookAt 矩阵转四元数，与相机 lookAt 同源） */
+function camState(pos, target, fov) {
+  const THREE = S.THREE;
+  const m = new THREE.Matrix4().lookAt(pos, target, S.camera.up);
+  return { pos: pos.clone(), quat: new THREE.Quaternion().setFromRotationMatrix(m), fov: fov };
+}
+
+/* 穿越保护：起止连线若从太阳或地心的安全半径内穿过，叠加沿黄道法向的 sin(πe) 抬升，
+   保证推拉途中镜头不穿过太阳本体或地球；e=0/1 处抬升为 0，不改变起止状态（仅在需要时生效） */
+function camAvoidance(a, b) {
+  const THREE = S.THREE;
+  const ab = b.clone().sub(a);
+  const len2 = Math.max(1e-6, ab.lengthSq());
+  const out = { lift: 0, dir: null };
+  const probe = (center, safe) => {
+    if (!center) return;
+    const t = clamp(center.clone().sub(a).dot(ab) / len2, 0, 1);
+    const dist = a.clone().addScaledVector(ab, t).distanceTo(center);
+    const need = safe - dist;
+    if (need > out.lift) { out.lift = need + safe * 0.1; out.dir = (S.eclNormal || new THREE.Vector3(0, 1, 0)).clone(); }
+  };
+  probe(S.sunPos, CFG.SUN_RADIUS * 1.6);
+  probe(new THREE.Vector3(0, 0, 0), CFG.R * 3);
+  return out;
+}
+
+function isPlanetFocus() { return typeof S.focus === 'string' && S.focus.indexOf('planet:') === 0; }
+
+/* 观察目标世界坐标：地球 = 原点；太阳系全景 = 太阳；行星特写 = 该行星 */
+function focusPosition() {
+  if (S.focus === 'system') return S.sunPos;
+  if (isPlanetFocus()) {
+    const p = planetById(S.focus.slice(7));
+    if (p) return p.world;
+  }
+  if (!S.focusOrigin) S.focusOrigin = new S.THREE.Vector3();
+  return S.focusOrigin;
+}
+
+/* 全局输入锁：过渡期间禁用一切会改动摄像机状态的输入（拖拽 / 滚轮 / 手势 / 快捷键 / 视角与行星交互），
+   过渡结束自动恢复；设置面板等不改动摄像机状态的 UI 不受影响 */
+function lockInput(on) {
+  S.inputLocked = !!on;
+  if (S.controls) S.controls.enabled = !S.inputLocked && !S.tween;
+  ROOT.setAttribute('data-transition', S.inputLocked ? '1' : '0');
+  if (EL.stage) EL.stage.setAttribute('aria-busy', S.inputLocked ? 'true' : 'false');
+}
+
+function cancelCamTween() {
+  if (!S.camTween) return;
+  S.camTween = null;
+  S.viewTween = null;
+  lockInput(false);
+}
+
+function startCamTween(to, opts) {
+  const o = opts || {};
+  if (!S.camera || !to) return;
+  cancelCamTween();          /* 新过渡接管旧过渡：先释放旧锁，再统一上锁，避免锁泄漏 */
+  cancelTween();
+  cancelKeyMotion();
+  const from = { pos: S.camera.position.clone(), quat: S.camera.quaternion.clone(), fov: S.camera.fov };
+  S.camTween = {
+    from,
+    to,
+    fxFrom: { orbit: S.camFx.orbit, planet: S.camFx.planet, card: S.camFx.card },
+    fxTo: to.fx || { orbit: 0, planet: 0, card: 0 },
+    avoid: camAvoidance(from.pos, to.pos),
+    focus: to.focus || 'earth',
+    t0: performance.now(),
+    /* 动效关闭 / 系统减动态 / 显式即时：退化为当帧落定，不播动画 */
+    dur: (S.animsOn && !S.reducedMotion && !o.instant) ? camDuration(from.pos, to.pos) : 0
+  };
+  S.focus = S.camTween.focus;
+  /* 焦点已切换：立即把"上一帧焦点位置"对齐到新焦点，否则 followFocus 会把整条过渡按新旧焦点差平移 */
+  S.lastFocusPos = focusPosition().clone();
+  S.viewTween = S.camTween;   /* 旧字段同步：仍有分支读 S.viewTween 判断"是否在过渡中" */
+  lockInput(true);
+  if (S.camTween.dur === 0) applyCamTween(performance.now());
+}
+
+function applyCamTween(now) {
+  const tw = S.camTween;
+  if (!tw) return;
+  const raw = tw.dur > 0 ? clamp((now - tw.t0) / tw.dur, 0, 1) : 1;
+  const e = CAM_EASE(raw);
+  S.camera.position.copy(tw.from.pos).lerp(tw.to.pos, e);
+  if (tw.avoid.lift > 0) S.camera.position.addScaledVector(tw.avoid.dir, tw.avoid.lift * Math.sin(Math.PI * e));
+  S.camera.quaternion.copy(tw.from.quat).slerp(tw.to.quat, e);
+  S.camera.fov = tw.from.fov + (tw.to.fov - tw.from.fov) * e;
+  S.camera.updateProjectionMatrix();
+  /* 元素通道与镜头同进度：轨道线 / 行星 / 标签 / 卡片同步渐变，中途不出现突兀的显隐 */
+  S.camFx.orbit = tw.fxFrom.orbit + (tw.fxTo.orbit - tw.fxFrom.orbit) * e;
+  S.camFx.planet = tw.fxFrom.planet + (tw.fxTo.planet - tw.fxFrom.planet) * e;
+  S.camFx.card = tw.fxFrom.card + (tw.fxTo.card - tw.fxFrom.card) * e;
+  S.orbitFade = S.camFx.orbit;
+  if (raw >= 1) finishCamTween();
+}
+
+function finishCamTween() {
+  const tw = S.camTween;
+  if (!tw) return;
+  S.camera.position.copy(tw.to.pos);
+  S.camera.quaternion.copy(tw.to.quat);
+  S.camera.fov = tw.to.fov;
+  S.camera.updateProjectionMatrix();
+  S.camFx.orbit = tw.fxTo.orbit;
+  S.camFx.planet = tw.fxTo.planet;
+  S.camFx.card = tw.fxTo.card;
+  S.orbitFade = S.camFx.orbit;
+  S.camTween = null;
+  S.viewTween = null;
+  syncControlsToFocus();
+  lockInput(false);
+  S.lastFocusPos = focusPosition().clone();
+  markInteract();
+}
+
+/* 过渡结束：把控制器（缩放范围 + 观察目标）对齐到当前焦点，交还交互权限 */
+function syncControlsToFocus() {
+  const c = S.controls;
+  if (!c) return;
+  if (S.focus === 'earth') { c.minDistance = CFG.DIST_MIN; c.maxDistance = CFG.DIST_MAX; }
+  else if (S.focus === 'system') { c.minDistance = CFG.ORBIT_MIN; c.maxDistance = CFG.ORBIT_MAX; }
+  else {
+    const p = planetById(S.focus.slice(7));
+    const r = p ? p.radius : CFG.R;
+    c.minDistance = r * 2.2;
+    c.maxDistance = r * 60;
+  }
+  c.target.copy(focusPosition());
+  if (c.syncFromCamera) c.syncFromCamera();
+  const keep = c.enableDamping;
+  c.enableDamping = false;
+  c.update();
+  c.enableDamping = keep;
+}
+
+/* 日地全景取景：按最大可见轨道半径、相机仰角与有效宽高比（扣右侧面板遮挡）反推机位距离；
+   距离超出缩放上限时抬 FOV（上限 55°）换更近的机位，保证八条轨道始终完整入画 */
+function solarMaxRadius() {
+  let r = CFG.SUN_DIST;
+  for (const p of S.planets) if (planetVisible(p)) r = Math.max(r, p.def.orbitR);
+  return r;
+}
+function orbitFit() {
+  const w = Math.max(1, EL.stage ? EL.stage.clientWidth : 1);
+  const h = Math.max(1, EL.stage ? EL.stage.clientHeight : 1);
+  const aspect = Math.max(0.25, (w - (S.stageOcc || 0)) / h);
+  const R = solarMaxRadius();
+  const need = (fov) => {
+    const t = Math.tan((fov / 2) * DEG) * CFG.ORBIT_FIT_MARGIN;
+    return Math.max((R * 0.6) / t, R / (aspect * t)); /* 0.6 = sin(36.87°)：俯视椭圆的短轴比例 */
+  };
+  let fov = CFG.ORBIT_FOV;
+  let dist = need(fov);
+  for (let f = fov + 1; f <= CFG.ORBIT_FOV_MAX && dist > CFG.ORBIT_MAX; f++) { fov = f; dist = need(fov); }
+  return { dist: clamp(dist, CFG.ORBIT_MIN, CFG.ORBIT_MAX), fov };
+}
+
 function setView(next, opts) {
   const o = opts || {};
   if (!S.camera || !S.THREE || GE.active) return;
   next = next === 'orbit' ? 'orbit' : 'earth';
-  if (next === S.view && !S.viewTween) { updateViewUi(); return; }
+  const focus = next === 'orbit' ? 'system' : 'earth';
+  if (next === S.view && S.focus === focus && !S.camTween) { updateViewUi(); return; }
   const THREE = S.THREE;
-  cancelTween();
-  cancelKeyMotion();
-  const fromTgt = (S.controls && S.controls.target) ? S.controls.target.clone() : new THREE.Vector3();
-  const fromPos = S.camera.position.clone();
-  let toPos, toTgt;
+  if (S.focus === 'earth' && !S.camTween) S.earthCamPos = S.camera.position.clone();
+  let to;
   if (next === 'orbit') {
-    if (S.view === 'earth' && !S.viewTween) S.earthCamPos = S.camera.position.clone();
-    toTgt = S.sunPos.clone();
-    toPos = toTgt.clone().add(orbitCamOffset());
+    const fit = orbitFit();
+    const tgt = S.sunPos.clone();
+    to = camState(tgt.clone().add(orbitCamOffset(fit.dist)), tgt, fit.fov);
+    to.fx = { orbit: 1, planet: 0, card: 0 };
+    to.focus = 'system';
+    S.orbitFitDist = fit.dist;
   } else {
     S.yearPlay = false;
-    toTgt = new THREE.Vector3();
-    toPos = (o.home || !S.earthCamPos)
+    const pos = (o.home || !S.earthCamPos)
       ? new THREE.Vector3(0, 0, S.fitDist || CFG.DIST_START)
       : S.earthCamPos.clone();
+    to = camState(pos, new THREE.Vector3(), CFG.FOV);
+    to.fx = { orbit: 0, planet: 0, card: 0 };
+    to.focus = 'earth';
   }
   S.view = next;
-  S.viewTween = {
-    fromPos, fromTgt, toPos, toTgt, out: next === 'orbit',
-    t0: performance.now(), dur: (S.animsOn && !S.reducedMotion && !o.instant) ? CFG.VIEW_MS : 0
-  };
-  if (S.controls) S.controls.enabled = false;
   ROOT.setAttribute('data-view', next);
+  startCamTween(to, o);
   updateViewUi();
   markInteract();
   if (!o.silent) {
     announce(next === 'orbit'
-      ? T('view.orbitAria', '已切换到日地视角：太阳居中，地球沿公转轨道运行（比例示意）。')
+      ? T('view.orbitAria', '已切换到日地视角：太阳位于中心，八大行星沿公转轨道运行（比例示意）。')
       : T('view.earthAria', '已切换回地球视角。'));
   }
 }
-function applyViewTween(now) {
-  const tw = S.viewTween;
-  if (!tw) return;
+
+/* 行星特写：机位落在行星晨昏线外侧（朝太阳一侧偏转并抬高），保证特写时看到的是被照亮的半球 */
+function focusPlanet(id, opts) {
+  const o = opts || {};
+  const p = planetById(id);
+  if (!p || !S.camera || !S.THREE || GE.active || S.view !== 'orbit' || !planetVisible(p)) return;
   const THREE = S.THREE;
-  const raw = tw.dur > 0 ? clamp((now - tw.t0) / tw.dur, 0, 1) : 1;
-  const e = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
-  /* 拉远时观察目标后移、拉近时观察目标先移：过渡全程地球不出画 */
-  const eT = tw.out ? Math.pow(e, 2.2) : 1 - Math.pow(1 - e, 2.2);
-  const tgt = tw.fromTgt.clone().lerp(tw.toTgt, eT);
-  const off0 = tw.fromPos.clone().sub(tw.fromTgt);
-  const off1 = tw.toPos.clone().sub(tw.toTgt);
-  const d0 = Math.max(off0.length(), 1e-3);
-  const d1 = Math.max(off1.length(), 1e-3);
-  const q = new THREE.Quaternion().setFromUnitVectors(off0.clone().normalize(), off1.clone().normalize());
-  const qe = new THREE.Quaternion().slerp(q, e);
-  const dir = off0.normalize().applyQuaternion(qe);
-  S.camera.position.copy(tgt).addScaledVector(dir, d0 * Math.pow(d1 / d0, e));
-  S.camera.lookAt(tgt);
-  S.orbitFade = tw.out ? e : 1 - e;
-  if (raw >= 1) {
-    S.viewTween = null;
-    S.orbitFade = S.view === 'orbit' ? 1 : 0;
-    const c = S.controls;
-    if (c) {
-      if (S.view === 'orbit') {
-        c.minDistance = CFG.ORBIT_MIN;
-        c.maxDistance = CFG.ORBIT_MAX;
-        c.target.copy(S.sunPos);
-      } else {
-        c.minDistance = CFG.DIST_MIN;
-        c.maxDistance = CFG.DIST_MAX;
-        c.target.set(0, 0, 0);
-      }
-      if (c.syncFromCamera) c.syncFromCamera();
-      c.enabled = !S.tween;
-      const keep = c.enableDamping;
-      c.enableDamping = false;
-      c.update();
-      c.enableDamping = keep;
-    }
-    S.lastSunPos = S.sunPos.clone();
-  }
+  const toSun = S.sunPos.clone().sub(p.world);
+  if (toSun.lengthSq() < 1e-6) toSun.set(1, 0, 0);
+  toSun.normalize();
+  const side = new THREE.Vector3().crossVectors(toSun, S.eclNormal).normalize();
+  const dir = toSun.multiplyScalar(0.5).addScaledVector(side, 0.65).addScaledVector(S.eclNormal, 0.45).normalize();
+  const dist = Math.max(p.radius * 4.2, 8);
+  const to = camState(p.world.clone().addScaledVector(dir, dist), p.world.clone(), CFG.PLANET_FOV);
+  to.fx = { orbit: 1, planet: 1, card: 1 };
+  to.focus = 'planet:' + p.def.id;
+  S.planetCardId = p.def.id;
+  startCamTween(to, o);
+  renderPlanetCard(p);
+  updateViewUi();
+  markInteract();
+  if (!o.silent) announce(planetAnnounce(p));
 }
-/* 日地视角：相机与观察目标随太阳平移（在地心系里太阳在动）→ 画面上太阳不动、地球沿轨道公转 */
-function followSun() {
-  if (!S.lastSunPos) S.lastSunPos = S.sunPos.clone();
-  const dx = S.sunPos.x - S.lastSunPos.x, dy = S.sunPos.y - S.lastSunPos.y, dz = S.sunPos.z - S.lastSunPos.z;
-  if (dx || dy || dz) {
+
+/* 行星特写 → 太阳系全景（卡片「返回太阳系全景」与 Esc 共用） */
+function backToSystem(opts) {
+  if (S.view !== 'orbit') return;
+  S.planetCardId = '';
+  setView('orbit', opts);
+}
+/* 观察目标随模拟时间移动（太阳沿黄道、行星沿轨道）→ 相机与过渡端点同步平移，画面上目标不动 */
+function followFocus() {
+  if (!S.camera || S.focus === 'earth') return;
+  const p = focusPosition();
+  if (!S.lastFocusPos) { S.lastFocusPos = p.clone(); return; }
+  const dx = p.x - S.lastFocusPos.x, dy = p.y - S.lastFocusPos.y, dz = p.z - S.lastFocusPos.z;
+  if (!dx && !dy && !dz) return;
+  if (S.camTween) {
+    /* 过渡进行中目标仍在动：平移起止端点，保证插值结果始终跟随目标 */
+    const f = S.camTween.from.pos, t = S.camTween.to.pos;
+    f.x += dx; f.y += dy; f.z += dz;
+    t.x += dx; t.y += dy; t.z += dz;
+  } else {
     S.camera.position.x += dx; S.camera.position.y += dy; S.camera.position.z += dz;
-    if (S.controls && S.controls.target) S.controls.target.copy(S.sunPos);
-    S.lastSunPos.copy(S.sunPos);
+    if (S.controls && S.controls.target) S.controls.target.copy(p);
   }
+  S.lastFocusPos.copy(p);
 }
-/* 公转可视化淡入淡出 + 日地视角 HTML 标注（太阳 / 地球 / 四节气）投影 */
+/* 公转可视化淡入淡出 + 日地视角 HTML 标注（太阳 / 地球 / 四节气）投影；透明度统一由 S.camFx.orbit 驱动 */
 function updateOrbitFx() {
-  const f = S.orbitFade || 0;
+  const f = S.camFx.orbit || 0;
   const show = f > 0.01;
   if (S.orbit) {
     S.orbit.visible = show;
@@ -3721,27 +4042,46 @@ function updateOrbitFx() {
   }
   if (S.earthMarker) {
     S.earthMarker.visible = show;
-    if (show) S.earthMarker.children.forEach((c) => { c.material.opacity = (c.userData.baseOpacity || 1) * f; });
+    /* 标记点的不透明度由 updateSolarFx 统一处理（要叠加悬停高亮），这里只淡出自转轴 */
+    if (show) S.earthMarker.children.forEach((c) => { if (c !== S.earthMarkerDot) c.material.opacity = (c.userData.baseOpacity || 1) * f; });
+  }
+  /* 城市标签随镜头进度渐隐（不再依赖 CSS 固定时长过渡，避免与过渡进度不同步） */
+  if (EL.labels) {
+    EL.labels.style.opacity = (1 - f).toFixed(3);
+    EL.labels.classList.toggle('is-away', f > 0.5);
   }
   const box = EL.orbitLabels;
-  if (!box) return;
-  if (!show) { if (!box.hidden) box.hidden = true; return; }
-  if (box.hidden) box.hidden = false;
-  box.style.opacity = f.toFixed(3);
-  const w = EL.stage.clientWidth, h = EL.stage.clientHeight;
-  const v = updateOrbitFx.v || (updateOrbitFx.v = new S.THREE.Vector3());
-  const place = (el, x, y, z) => {
-    if (!el) return;
-    v.set(x, y, z).project(S.camera);
-    const vis = v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
-    el.style.visibility = vis ? 'visible' : 'hidden';
-    if (vis) el.style.transform = 'translate3d(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * h).toFixed(1) + 'px,0)';
-  };
-  place(EL.olSun, S.sunPos.x, S.sunPos.y + CFG.SUN_RADIUS * 1.25, S.sunPos.z);
-  place(EL.olEarth, 0, 0, 0);
-  (S.orbitMarks || []).forEach((m, k) => {
-    place(EL.olMarks[k], S.sunPos.x + m.position.x, S.sunPos.y + m.position.y, S.sunPos.z + m.position.z);
-  });
+  if (box) {
+    if (!show) { if (!box.hidden) box.hidden = true; }
+    else {
+      if (box.hidden) box.hidden = false;
+      box.style.opacity = f.toFixed(3);
+      const w = EL.stage.clientWidth, h = EL.stage.clientHeight;
+      const v = updateOrbitFx.v || (updateOrbitFx.v = new S.THREE.Vector3());
+      const place = (el, x, y, z) => {
+        if (!el) return;
+        v.set(x, y, z).project(S.camera);
+        const vis = v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
+        el.style.visibility = vis ? 'visible' : 'hidden';
+        if (vis) el.style.transform = 'translate3d(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * h).toFixed(1) + 'px,0)';
+      };
+      place(EL.olSun, S.sunPos.x, S.sunPos.y + CFG.SUN_RADIUS * 1.25, S.sunPos.z);
+      place(EL.olEarth, 0, 0, 0);
+      (S.orbitMarks || []).forEach((m, k) => {
+        place(EL.olMarks[k], S.sunPos.x + m.position.x, S.sunPos.y + m.position.y, S.sunPos.z + m.position.z);
+      });
+    }
+  }
+  updatePlanetCard();
+}
+/* 行星信息卡片：透明度跟随过渡进度，出现 / 消失都不突兀 */
+function updatePlanetCard() {
+  const el = EL.planetCard;
+  if (!el) return;
+  const c = S.camFx.card || 0;
+  if (c <= 0.01) { if (!el.hidden) el.hidden = true; return; }
+  if (el.hidden) el.hidden = false;
+  el.style.opacity = c.toFixed(3);
 }
 
 /* --------------------------------------------------------------- 时间与视角控件 */
@@ -4012,6 +4352,7 @@ function updateAstro() {
     const gu = m.userData.glUniforms;
     if (gu && gu.uLightDir) gu.uLightDir.value.copy(S.sunDir);
   }
+  updateSolarPositions();
 }
 
 /* 程序化贴图（零外部资源）：日面（临边昏暗 + 米粒组织）/ 日冕 / 外层辉光 / 轨道标记点 */
@@ -4136,6 +4477,7 @@ function buildEarthMarker(THREE) {
   group.name = 'earth-marker';
   const dot = makeSprite(THREE, sunCanvasTexture(THREE, 'dot'), 0.026, { sizeAttenuation: false, color: 0x8fd0ff, opacity: 1, depthTest: false });
   dot.renderOrder = 5;
+  S.earthMarkerDot = dot; /* 行星悬停高亮要缩放这颗点，单独留引用 */
   const A = CFG.SUN_DIST * 0.14;
   const axisGeo = new THREE.BufferGeometry();
   axisGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, -A, 0, 0, A, 0], 3));
@@ -4143,6 +4485,406 @@ function buildEarthMarker(THREE) {
   axis.userData.baseOpacity = 0.7;
   group.add(dot, axis);
   return group;
+}
+
+/* --------------------------------------------------------------- 太阳系：八大行星 + 可选矮行星层
+   轨道半径为示意比例：地球轨道半径被现有几何锁死为 CFG.SUN_DIST（世界原点 = 地心），
+   真实海王星约 30 AU ≈ 4.8 万单位会超出远裁剪面，故用单调递增的示意半径表（保留内外行星次序）。
+   行星显示半径 = CFG.R × (相对地球半径)^0.6：气态巨行星明显大于岩质行星，且与地球本体尺寸自洽。
+   常量（半长轴 / 公转周期 / 赤道直径 / J2000 平黄经）取自 NASA Planetary Fact Sheet 与 JPL 近似值。 */
+const EARTH_PERIOD_DAYS = 365.256;
+const EARTH_L0_DEG = 100.46;
+const PLANETS = [
+  { id: 'mercury', a: 0.387, periodDays: 87.97, diameterKm: 4879, relRadius: 0.383, orbitR: 950, L0: 252.25, kind: 'rocky', color: 0xbdb5a8, color2: 0x8d867b, band: 0, marker: 0.016 },
+  { id: 'venus', a: 0.723, periodDays: 224.7, diameterKm: 12104, relRadius: 0.949, orbitR: 1250, L0: 181.98, kind: 'rocky', color: 0xe9cf9b, color2: 0xc9a56c, band: 0, marker: 0.018 },
+  { id: 'earth', a: 1, periodDays: EARTH_PERIOD_DAYS, diameterKm: 12756, relRadius: 1, orbitR: CFG.SUN_DIST, L0: EARTH_L0_DEG, kind: 'rocky', color: 0x4f8fd6, color2: 0x2f5f9e, band: 0, marker: 0.026, body: 'globe' },
+  { id: 'mars', a: 1.524, periodDays: 686.98, diameterKm: 6792, relRadius: 0.532, orbitR: 1950, L0: 355.45, kind: 'rocky', color: 0xcf6a45, color2: 0x9c4526, band: 0, marker: 0.016 },
+  { id: 'jupiter', a: 5.203, periodDays: 4332.59, diameterKm: 142984, relRadius: 11.21, orbitR: 2800, L0: 34.4, kind: 'gas', color: 0xe0bd92, color2: 0xa9774f, band: 9, marker: 0.024 },
+  { id: 'saturn', a: 9.537, periodDays: 10759.22, diameterKm: 120536, relRadius: 9.45, orbitR: 3500, L0: 49.94, kind: 'gas', color: 0xe7d4a6, color2: 0xb89c66, band: 7, marker: 0.022 },
+  { id: 'uranus', a: 19.191, periodDays: 30688.5, diameterKm: 51118, relRadius: 4.01, orbitR: 4200, L0: 313.23, kind: 'gas', color: 0xb2e2ea, color2: 0x7fbccb, band: 3, marker: 0.02 },
+  { id: 'neptune', a: 30.069, periodDays: 60182, diameterKm: 49528, relRadius: 3.88, orbitR: 4800, L0: 304.88, kind: 'gas', color: 0x6c8ff0, color2: 0x3d5cc4, band: 3, marker: 0.02 },
+  { id: 'pluto', a: 39.482, periodDays: 90560, diameterKm: 2376, relRadius: 0.186, orbitR: 5400, L0: 238.93, kind: 'dwarf', color: 0xcdbba6, color2: 0x9b8a78, band: 0, marker: 0.014, dwarf: true }
+];
+/* LOD：三级共享球体几何（按投影像素半径切换，带滞回） */
+const PLANET_LOD = [{ seg: 24, ring: 16 }, { seg: 48, ring: 32 }, { seg: 96, ring: 64 }];
+
+function planetById(id) {
+  for (const p of S.planets) if (p.def.id === id) return p;
+  return null;
+}
+function planetVisible(p) { return !!p && (!p.def.dwarf || S.dwarfOn); }
+function planetName(p) { return T('planet.' + p.def.id, p.def.id); }
+function planetDistanceText(p) { return formatNumber(p.def.a, { maximumFractionDigits: 2 }) + ' ' + T('planet.unit.au', 'AU'); }
+function planetPeriodText(p) {
+  const d = p.def.periodDays;
+  return d < 700
+    ? formatNumber(d, { maximumFractionDigits: 1 }) + ' ' + T('planet.unit.days', '天')
+    : formatNumber(d / EARTH_PERIOD_DAYS, { maximumFractionDigits: 2 }) + ' ' + T('planet.unit.years', '年');
+}
+function planetDiameterText(p) { return formatNumber(p.def.diameterKm, { maximumFractionDigits: 0 }) + ' ' + T('planet.unit.km', 'km'); }
+function planetAnnounce(p) {
+  return T('announce.planetSelected', '已选中{{name}}：距日距离 {{distance}}，公转周期 {{period}}。', {
+    name: planetName(p), distance: planetDistanceText(p), period: planetPeriodText(p)
+  });
+}
+function planetAria(p) {
+  return T('a11y.planetBeacon', '{{name}}，距日距离 {{distance}}，公转周期 {{period}}。按回车键查看信息卡片并拉近镜头。', {
+    name: planetName(p), distance: planetDistanceText(p), period: planetPeriodText(p)
+  });
+}
+
+/* 行星材质：太阳是唯一中心光源，亮面朝向太阳、背光面平滑变暗。
+   颜色由着色器程序化生成（气态巨行星纬向条带 / 岩质行星纯色 + 微弱纬度渐变），不采样纹理：
+   零外部资源、零纹理内存，且 TSL 与 GLSL 两条实现公式一致 → WebGPU / WebGL2 / WebGL 表现相同。 */
+function createPlanetMaterial(THREE, def) {
+  const c1 = new THREE.Color(def.color);
+  const c2 = new THREE.Color(def.color2 != null ? def.color2 : def.color);
+  const band = def.band || 0;
+  if (THREE.TSL && THREE.MeshBasicNodeMaterial) {
+    const TSL = THREE.TSL;
+    const mat = new THREE.MeshBasicNodeMaterial();
+    const sunU = TSL.uniform(new THREE.Vector3());  /* 太阳世界坐标：updateAstro 每帧写入 */
+    const opU = TSL.uniform(1);                     /* 不透明度：LOD 交叉淡入 + 视角渐变 */
+    const u1 = TSL.uniform(c1);
+    const u2 = TSL.uniform(c2);
+    const lat = TSL.positionLocal.normalize().y;
+    const bandT = band > 0 ? TSL.sin(lat.mul(band)).mul(0.5).add(0.5) : TSL.float(0.5);
+    const ndl = TSL.normalWorld.normalize().dot(sunU.sub(TSL.positionWorld).normalize());
+    const lit = TSL.smoothstep(-0.12, 0.45, ndl).mul(0.94).add(0.06); /* 软晨昏 + 少量环境光 */
+    mat.colorNode = TSL.mix(u1, u2, bandT).mul(lit);
+    mat.opacityNode = opU;
+    mat.transparent = true;
+    mat.userData = { sunU, opU };
+    return mat;
+  }
+  /* GLSL 兜底：同一套公式，uniform 名与 TSL 路径一一对应 */
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uSun: { value: new THREE.Vector3() },
+      uOpacity: { value: 1 },
+      uC1: { value: c1 },
+      uC2: { value: c2 },
+      uBand: { value: band }
+    },
+    vertexShader: [
+      'varying vec3 vWorldPos;',
+      'varying vec3 vWorldN;',
+      'varying vec3 vLocal;',
+      'void main() {',
+      '  vLocal = normalize(position);',
+      '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+      '  vWorldPos = wp.xyz;',
+      '  vWorldN = normalize(mat3(modelMatrix) * normal);',
+      '  gl_Position = projectionMatrix * viewMatrix * wp;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform vec3 uSun;',
+      'uniform vec3 uC1;',
+      'uniform vec3 uC2;',
+      'uniform float uBand;',
+      'uniform float uOpacity;',
+      'varying vec3 vWorldPos;',
+      'varying vec3 vWorldN;',
+      'varying vec3 vLocal;',
+      'void main() {',
+      '  float bandT = uBand > 0.0 ? sin(vLocal.y * uBand) * 0.5 + 0.5 : 0.5;',
+      '  vec3 base = mix(uC1, uC2, bandT);',
+      '  float ndl = dot(normalize(vWorldN), normalize(uSun - vWorldPos));',
+      '  float lit = smoothstep(-0.12, 0.45, ndl) * 0.94 + 0.06;',
+      '  gl_FragColor = vec4(base * lit, uOpacity);',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
+      '}'
+    ].join('\n'),
+    transparent: true
+  });
+  mat.userData = { sunU: null, opU: null, glUniforms: mat.uniforms };
+  return mat;
+}
+
+/* 太阳系组：以太阳为原点、随太阳平移（与 S.orbit 同一约定）。
+   地球不新建球体——沿用现有地球本体与标记点，只在数据表里占位，保证相对大小自洽 */
+function buildSolar(THREE) {
+  const group = new THREE.Group();
+  group.name = 'solar';
+  const dwarf = new THREE.Group();
+  dwarf.name = 'dwarf';
+  dwarf.visible = false;
+  group.add(dwarf);
+  S.solarGeos = PLANET_LOD.map((l) => new THREE.SphereGeometry(1, l.seg, l.ring));
+  const dotTex = sunCanvasTexture(THREE, 'dot');
+  const e1 = S.eclE1, e2 = S.eclE2;
+  S.planets.length = 0;
+  S.planetMats.length = 0;
+  for (const def of PLANETS) {
+    /* 外部数据一律校验：非法项跳过并告警，不让脏数据进入场景 */
+    if (!Number.isFinite(def.a) || !Number.isFinite(def.periodDays) || !(def.periodDays > 0)
+      || !Number.isFinite(def.orbitR) || !(def.orbitR > 0) || !Number.isFinite(def.relRadius)) {
+      console.warn('[solar] 跳过非法行星数据：' + def.id);
+      continue;
+    }
+    const parent = def.dwarf ? dwarf : group;
+    const p = {
+      def,
+      radius: CFG.R * Math.pow(Math.max(0.01, def.relRadius), 0.6),
+      world: new THREE.Vector3(),
+      local: new THREE.Vector3(),
+      mesh: null, mat: null, marker: null, labelEl: null,
+      lod: 1, px: 0, labelW: 0
+    };
+    if (def.body !== 'globe') {
+      /* 轨道环：与既有地球轨道环同构（360 段折线，半透明，不写深度） */
+      const pts = [];
+      for (let i = 0; i <= 360; i++) {
+        const th = i * DEG, c = Math.cos(th) * def.orbitR, s = Math.sin(th) * def.orbitR;
+        pts.push(e1.x * c + e2.x * s, e1.y * c + e2.y * s, e1.z * c + e2.z * s);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const ring = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: def.color, transparent: true, opacity: 0.3, depthWrite: false }));
+      ring.userData.baseOpacity = 0.3;
+      ring.renderOrder = -6;
+      parent.add(ring);
+
+      p.mat = createPlanetMaterial(THREE, def);
+      S.planetMats.push(p.mat);
+      p.mesh = new THREE.Mesh(S.solarGeos[1], p.mat);
+      p.mesh.scale.setScalar(p.radius);
+      p.mesh.visible = false;
+      p.mesh.renderOrder = -4;
+      parent.add(p.mesh);
+
+      /* 屏幕空间标记点：全景下行星不足 1 像素，用固定像素尺寸的点保证"始终清晰可辨" */
+      p.marker = makeSprite(THREE, dotTex, def.marker, { sizeAttenuation: false, color: def.color, opacity: 0.9, depthTest: false });
+      p.marker.renderOrder = 6;
+      parent.add(p.marker);
+    }
+    S.planets.push(p);
+  }
+  S.solar = group;
+  S.dwarfGroup = dwarf;
+  S.solarEpoch = S.simMs;
+  return group;
+}
+
+/* 行星标签：与城市信标同一范式——可聚焦 button，点击触发特写与信息卡片 */
+function buildPlanetLabels() {
+  const box = EL.orbitLabels;
+  if (!box) return;
+  S.planetLabels.length = 0;
+  S.planets.forEach((p, i) => {
+    let el = p.def.body === 'globe' ? EL.olEarth : null; /* 地球标签复用既有节点（已改为 button） */
+    if (!el) {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'ol ol-planet';
+      el.dataset.planet = p.def.id;
+      box.appendChild(el);
+    }
+    p.labelEl = el;
+    S.planetLabels.push(el);
+    el.addEventListener('click', () => {
+      if (S.inputLocked) return; /* 过渡期间禁止触发新的摄像机状态变化 */
+      markInteract();
+      focusPlanet(p.def.id);
+    });
+    el.addEventListener('pointerenter', () => {
+      if (S.inputLocked) return;
+      S.planetLabelHover = i;
+      applyPlanetHoverFx(S.planetHover, i);
+    });
+    el.addEventListener('pointerleave', () => {
+      S.planetLabelHover = -1;
+      applyPlanetHoverFx(S.planetHover, -1);
+    });
+  });
+  refreshPlanetUi();
+}
+
+/* 切语言 / 开关矮行星后刷新标签文案、读屏标签与卡片内容 */
+function refreshPlanetUi() {
+  for (const p of S.planets) {
+    const el = p.labelEl;
+    if (!el) continue;
+    el.textContent = planetName(p);
+    el.setAttribute('aria-label', planetAria(p));
+    el.setAttribute('aria-pressed', S.planetCardId === p.def.id ? 'true' : 'false');
+    p.labelW = 0; /* 文本变了，宽度需重新量 */
+  }
+  const cur = planetById(S.planetCardId);
+  if (cur) renderPlanetCard(cur);
+}
+
+function renderPlanetCard(p) {
+  if (!EL.planetCard || !p) return;
+  if (EL.pcName) EL.pcName.textContent = planetName(p);
+  if (EL.pcType) EL.pcType.textContent = T('planet.type.' + p.def.kind, p.def.kind);
+  if (EL.pcDistance) EL.pcDistance.textContent = planetDistanceText(p);
+  if (EL.pcPeriod) EL.pcPeriod.textContent = planetPeriodText(p);
+  if (EL.pcDiameter) EL.pcDiameter.textContent = planetDiameterText(p);
+  for (const q of S.planets) if (q.labelEl) q.labelEl.setAttribute('aria-pressed', q === p ? 'true' : 'false');
+}
+
+/* 每帧：模拟时刻 → 行星日心黄经 → 世界坐标（地球恒在原点，其余行星与地球共用黄道面） */
+function updateSolarPositions() {
+  if (!S.solar || !S.eclE1) return;
+  const t = (S.simMs - S.solarEpoch) / ASTRO_DAY_MS;
+  const lamE = Math.atan2(-S.sunDir.dot(S.eclE2), -S.sunDir.dot(S.eclE1)); /* 地球日心黄经：由既有太阳方向反推 */
+  const e1 = S.eclE1, e2 = S.eclE2;
+  for (const p of S.planets) {
+    const def = p.def;
+    if (def.body === 'globe') { p.world.set(0, 0, 0); continue; }
+    const lam = lamE + (def.L0 - EARTH_L0_DEG) * DEG + 2 * Math.PI * t * (1 / def.periodDays - 1 / EARTH_PERIOD_DAYS);
+    const c = Math.cos(lam) * def.orbitR, s = Math.sin(lam) * def.orbitR;
+    p.local.set(e1.x * c + e2.x * s, e1.y * c + e2.y * s, e1.z * c + e2.z * s);
+    p.world.copy(S.sunPos).add(p.local);
+    if (p.mesh) p.mesh.position.copy(p.local);
+    if (p.marker) p.marker.position.copy(p.local);
+  }
+  S.solar.position.copy(S.sunPos);
+  for (const m of S.planetMats) {
+    const u = m.userData;
+    if (u.sunU) u.sunU.value.copy(S.sunPos);
+    else if (u.glUniforms && u.glUniforms.uSun) u.glUniforms.uSun.value.copy(S.sunPos);
+  }
+}
+
+function setPlanetOpacity(p, v) {
+  const u = p.mat ? p.mat.userData : null;
+  if (!u) return;
+  if (u.opU) u.opU.value = v;
+  else if (u.glUniforms && u.glUniforms.uOpacity) u.glUniforms.uOpacity.value = v;
+}
+
+/* 每帧：LOD / 标记点交叉淡入 + 行星标签投影（纵向错位防重叠，不隐藏任何标签） */
+function updateSolarFx(now) {
+  if (!S.solar || !S.camera) return;
+  const f = S.camFx.orbit || 0;
+  if (f <= 0.01) { S.solar.visible = false; return; }
+  S.solar.visible = true;
+  if (S.dwarfGroup) S.dwarfGroup.visible = S.dwarfOn;
+  const w = Math.max(1, EL.stage.clientWidth), h = Math.max(1, EL.stage.clientHeight);
+  const tanHalf = Math.tan((S.camera.fov / 2) * DEG);
+  const v = updateSolarFx.v || (updateSolarFx.v = new S.THREE.Vector3());
+  const placed = updateSolarFx.placed || (updateSolarFx.placed = []);
+  placed.length = 0;
+  for (let i = 0; i < S.planets.length; i++) {
+    const p = S.planets[i];
+    const vis = planetVisible(p);
+    if (p.mesh) p.mesh.visible = false;
+    if (p.marker) p.marker.visible = false;
+    if (p.labelEl) p.labelEl.style.visibility = 'hidden';
+    if (!vis) continue;
+    const dist = Math.max(1e-3, S.camera.position.distanceTo(p.world));
+    const px = (p.radius / (dist * tanHalf)) * (h / 2); /* 投影像素半径 */
+    p.px = px;
+    const hov = S.planetHover === i;
+    const dot = p.def.body === 'globe' ? S.earthMarkerDot : p.marker;
+    if (p.mesh) {
+      const bodyOp = smooth01(1.2, 3, px);
+      if (bodyOp > 0.01) {
+        p.mesh.visible = true;
+        /* LOD 滞回：升档阈值高于降档阈值，避免在临界点来回抖动 */
+        let want = p.lod;
+        if (p.lod === 0 && px > 28) want = 1;
+        else if (p.lod === 1 && px > 120) want = 2;
+        else if (p.lod === 2 && px < 100) want = 1;
+        else if (p.lod === 1 && px < 24) want = 0;
+        if (want !== p.lod) { p.lod = want; p.mesh.geometry = S.solarGeos[want]; }
+        setPlanetOpacity(p, bodyOp * f);
+      }
+    }
+    if (dot) {
+      const markerOp = 1 - smooth01(3, 9, px);
+      if (markerOp > 0.01) {
+        dot.visible = true;
+        dot.material.opacity = markerOp * f * (hov ? 1 : 0.9);
+        const s = p.def.marker * (hov ? 1.5 : 1);
+        dot.scale.set(s, s, 1);
+      }
+    }
+    if (p.labelEl) {
+      v.copy(p.world).project(S.camera);
+      if (v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15) {
+        if (!p.labelW) p.labelW = p.labelEl.offsetWidth || 56;
+        placed.push({ p, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, w: p.labelW });
+      }
+    }
+  }
+  /* 标签纵向错位：按屏幕 y 排序后逐个下推，保证内行星标签互不压住 */
+  placed.sort((a, b) => a.y - b.y);
+  for (let i = 0; i < placed.length; i++) {
+    const a = placed[i];
+    for (let j = 0; j < i; j++) {
+      const b = placed[j];
+      if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < 22) { a.y = b.y + 24; }
+    }
+  }
+  for (const it of placed) {
+    const el = it.p.labelEl;
+    el.style.visibility = 'visible';
+    el.style.opacity = f.toFixed(3);
+    el.style.transform = 'translate3d(' + it.x.toFixed(1) + 'px,' + it.y.toFixed(1) + 'px,0)';
+  }
+  /* 标签字号随镜头距离微调（全景略大、特写略小），250ms 节流且变化超过 0.5px 才写，避免布局抖动 */
+  const d = S.camera.position.distanceTo(focusPosition());
+  const scale = clamp(1 + 0.1 * Math.log10(Math.max(1, d / 400)), 0.9, 1.35);
+  if (!updateSolarFx.lastScale) updateSolarFx.lastScale = 0;
+  if (now - (updateSolarFx.lastT || 0) > 250 && Math.abs(scale - updateSolarFx.lastScale) > 0.04) {
+    updateSolarFx.lastT = now;
+    updateSolarFx.lastScale = scale;
+    if (EL.orbitLabels) EL.orbitLabels.style.setProperty('--ol-scale', scale.toFixed(2));
+  }
+}
+
+/* 行星拾取：屏幕空间像素距离（行星在全景下不足 1 像素，raycast 不可靠） */
+function pickPlanet() {
+  if (S.inputLocked || S.view !== 'orbit' || !S.camera || !S.solar) return -1;
+  if (S.planetLabelHover >= 0) return S.planetLabelHover;
+  if (!S.pointer.inside || S.camTween) return -1;
+  const r = EL.stage.getBoundingClientRect();
+  const px = S.pointer.x - r.left, py = S.pointer.y - r.top;
+  const w = Math.max(1, EL.stage.clientWidth), h = Math.max(1, EL.stage.clientHeight);
+  const v = pickPlanet.v || (pickPlanet.v = new S.THREE.Vector3());
+  let best = -1, bestD = CFG.PLANET_PICK_PX;
+  for (let i = 0; i < S.planets.length; i++) {
+    const p = S.planets[i];
+    if (!planetVisible(p)) continue;
+    v.copy(p.world).project(S.camera);
+    if (v.z >= 1) continue;
+    const d = Math.hypot((v.x + 1) / 2 * w - px, (1 - v.y) / 2 * h - py);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
+/* 悬停高亮：与信标一致——标记点放大 + 标签高亮 + 指针手型 */
+function applyPlanetHoverFx(prev, idx) {
+  S.planetHover = idx;
+  const a = prev >= 0 ? S.planets[prev] : null;
+  const b = idx >= 0 ? S.planets[idx] : null;
+  if (a && a.labelEl) a.labelEl.classList.remove('is-hover');
+  if (b && b.labelEl) b.labelEl.classList.add('is-hover');
+  if (S.view === 'orbit' && EL.stage) EL.stage.style.cursor = b ? 'pointer' : 'grab';
+}
+
+/* 矮行星图层开关（设置项 earth.dwarf，默认关闭）：开合后全景取景半径随之变化 */
+function setDwarf(on) {
+  S.dwarfOn = !!on;
+  if (S.dwarfGroup) S.dwarfGroup.visible = S.dwarfOn;
+  if (EL.tglDwarf) EL.tglDwarf.setAttribute('aria-checked', S.dwarfOn ? 'true' : 'false');
+  if (S.planetCardId && !planetVisible(planetById(S.planetCardId))) S.planetCardId = '';
+  refreshPlanetUi();
+  if (S.view === 'orbit' && S.focus === 'system' && S.camera && !GE.active) {
+    const fit = orbitFit();
+    const tgt = S.sunPos.clone();
+    const to = camState(tgt.clone().add(orbitCamOffset(fit.dist)), tgt, fit.fov);
+    to.fx = { orbit: 1, planet: 0, card: 0 };
+    to.focus = 'system';
+    S.orbitFitDist = fit.dist;
+    startCamTween(to, { silent: true });
+  }
 }
 /* 星空：单位球面点阵，每帧平移到相机位置并放大到 SKY_R——相当于无穷远天球，
    固定在惯性系（不随地球自转），地球自转与公转都以它为参照 */
@@ -4198,6 +4940,10 @@ function buildScene(THREE) {
   /* 黄道面法向（日地视角相机仰角基准）：赤道系 (0, −sinε, cosε) 映射到世界 */
   const A90 = S.astroOffset + Math.PI / 2;
   S.eclNormal = new THREE.Vector3(-Math.sin(a0.obl) * Math.sin(A90), Math.cos(a0.obl), -Math.sin(a0.obl) * Math.cos(A90)).normalize();
+  /* 黄道面内正交基：e1 指向"历元时刻地球的日心方向"，e2 = 法向 × e1。行星轨道与日心黄经都在这组基上表达 */
+  S.eclE1 = S.sunDir.clone().negate();
+  S.eclE1.addScaledVector(S.eclNormal, -S.eclE1.dot(S.eclNormal)).normalize();
+  S.eclE2 = new THREE.Vector3().crossVectors(S.eclNormal, S.eclE1).normalize();
 
   S.surfaceMats.length = 0;
   const oceanMat = createSurfaceMaterial(THREE, S.sunDir, COL.ocean, 0.96);
@@ -4248,6 +4994,15 @@ function buildScene(THREE) {
     S.earthMarker.visible = false;
     scene.add(S.earthMarker);
   } catch (err) { S.orbit = null; S.earthMarker = null; }
+  /* 太阳系（八大行星 + 可选矮行星层）：失败时退回"太阳 + 地球"的既有日地视角，不影响主体渲染 */
+  try {
+    S.solar = buildSolar(THREE);
+    S.solar.visible = false;
+    scene.add(S.solar);
+  } catch (err) {
+    console.warn('[solar] 太阳系构建失败，日地视角退回太阳 + 地球：', err);
+    S.solar = null; S.dwarfGroup = null; S.planets.length = 0; S.planetMats.length = 0;
+  }
 
   /* 边缘大气光晕：径向对称，挂在 scene 而非自转组；默认关闭（设置面板可开） */
   S.atmoMesh = buildAtmosphere(THREE);
@@ -4443,7 +5198,8 @@ function isFrontSide(worldPos) {
 
 function cancelTween() {
   S.tween = null;
-  if (S.controls) S.controls.enabled = true;
+  /* 输入锁生效期间不得借由取消补间把控制器重新打开（否则过渡中途可被拖拽） */
+  if (S.controls) S.controls.enabled = !S.inputLocked;
 }
 
 function startTweenTo(quat1, dist1, dur) {
@@ -4649,8 +5405,11 @@ function renderCityBiz(city) {
   const ev = document.getElementById('cBizEv');
   const hint = document.getElementById('cBizHint');
   const mode = document.getElementById('cBizMode');
+  const grid = box.querySelector('.cBiz-grid');
   box.hidden = false;
   if (!a) {
+    /* 无档案：三列只有标签没有值，形似加载失败；整组收起，只留 hint 说明如何生成 */
+    if (grid) grid.hidden = true;
     if (score) score.textContent = '';
     if (grade) grade.textContent = '';
     if (plan) plan.textContent = '';
@@ -4659,6 +5418,7 @@ function renderCityBiz(city) {
     if (mode) mode.hidden = true;
     return;
   }
+  if (grid) grid.hidden = false;
   if (hint) hint.hidden = true;
   const b = a.business;
   const sel = b.selection || {};
@@ -5523,6 +6283,7 @@ function bindPointer() {
   if (!stage) return;
 
   stage.addEventListener('pointerdown', (e) => {
+    if (S.inputLocked) return; /* 过渡期间全局输入锁：拖拽 / 点击一律不生效，防止摄像机状态错乱 */
     if (GE.active) return; /* GE 激活时指针归 Cesium 影像球：不停主视图自转、不置拖拽态（防 raycast 误选城） */
     markInteract();
     cancelTween();
@@ -5532,6 +6293,7 @@ function bindPointer() {
   });
 
   stage.addEventListener('pointermove', (e) => {
+    if (S.inputLocked) return;
     S.pointer.x = e.clientX;
     S.pointer.y = e.clientY;
     S.pointer.inside = true;
@@ -5553,12 +6315,52 @@ function bindPointer() {
     markInteract();
     if (d.button === 0 && !d.moved && performance.now() - d.t < CFG.CLICK_MS) {
       const idx = pickBeacon();
-      if (idx >= 0) selectCity(idx);
+      if (idx >= 0) { selectCity(idx); return; }
+      /* 日地视角：点击行星 → 信息卡片 + 镜头推近到该行星特写（沿用信标的点击判定） */
+      const pidx = pickPlanet();
+      if (pidx >= 0) focusPlanet(S.planets[pidx].def.id);
     }
   };
   stage.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', endDrag);
   stage.addEventListener('wheel', () => { markInteract(); }, { passive: true });
+
+  /* 日地全景下，指针悬停在某行星上继续放大 → 镜头推近到该行星特写（全景 → 单颗行星的连续缩放）。
+     捕获阶段先于 OrbitControls 的 wheel 监听执行，上锁后控制器不再响应本次滚轮 */
+  stage.addEventListener('wheel', (e) => {
+    if (S.inputLocked || S.view !== 'orbit' || S.focus !== 'system' || S.camTween) return;
+    if (!(e.deltaY < 0)) return;
+    const pidx = pickPlanet();
+    if (pidx < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    markInteract();
+    focusPlanet(S.planets[pidx].def.id);
+  }, { capture: true, passive: false });
+
+  /* 双指手势：全景下两指张开（放大）且指针落在某行星附近 → 推近到该行星特写 */
+  const pinch = { pts: new Map(), start: 0 };
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || S.inputLocked) return;
+    pinch.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.pts.size === 2) {
+      const it = Array.from(pinch.pts.values());
+      pinch.start = Math.hypot(it[0].x - it[1].x, it[0].y - it[1].y);
+    }
+  }, { capture: true });
+  stage.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'touch' || !pinch.pts.has(e.pointerId)) return;
+    pinch.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.pts.size !== 2 || S.inputLocked || S.view !== 'orbit' || S.focus !== 'system' || S.camTween) return;
+    const it = Array.from(pinch.pts.values());
+    if (Math.hypot(it[0].x - it[1].x, it[0].y - it[1].y) < pinch.start * 1.25) return;
+    const pidx = pickPlanet();
+    pinch.pts.clear();
+    if (pidx >= 0) { markInteract(); focusPlanet(S.planets[pidx].def.id); }
+  }, { capture: true });
+  const pinchEnd = (e) => { pinch.pts.delete(e.pointerId); };
+  stage.addEventListener('pointerup', pinchEnd, { capture: true });
+  stage.addEventListener('pointercancel', pinchEnd, { capture: true });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -5579,9 +6381,12 @@ function bindPointer() {
       if (GE.active && GE.tour.on) { geTourStop(true); return; } /* 再停自动导览 */
       if (GE.active && GE.detect.on) { geDetectSet(false); return; } /* 再关对象标注 */
       if (GE.active) { setGodsEye(false); return; }
+      if (S.inputLocked) return; /* 过渡期间不响应会改动摄像机状态的 Esc */
+      if (S.view === 'orbit' && isPlanetFocus()) { backToSystem(); return; } /* 行星特写 → 太阳系全景 */
       if (S.nav.stack.length > 1) { goBack(); return; }
       return;
     }
+    if (S.inputLocked) return; /* 过渡期间全局输入锁：快捷键一并停用 */
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'a' || e.key === 'A')) {
       e.preventDefault();
       setAnims(!S.animsOn);
@@ -5717,7 +6522,7 @@ function setLightMode(on) {
 function updateLabels() {
   if (!S.labels.length || !S.camera) return;
   /* 日地视角：城市标签整体隐藏（地球仅数像素） */
-  const away = S.view !== 'earth' || !!S.viewTween;
+  const away = S.view !== 'earth' || (S.camFx.orbit || 0) > 0.01;
   if (EL.labels) EL.labels.classList.toggle('is-away', away);
   if (away) return;
   const w = EL.stage.clientWidth;
@@ -5844,8 +6649,8 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - (S.lastFrame || now)) / 1000));
   S.lastFrame = now;
 
-  /* 方向键 / 加减号 连续操作 */
-  if (S.view === 'orbit' || S.viewTween) cancelKeyMotion(); /* 日地视角：方向键/缩放键交给相机控制器，不走地心补间 */
+  /* 方向键 / 加减号 连续操作（过渡期间输入锁生效，键盘相机操作一并停用） */
+  if (S.inputLocked || S.view === 'orbit' || S.camTween) cancelKeyMotion(); /* 日地视角：方向键/缩放键交给相机控制器，不走地心补间 */
   if (S.keyVel.theta || S.keyVel.phi) rotateCamera(S.keyVel.theta * dt * 0.75, S.keyVel.phi * dt * 0.75);
   if (S.keyVel.scale) zoomCamera(1 + S.keyVel.scale * dt * 1.2);
 
@@ -5860,16 +6665,19 @@ function frame(now) {
     updateSpinButton();
   }
 
-  applyViewTween(now);
-  if (S.view === 'orbit' && !S.viewTween) followSun();
+  applyCamTween(now);
+  followFocus();
   applyTween(now);
 updateBeaconIntro(now);
-  if (S.controls && S.controls.update) S.controls.update();
+  /* 过渡期间不调用控制器 update：OrbitControls.update 会按当前 min/maxDistance 钳制半径并 lookAt(target)，
+     与全状态插值互相打架（表现为中途跳变、朝向被覆盖）。过渡结束时由 syncControlsToFocus 对齐。 */
+  if (S.controls && S.controls.update && !S.camTween && !S.inputLocked) S.controls.update();
   const d = S.camera.position.length();
   if (d < CFG.R * 1.02) S.camera.position.multiplyScalar((CFG.R * 1.02) / d);
   /* 天球随相机平移（无穷远）；公转可视化淡入淡出；时间读数节流刷新 */
   if (S.stars) S.stars.position.copy(S.camera.position);
   updateOrbitFx();
+  updateSolarFx(now);
   updateTimeUi(now);
 
   if (S.pointer.moved) {
@@ -5881,6 +6689,9 @@ updateBeaconIntro(now);
       EL.stage.style.cursor = idx >= 0 ? 'pointer' : 'grab';
       applyHoverFx(prev, idx);
     }
+    /* 日地视角：行星悬停高亮（与信标同一套"指针移动才重算"的节奏） */
+    const pidx = pickPlanet();
+    if (pidx !== S.planetHover) applyPlanetHoverFx(S.planetHover, pidx);
   }
 
   const w = EL.stage.clientWidth;
@@ -6213,8 +7024,9 @@ function amap3dInfoHtml(kindId, item) {
     [T('amap3d.ov.evTime', '时间'), ev.as_of ? maFmtTime(ev.as_of) : T('amap3d.ov.evMissing', '未提供')],
     [T('amap3d.ov.evMode', '数据模式'), amap3dModeText(ev.data_mode)],
   ];
-  if (Number.isFinite(ev.distance)) rows.push([T('amap3d.ov.evDistance', '距离'), Math.round(ev.distance) + ' m']);
-  if (Number.isFinite(ev.duration)) rows.push([T('amap3d.ov.evDuration', '耗时'), Math.round(ev.duration) + ' s']);
+  if (Number.isFinite(ev.distance) && ev.distance > 0) rows.push([T('amap3d.ov.evDistance', '距离'), Math.round(ev.distance) + ' m']);
+  /* 应急就医按分钟读才接近答辩口径；1 分钟以内仍用秒，避免出现 0 min */
+  if (Number.isFinite(ev.duration) && ev.duration > 0) rows.push([T('amap3d.ov.evDuration', '耗时'), ev.duration >= 60 ? Math.round(ev.duration / 60) + ' min' : Math.round(ev.duration) + ' s']);
   if (item.gap) rows.push([T('amap3d.ov.evGap', '缺口'), maEscapeHtml(amap3dGapText(item.gap))]);
   const title = item.name || T(def.labelKey, def.text);
   return '<div class="ov-info"><h4>' + maEscapeHtml(title) + '</h4><dl>'
@@ -6332,12 +7144,20 @@ function amap3dBuildOv(bundle) {
     if (!amap3dOvOn('route')) { gap('route', r.mode, 'layer_off'); continue; }
     const gate = amap3dGeomOk('route', r);
     if (!gate.ok) { gap('route', r.mode, gate.reason); continue; }
+    const emergency = r.mode === 'driving-emergency';
     const line = new AMap.Polyline({
-      path: gate.path, strokeColor: '#6fb1ff', strokeWeight: 4, strokeOpacity: 0.9, showDir: true, zIndex: 115,
+      path: gate.path, strokeColor: emergency ? '#ff6b6b' : '#6fb1ff', strokeWeight: emergency ? 5 : 4, strokeOpacity: 0.9, showDir: true, zIndex: 115,
       lineJoin: 'round',
     });
     line.setExtData({ kind: 'route', evidence: r.evidence || {}, name: r.mode });
-    line.on('click', () => amap3dOpenInfo('route', { name: String(r.mode), evidence: r.evidence, gap: Number.isFinite(r.distance) ? '' : 'no_geometry' }, gate.path[0]));
+    /* 距离与耗时挂在路线对象上，证据卡只读 evidence；不合并进 evidence 就只剩来源与时间 */
+    const routeEvidence = Object.assign({}, r.evidence || {}, { distance: r.distance, duration: r.duration });
+    const routeName = emergency
+      ? T('amap3d.routeEmergency', '应急就医路线') + (r.evidence && r.evidence.destination ? ' → ' + r.evidence.destination : '')
+      : String(r.mode);
+    line.on('click', () => amap3dOpenInfo('route', {
+      name: routeName, evidence: routeEvidence, gap: Number.isFinite(r.distance) ? '' : 'no_geometry',
+    }, gate.path[0]));
     ov.polylines.push(line);
     map.add(line);
     count('route');
@@ -6557,7 +7377,8 @@ function amap3dBundleForCity(city, opts) {
   AMAP3D.bundles[city.id] = bundle;
   return bundle;
 }
-/* JSAPI 补几何：行政区/商圈边界、周边 POI 坐标、步行路径。每城最多 3 次服务调用（配额可控，不轮询） */
+/* JSAPI 补几何：行政区/商圈边界、周边 POI 坐标、应急设施坐标、步行与应急驾车路径。
+   每城最多 5 次服务调用（配额可控，不轮询） */
 async function amap3dEnrichBundle(bundle) {
   const AMap = AMAP3D.AMap;
   if (!AMap || !bundle || !bundle.city || !AMAP3D.active) return;
@@ -6623,6 +7444,55 @@ async function amap3dEnrichBundle(bundle) {
       } else {
         amap3dSkipAdd(bundle, 'route', 'walking', 'no_geometry');
       }
+    }
+  }
+  /* 3.5 应急设施坐标：MCP 周边检索只回名称与地址、不带坐标，而 Driving 必须有终点几何。
+     这里用同城关键词检索补一批最近医院；拿不到就不跑 Driving，不编造终点。 */
+  const emergencyKw = keywords && keywords.emergency;
+  if (emergencyKw && bundle.anchor && center && typeof AMap.PlaceSearch === 'function'
+    && !bundle.points.some((p) => p && p.evidence && p.evidence.keywords === emergencyKw)) {
+    const psEmerg = new AMap.PlaceSearch({ city: city.name, citylimit: true, pageSize: 5, extensions: 'base' });
+    const rEmerg = await amap3dService((cb) => psEmerg.searchNearBy(emergencyKw, center, bundle.radius || 1500, cb));
+    if (AMAP3D.bundle !== bundle || !AMAP3D.active) return;
+    const poisEmerg = (rEmerg.result && rEmerg.result.poiList && rEmerg.result.poiList.pois) || [];
+    for (const poi of poisEmerg) {
+      const c = amap3dParseCoord(poi.location && (poi.location.lng + ',' + poi.location.lat));
+      if (!c) continue;
+      bundle.points.push({
+        id: String(poi.id || poi.name), name: String(poi.name || ''), kind: 'poi', coord: c,
+        evidence: { source: '高德 JS API 2.0 · PlaceSearch', tool: 'AMap.PlaceSearch', as_of: new Date().toISOString(), data_mode: 'realtime', keywords: emergencyKw },
+      });
+    }
+    if (!poisEmerg.length) amap3dSkipAdd(bundle, 'poi', emergencyKw, rEmerg.status === 'no_data' ? 'service_no_data' : 'service_error');
+  }
+  /* 4. 应急驾车：锚点 → 最近医院，官方 Driving 返回 path；用于「应急就医时间」证据，
+     与步行到店动线分开标注，避免把就医可达性混成日常可达性 */
+  const emergencyKeyword = keywords && keywords.emergency;
+  const emergencyPoint = emergencyKeyword
+    ? bundle.points.find((p) => p && p.kind === 'poi' && p.evidence && p.evidence.keywords === emergencyKeyword)
+    : null;
+  if (bundle.anchor && emergencyPoint && typeof AMap.Driving === 'function'
+    && !bundle.routes.some((r) => r.mode === 'driving-emergency')) {
+    const policy = (AMap.DrivingPolicy && AMap.DrivingPolicy.LEAST_TIME);
+    const drive = new AMap.Driving(Object.assign({ hideMarkers: true }, policy != null ? { policy } : {}));
+    const r = await amap3dService((cb) => drive.search([bundle.anchor.lng, bundle.anchor.lat], emergencyPoint.coord, cb));
+    if (AMAP3D.bundle !== bundle || !AMAP3D.active) return;
+    const route = r.result && r.result.routes && r.result.routes[0];
+    const pts = [];
+    for (const step of ((route && route.steps) || [])) {
+      if (Array.isArray(step.path)) for (const p of step.path) pts.push(p);
+    }
+    const path = amap3dLngLatPath(pts);
+    if (path) {
+      bundle.routes.push({
+        mode: 'driving-emergency', path, distance: Number(route.distance) || null, duration: Number(route.time) || null,
+        evidence: {
+          source: '高德 JS API 2.0 · Driving', tool: 'AMap.Driving', as_of: new Date().toISOString(), data_mode: 'realtime',
+          mode: 'driving-emergency', purpose: 'emergency_care', destination: emergencyPoint.name, keywords: emergencyKeyword,
+        },
+      });
+    } else {
+      amap3dSkipAdd(bundle, 'route', '应急就医', 'no_geometry');
     }
   }
   if (AMAP3D.bundle !== bundle || !AMAP3D.active) return; /* 切城/退出后不再回填旧包 */
@@ -12273,8 +13143,22 @@ const MA_SDG_MISSING = {
   finance: ['13.a 绿色气候基金资金动员 / 13.b 最不发达国家能力建设'],
   cross: ['9.1 韧性基础设施']
 };
-/* 由档案 a.sdg（climate_sdg 工具结果精简）构建 SDG 分组视图：
-   行 = { name, ref, val, year, missing }；un 系列（13.1.1/11.5.1）入 exposure 组 */
+/* climate_sdg 工具结果 → 报告/SDG 模块用的精简结构（单一事实源：档案落盘与报告渲染都走这里） */
+function maSdgBriefOf(results) {
+  const latest = maLatestResults(results || []);
+  const res = (latest.find((r) => r.tool === 'climate_sdg') || {}).result;
+  if (!(res && res.ok && res.evidence && Array.isArray(res.evidence.indicators) && res.evidence.indicators.length)) return null;
+  return {
+    country: (res.country && res.country.name_en) || '',
+    snapshot_version: res.evidence.snapshot_version || '',
+    as_of: res.evidence.as_of || '',
+    data_mode: maDataMode(res),
+    indicators: res.evidence.indicators,
+    un: Array.isArray(res.evidence.un) ? res.evidence.un : []
+  };
+}
+/* 由精简 SDG 结构构建分组视图：行 = { name, ref, val, year, missing }；
+   un 系列（13.1.1/11.5.1）入 exposure 组 */
 function maSdgGroups(sdg, lng) {
   const groups = {};
   MA_SDG_GROUPS.forEach((g) => { groups[g.key] = []; });
@@ -13723,7 +14607,7 @@ async function maExecuteSteps(steps, results, base) {
     const ok = !!(result && result.ok);
     const label = maStepLabel(meta, lang);
     results.push({ tool: step.tool, args: (step.args && typeof step.args === 'object') ? step.args : {}, label, result, ms });
-    maSecOnStep(results); /* 证据链/经营韧性逐条追加：只重绘这两块，其余板块不受影响 */
+    maSecOnStep(results); /* 证据链逐条追加 + 该工具所属模块独立收敛：只重绘这两块，其余板块不受影响 */
     maStepEmit(off + i, total, ok ? 'ok' : 'err', Object.assign({}, meta, result && result.note
       ? { noteKey: 'ma.step.resultWithNote', noteFallback: '{{note}} · {{ms}}ms', noteVars: { note: result.note, ms } }
       : { noteKey: ok ? 'ma.step.complete' : 'ma.step.failed', noteFallback: ok ? '完成 · {{ms}}ms' : '失败 · {{ms}}ms', noteVars: { ms } }));
@@ -13922,15 +14806,7 @@ function maFinalize(verdict, results, audit) {
   const pickAsOf = (pred) => latest.filter(pred).map((r) => r.result && r.result.as_of).filter(Boolean).sort().pop();
   const asOf = pickAsOf((r) => basisTools.has(r.tool)) || pickAsOf((r) => r.result && r.result.ok) || '';
   /* SDG 工具结果精简随档案下发：报告区数据驱动渲染 SDG 分组（旧档案无此字段则跳过该区） */
-  const sdgRes = (latest.find((r) => r.tool === 'climate_sdg') || {}).result;
-  const sdgBrief = (sdgRes && sdgRes.ok && sdgRes.evidence && Array.isArray(sdgRes.evidence.indicators) && sdgRes.evidence.indicators.length) ? {
-    country: (sdgRes.country && sdgRes.country.name_en) || '',
-    snapshot_version: sdgRes.evidence.snapshot_version || '',
-    as_of: sdgRes.evidence.as_of || '',
-    data_mode: maDataMode(sdgRes),
-    indicators: sdgRes.evidence.indicators,
-    un: Array.isArray(sdgRes.evidence.un) ? sdgRes.evidence.un : []
-  } : null;
+  const sdgBrief = maSdgBriefOf(latest);
   /* 整体来源模式（不含 SDG 快照）：live / sample / mixed / unknown / none —— 每项来源另见卡片 */
   const modeCount = { live: 0, sample: 0, snapshot: 0, unknown: 0 };
   for (const r of latest) {
@@ -14174,6 +15050,9 @@ async function maSubmit(text, opts) {
   maBus.emit('busy', true);
   maBus.emit('log-clear');
   maBus.emit('steps-clear');
+  /* 点击当帧给反馈：面板打开 + 规划占位行（在线模式下规划要等模型回包，空列表会被当成没响应） */
+  if (typeof maTogglePanel === 'function') maTogglePanel(true);
+  maStepsPlanning();
   try {
     const mode = await maEnsureMode(false);
     /* 预设演示：固定计划随请求一起下传（不经过规划器），四阶段编排与工具调用链路完全不变 */
@@ -14347,16 +15226,11 @@ function bizCardPaint(kind, animate) {
   /* 自上而下逐张落位：加载→就绪才播，首屏/切语言不播 */
   if (animate && prevState === 'loading' && view.state === 'ready') maSecReveal(el, BIZ_CARDS.indexOf(kind));
 }
-/* 加载环（SpinKit sk-chase 造型）：只在状态提示区出现，aria-hidden 交给文字状态播报 */
+/* 加载环（单元素转弧）：只在状态提示区出现，aria-hidden 交给文字状态播报 */
 function bizSpinner() {
   const box = document.createElement('span');
   box.className = 'sk-chase';
   box.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 6; i += 1) {
-    const dot = document.createElement('span');
-    dot.className = 'sk-chase-dot';
-    box.append(dot);
-  }
   return box;
 }
 function bizStatusView() {
@@ -14706,8 +15580,12 @@ function maRenderMode() {
 }
 maBus.on('state', (e) => {
   maRenderStateBadge(e.next);
-  /* 收束/退出研判（DONE/FALLBACK/AWAITING_USER/IDLE）即停全部步骤计时，杜绝残留与泄漏 */
-  if (e.next === 'DONE' || e.next === 'FALLBACK' || e.next === 'AWAITING_USER' || e.next === 'IDLE') maStepTimerStopAll();
+  /* 收束/退出研判（DONE/FALLBACK/AWAITING_USER/IDLE）即停全部步骤计时并清掉规划占位行，
+     杜绝残留与泄漏（规划失败/转入追问时占位行不能一直挂着转圈） */
+  if (e.next === 'DONE' || e.next === 'FALLBACK' || e.next === 'AWAITING_USER' || e.next === 'IDLE') {
+    maStepTimerStopAll();
+    maStepsPlanningClear();
+  }
 });
 maBus.on('mode', (m) => {
   maModeEvent = m;
@@ -14736,20 +15614,47 @@ function maStepTimerStopAll() {
 function maStepTimerStart(index, row, base, startedAt) {
   maStepTimerStop(index);
   const t0 = startedAt || performance.now();
-  const noteEl = row.children[2]; /* 复用既有 .st-note，不新增元素/样式/依赖 */
+  const noteEl = row.__note; /* 复用既有 .st-note，不新增元素/样式/依赖 */
   const id = setInterval(() => {
     /* 面板收起或行被后续事件重排时不写隐藏 DOM：执行器会为同一步骤重复 emit('step','run')，
        只停一次性 stopAll 挡不住重启，写入须以"当前可见"为前提 */
     if (!EL.maPanel || EL.maPanel.hidden || !row.isConnected) return;
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     noteEl.textContent = base + ' · ' + secs + 's';
-    row.title = (row.children[1].textContent + ' ' + noteEl.textContent).trim();
+    row.title = (row.__name.textContent + ' ' + noteEl.textContent).trim();
   }, 250);
   maStepTimers.set(index, { id, t0 });
 }
 maBus.on('steps-clear', () => { maStepTimerStopAll(); if (EL.maSteps) EL.maSteps.textContent = ''; });
+/* 规划阶段占位行：提交后当帧可见，填住"点击 → 执行开始"这段空窗（在线模式要等规划模型回包）。
+   真实步骤到达时先移除，否则步骤行按位置索引会被它顶掉，序号整体错位。 */
+function maStepsPlanning() {
+  if (!EL.maSteps) return;
+  if (EL.maSteps.querySelector('[data-plan="1"]')) return;
+  const row = document.createElement('li');
+  row.className = 'ma-step';
+  row.setAttribute('data-st', 'run');
+  row.setAttribute('data-plan', '1');
+  const ico = document.createElement('span');
+  ico.className = 'st-ico st-ring';
+  ico.append(maSecRing('1.1em'));
+  const name = document.createElement('b');
+  name.textContent = T('ma.state.planning', '规划中', {}, LANG);
+  const note = document.createElement('span');
+  note.className = 'st-note';
+  note.textContent = T('ma.stateWhy.planning', '生成研判计划', {}, LANG);
+  note.dir = 'auto';
+  row.append(ico, name, note);
+  row.title = (name.textContent + ' ' + note.textContent).trim();
+  EL.maSteps.appendChild(row);
+}
+function maStepsPlanningClear() {
+  const row = EL.maSteps && EL.maSteps.querySelector('[data-plan="1"]');
+  if (row) row.remove();
+}
 function maRenderStep(s) {
   if (!EL.maSteps) return;
+  maStepsPlanningClear();
   let row = EL.maSteps.children[s.index];
   if (!row) {
     row = document.createElement('li');
@@ -14758,19 +15663,25 @@ function maRenderStep(s) {
     const ico = document.createElement('span');
     ico.className = 'st-ico';
     const name = document.createElement('b');
+    const ring = document.createElement('span');
+    ring.className = 'st-ring';
     const note = document.createElement('span');
     note.className = 'st-note';
-    row.append(ico, name, note);
+    row.append(ico, name, ring, note);
+    row.__ico = ico; row.__name = name; row.__ring = ring; row.__note = note;
     EL.maSteps.appendChild(row);
   }
   row.__step = s;
   if (!row.__startedAt) row.__startedAt = performance.now();
   row.setAttribute('data-st', s.st);
-  row.children[0].textContent = s.st === 'ok' ? '✓' : (s.st === 'err' ? '✕' : (s.index + 1) + '.');
-  row.children[1].textContent = maStepLabel(s, LANG);
-  row.children[2].textContent = maStepNote(s, LANG);
-  row.children[2].dir = 'auto';
-  row.title = (row.children[1].textContent + ' ' + row.children[2].textContent).trim();
+  row.__ico.textContent = s.st === 'ok' ? '✓' : (s.st === 'err' ? '✕' : (s.index + 1) + '.');
+  row.__name.textContent = maStepLabel(s, LANG);
+  /* 运行中：环占格并开始转；终态：清空环内容但保留格位，逐行不跳高 */
+  if (s.st === 'run') { if (!row.__ring.firstChild) row.__ring.append(maSecRing('1.1em')); }
+  else row.__ring.textContent = '';
+  row.__note.textContent = maStepNote(s, LANG);
+  row.__note.dir = 'auto';
+  row.title = (row.__name.textContent + ' ' + row.__note.textContent).trim();
   /* 非终态起计时；终态即停并保留上面定格的最终 note（计时不覆盖红/绿/完成文案） */
   if (s.st === 'run') maStepTimerStart(s.index, row, maStepNote(s, LANG), row.__startedAt); else maStepTimerStop(s.index);
 }
@@ -14919,7 +15830,7 @@ function maSecReveal(node, index) {
     if (node.__reveal) node.__reveal.cancel();
     /* fill:backwards —— 延迟期间保持「未显现」，杜绝内容先闪一下再动 */
     node.__reveal = node.animate(
-      [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }],
+      [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }],
       { duration: dur, delay, easing: ease, fill: 'backwards' }
     );
   } catch (_err) { /* 不支持 WAAPI：直接呈现，不阻断内容 */ }
@@ -14951,6 +15862,34 @@ function maSecShell(st) {
     el.__head = head; el.__status = status; el.__body = body; el.__shell = true;
   }
   return el;
+}
+
+/* —— 统一加载视觉（单一实现路径）：所有数据模块共用同一个环与同一条状态行入口 ——
+   环是单元素转弧（只动 transform）；`data-anims=off` 与 prefers-reduced-motion 由 CSS 收起环，
+   文字状态照常可见，不把「加载中」演成别的意思。 */
+function maSecRing(size) {
+  const ring = document.createElement('span');
+  ring.className = 'sk-chase';
+  ring.setAttribute('aria-hidden', 'true');
+  if (size) ring.style.setProperty('--sk-size', size);
+  return ring;
+}
+/* 状态行只此一个写入口：loading 带环并复用同一环节点（重排不重启动画），其余状态只留文字 */
+function maSecStatus(st, text, kind) {
+  const el = st && st.el && st.el.__status;
+  if (!el) return;
+  const t = String(text == null ? '' : text);
+  el.className = 'ma-sec-status' + (kind === 'loading' ? ' is-loading' : '');
+  el.dataset.kind = kind || 'muted';
+  el.hidden = !t;
+  if (kind === 'loading') {
+    if (!el.__ring || !el.__ring.isConnected) { el.__ring = maSecRing('1.1em'); el.append(el.__ring); }
+    if (!el.__txt || !el.__txt.isConnected) { el.__txt = document.createTextNode(''); el.append(el.__txt); }
+    el.__txt.nodeValue = ' ' + t;
+    return;
+  }
+  el.textContent = t;
+  el.__ring = null; el.__txt = null;
 }
 
 /* 状态守卫：板块状态全部由数据派生（同一板块可能因新档案/回放/错误注入在任意两态间切换），
@@ -15002,10 +15941,23 @@ function maSecStepsOf(ctx) {
     src: (((r.result && r.result.sources) || []).map((s) => s && s.name).filter(Boolean)).slice(0, 3)
   }));
 }
+/* 卡片来源：档案自带 cards 优先；本轮执行中按已返回的工具结果即时派生（不再等 stepsDone），
+   这样每个灾种模块的结果一到就能出卡，不必等其他工具跑完。 */
 function maSecCardsOf(ctx) {
   if (ctx.a && Array.isArray(ctx.a.cards)) return ctx.a.cards;
-  if (ctx.stepsDone && MA_SEC.results.length) return maBuildCards(MA_SEC.results, ctx.lng);
+  if (MA_SEC.results.length) return maBuildCards(MA_SEC.results, ctx.lng);
   return [];
+}
+/* 单模块取卡：同一工具只取最新一张（重复上报不叠卡、不重建节点） */
+function maSecToolCards(ctx, tool) {
+  const list = (maSecCardsOf(ctx) || []).filter((c) => c && c.tool === tool);
+  return list.length ? [list[list.length - 1]] : [];
+}
+/* SDG 模块切面：档案自带 sdg 优先；执行中由 climate_sdg 的结果现算，不等整档 */
+function maSecSdgOf(ctx) {
+  if (ctx.a && ctx.a.sdg) return ctx.a.sdg;
+  if (!MA_SEC.results.length) return null;
+  return maSdgBriefOf(MA_SEC.results);
 }
 function maSecAdviceRows(ctx) {
   if (!ctx.a || ctx.legacy) return [];
@@ -15288,13 +16240,18 @@ function maPaintSpace(ctx, box) {
     box.append(row);
   }
 }
-function maPaintResilience(ctx, box, state) {
-  const lng = ctx.lng;
-  const cards = maSecCardsOf(ctx).slice(0, 10);
-  const grid = maSecCardsBox(box);
-  const n = maSecSync(grid, cards, (c) => c.tool, (c) => maSecCardNode(c, ctx.legacy, lng));
-  if (!n && state === 'loading') grid.append(maSkelCards(3));
-  return n;
+/* 单灾种模块的 paint：一格一卡，键控同步。
+   加载态只出骨架——数据已到但被最低显示时长挡着时也仍是骨架，避免"内容先露、动画再补"的自相矛盾 */
+function maPaintHazard(tool) {
+  return function maHazardPaint(ctx, box, state) {
+    const lng = ctx.lng;
+    const loading = state === 'loading';
+    const cards = loading ? [] : maSecToolCards(ctx, tool);
+    const grid = maSecCardsBox(box);
+    const n = maSecSync(grid, cards, (c) => c.tool, (c) => maSecCardNode(c, ctx.legacy, lng));
+    if (loading) grid.append(maSkelCards(1));
+    return n;
+  };
 }
 function maPaintExcluded(ctx, box) {
   const lng = ctx.lng;
@@ -15330,11 +16287,13 @@ function maPaintFindings(ctx, box) {
   }
 }
 function maPaintSdg(ctx, box) {
-  const a = ctx.a; const lng = ctx.lng;
+  const sdg = maSecSdgOf(ctx);
+  const lng = ctx.lng;
+  if (!sdg) return;
   const wrap = document.createElement('div');
   wrap.className = 'ma-sdg';
   box.append(wrap);
-  for (const g of maSdgGroups(a.sdg)) {
+  for (const g of maSdgGroups(sdg, ctx.lng)) {
     const gd = document.createElement('div');
     gd.className = 'ma-sdg-group';
     const gt = document.createElement('h6');
@@ -15378,7 +16337,7 @@ function maPaintSdg(ctx, box) {
   }
   const note = document.createElement('p');
   note.className = 'ma-sdg-note';
-  note.textContent = T('ma.sdg.note', '口径说明：以上指标均为国家层面公开数据（World Bank / UN Stats 本地快照{{version}}），用于背景对照，不代表城市级观测，不参与城市综合评级；指标内的参考分档不能推导城市即时风险。', { version: a.sdg.snapshot_version ? ' ' + a.sdg.snapshot_version : '' }, lng);
+  note.textContent = T('ma.sdg.note', '口径说明：以上指标均为国家层面公开数据（World Bank / UN Stats 本地快照{{version}}），用于背景对照，不代表城市级观测，不参与城市综合评级；指标内的参考分档不能推导城市即时风险。', { version: sdg.snapshot_version ? ' ' + sdg.snapshot_version : '' }, ctx.lng);
   wrap.appendChild(note);
 }
 function maPaintAdvice(ctx, box) {
@@ -15455,6 +16414,56 @@ function maPaintMeta(ctx, box) {
     + T('ma.report.metaTime', ' · 数据时刻 {{time}} · {{disclaimer}}', { time: maFmtTime(a.as_of), disclaimer: a.disclaimer || '' }, lng));
   box.append(meta);
 }
+
+/* —— 逐灾种数据模块：一块一工具、一块一状态、一块一骨架、一块一呈现 ——
+   需求点名的八个取数模块各占一块，禁止再合并进同一个大板块（合并后只能整块翻转，
+   单模块的"在取数 / 已完成"无从表达）。加载、最低时长、自上而下呈现全部走 maSecPaint 同一路径。 */
+const MA_SEC_HAZARDS = [
+  { id: 'hz-heat', tool: 'climate_heat', el: 'maSecHeat' },
+  { id: 'hz-air', tool: 'climate_air', el: 'maSecAir' },
+  { id: 'hz-flood', tool: 'climate_flood', el: 'maSecFlood' },
+  { id: 'hz-cyclones', tool: 'climate_cyclones', el: 'maSecCyclones' },
+  { id: 'hz-wildfire', tool: 'climate_wildfire', el: 'maSecWildfire' },
+  { id: 'hz-earthquakes', tool: 'climate_earthquakes', el: 'maSecEarth' },
+  { id: 'hz-disasters', tool: 'climate_disasters', el: 'maSecDisasters' }
+];
+/* 工具 → 板块：结果一回来就只排自己那一块，别的模块仍在加载，互不等 */
+const MA_SEC_TOOL_SEC = { climate_sdg: 'sdg' };
+MA_SEC_HAZARDS.forEach((h) => { MA_SEC_TOOL_SEC[h.tool] = h.id; });
+
+/* 模块标题：灾种名 + 该工具的取数目的（加载中也显示，用户一眼看到是哪一块在取数） */
+function maSecHazardHead(tool) {
+  return function maHazardHead(ctx) {
+    const box = document.createElement('h6');
+    box.className = 'ma-biz-sub ma-hz-head';
+    const glyph = document.createElement('span');
+    glyph.className = 'hz-glyph';
+    glyph.setAttribute('aria-hidden', 'true');
+    glyph.textContent = maHazardGlyph(tool);
+    box.append(glyph, document.createTextNode(maHazard(tool, ctx.lng)));
+    const why = T('ma.step.why.' + tool, '', {}, ctx.lng);
+    if (why) box.append(maEl('span', 'ma-hz-why', '· ' + why));
+    return box;
+  };
+}
+/* 单模块就绪判定：本工具结果到 → ready；收尾后仍无结果 → absent（未规划/被跳过，不占位） */
+function maSecHazardState(tool) {
+  return function maHazardState(ctx) {
+    if (maSecToolCards(ctx, tool).length) return { state: 'ready' };
+    if (ctx.a || MA_SEC.stepsDone) return { state: 'absent' };
+    return { state: 'loading' };
+  };
+}
+const MA_SEC_HAZARD_DEFS = MA_SEC_HAZARDS.map((h) => ({
+  id: h.id, el: h.el, stage: 'tool', list: true,
+  aria: (ctx) => maHazard(h.tool, ctx.lng) + (T('ma.step.why.' + h.tool, '', {}, ctx.lng) ? ' · ' + T('ma.step.why.' + h.tool, '', {}, ctx.lng) : ''),
+  head: maSecHazardHead(h.tool),
+  slice: (ctx) => ({ tool: h.tool, cards: maSecToolCards(ctx, h.tool) }),
+  evaluate: maSecHazardState(h.tool),
+  skeleton: (ctx, box) => { maSecCardsBox(box).append(maSkelCards(1)); },
+  tail: () => maSkelCards(1).firstElementChild,
+  paint: maPaintHazard(h.tool)
+}));
 
 /* —— 板块定义：字段切面 / 就绪阶段 / 空错判定 / 骨架 / 标题 —— */
 const MA_SEC_DEFS = [
@@ -15568,20 +16577,8 @@ const MA_SEC_DEFS = [
     },
     paint: maPaintSpace
   },
-  {
-    id: 'resilience', el: 'maSecResilience', stage: 'exec', list: true,
-    aria: (ctx) => T('business.report.resilienceSec', '四、经营韧性（原七类气候风险子工具，证据结构与免责声明不变）', {}, ctx.lng),
-    head: (ctx) => maEl('h5', 'ma-sec', T('business.report.resilienceSec', '四、经营韧性（原七类气候风险子工具，证据结构与免责声明不变）', {}, ctx.lng)),
-    slice: (ctx) => maSecCardsOf(ctx),
-    evaluate: (ctx) => {
-      if (!ctx.stepsDone && !ctx.a) return { state: 'loading' };
-      const cards = maSecCardsOf(ctx);
-      return { state: cards.length ? 'ready' : 'empty' };
-    },
-    skeleton: (ctx, box) => { maSecCardsBox(box).append(maSkelCards(3)); },
-    tail: () => maSkelCards(1).firstElementChild,
-    paint: maPaintResilience
-  },
+  /* 八个逐灾种数据模块：高温/空气/洪涝/气旋/野火/地震/多灾种各自一块（SDG 见下） */
+  ...MA_SEC_HAZARD_DEFS,
   {
     id: 'excluded', el: 'maSecExcluded', stage: 'biz',
     aria: (ctx) => T('business.report.excluded', '五、不可达维度（不参与加权，已单列）', {}, ctx.lng),
@@ -15623,15 +16620,25 @@ const MA_SEC_DEFS = [
     paint: maPaintFindings
   },
   {
-    id: 'sdg', el: 'maSecSdg', stage: 'archive',
+    id: 'sdg', el: 'maSecSdg', stage: 'tool',
     aria: (ctx) => T('ma.sdg.mapping', 'SDG 指标映射（官方口径分组 · 均为国家层面数据）', {}, ctx.lng),
-    head: (ctx) => maEl('h5', 'ma-sec', T('ma.sdg.mapping', 'SDG 指标映射（官方口径分组 · 均为国家层面数据）', {}, ctx.lng)
-      + T('business.report.sdgNote', '（权重恒为 0，不参与商业评级）', {}, ctx.lng)),
-    slice: (ctx) => ctx.a && ctx.a.sdg ? { sdg: ctx.a.sdg } : null,
+    head: (ctx) => {
+      const box = document.createElement('h5');
+      box.className = 'ma-sec ma-hz-head';
+      box.append(maEl('span', 'ma-hz-name', T('ma.sdg.mapping', 'SDG 指标映射（官方口径分组 · 均为国家层面数据）', {}, ctx.lng)
+        + T('business.report.sdgNote', '（权重恒为 0，不参与商业评级）', {}, ctx.lng)));
+      /* SDG 卡不再单列，等级标记（背景 ◇）挂到模块标题上，信息不丢 */
+      const card = maSecToolCards(ctx, 'climate_sdg')[0];
+      if (card) { const bd = maCardBadge(card, ctx.legacy); box.append(maEl('span', 'ma-risk ' + bd.cls, bd.text)); }
+      return box;
+    },
+    /* 自身工具结果一到就出图，不再等整档落盘（等整档会让这一块白转很久） */
+    slice: (ctx) => { const sdg = maSecSdgOf(ctx); return sdg ? { sdg } : null; },
     evaluate: (ctx) => {
-      if (!ctx.a) return { state: 'loading' };
-      if (!ctx.a.sdg) return { state: 'absent' };
-      return { state: (ctx.a.sdg.indicators || []).length ? 'ready' : 'empty' };
+      const sdg = maSecSdgOf(ctx);
+      if (sdg) return { state: (sdg.indicators || []).length ? 'ready' : 'empty' };
+      if (ctx.a || MA_SEC.stepsDone) return { state: 'absent' };
+      return { state: 'loading' };
     },
     skeleton: (ctx, box) => {
       for (let i = 0; i < 2; i++) {
@@ -15712,6 +16719,18 @@ const MA_SEC_DEFS = [
   }
 ];
 
+/* 分组标题（"四、经营韧性"）：静态元素而非板块——它只承载文档层级，不承载数据，
+   因此不参与五态；只要七个灾种模块有一块可见就显示，全部无数据时收起，避免留下孤立标题 */
+function maSecSyncHzRule() {
+  const rule = document.getElementById('maSecHzRule');
+  if (!rule) return;
+  const any = MA_SEC_HAZARDS.some((h) => {
+    const st = MA_SEC.sections[h.id];
+    return st && st.el && !st.el.hidden;
+  });
+  if (rule.hidden === !any) return;
+  rule.hidden = !any;
+}
 function maSecInit() {
   for (const def of MA_SEC_DEFS) {
     const el = document.getElementById(def.el);
@@ -15730,6 +16749,8 @@ function maSecResolve(def, ctx, st) {
   }
 }
 function maSecStageReady(def, ctx) {
+  /* 逐工具模块：就绪与否由模块自身结果决定（不能等整轮收尾，否则单模块要先陪跑完其他工具） */
+  if (def.stage === 'tool') return true;
   if (def.stage === 'exec') return ctx.stepsDone || !!ctx.a;
   if (def.stage === 'biz') return ctx.bizDone || !!ctx.a;
   return !!ctx.a;
@@ -15766,23 +16787,25 @@ function maSecPaint(id) {
   el.dataset.state = out.state;
   const visible = out.state !== 'idle' && out.state !== 'absent';
   el.hidden = !visible;
+  maSecSyncHzRule();
   el.setAttribute('aria-busy', out.state === 'loading' ? 'true' : 'false');
   try { el.setAttribute('aria-label', def.aria ? def.aria(ctx) : ''); } catch (_err) { /* 标签失败不影响渲染 */ }
-  if (!visible) { el.__head.textContent = ''; el.__status.textContent = ''; el.__body.textContent = ''; return; }
+  if (!visible) { el.__head.textContent = ''; maSecStatus(st, '', 'muted'); el.__body.textContent = ''; return; }
   /* 标题：结构标题与数据无关，加载中也显示，保证层级不塌 */
   el.__head.textContent = '';
   let head = null;
   try { head = def.head ? def.head(ctx) : null; } catch (_err) { head = null; }
   el.__head.hidden = !head;
   if (head) el.__head.append(head);
-  /* 状态行：loading 仅给读屏（渐进时可见进度），empty/error 可见 */
+  /* 状态行：loading 可见（环 + 文案，用户点完立刻看得见在取数），empty/error 如实可见，ready 收起 */
   let status = out.message || '';
+  let kind = 'muted';
   if (!status && out.state === 'empty') status = T(def.emptyKey || 'ma.section.empty', def.emptyFallback || '本轮无该板块数据', {}, LANG);
   if (!status && out.state === 'loading') status = T('ma.section.loading', '加载中…', {}, LANG);
-  el.__status.textContent = status;
-  el.__status.dataset.kind = out.state === 'error' ? 'error' : out.state === 'empty' ? 'empty' : 'muted';
-  el.__status.className = 'ma-sec-status' + (out.state === 'loading' ? ' sr-only' : '');
-  el.__status.hidden = !status || out.state === 'ready';
+  if (out.state === 'loading') kind = 'loading';
+  else if (out.state === 'error') kind = 'error';
+  else if (out.state === 'empty') kind = 'empty';
+  maSecStatus(st, out.state === 'ready' ? '' : status, kind);
   /* 内容区：列表型自己做键控增量，其余整块重建（仍只动本块） */
   const more = el.__body.querySelector('[data-key="__more"]');
   if (more) more.remove();
@@ -15793,17 +16816,21 @@ function maSecPaint(id) {
       if (def.list && def.paint) n = def.paint(ctx, el.__body, 'loading');
       else if (def.skeleton) def.skeleton(ctx, el.__body);
       if (n) {
-        el.__status.textContent = T('ma.section.partial', '已取得 {{count}} 项，仍在加载…', { count: n }, LANG);
-        el.__status.className = 'ma-sec-status';
-        el.__status.hidden = false;
+        /* 这一块已有部分结果：环照旧在跑，只把文案换成进度，不新开一个加载态 */
+        maSecStatus(st, T('ma.section.partial', '已取得 {{count}} 项，仍在加载…', { count: n }, LANG), 'loading');
         const tail = def.tail ? def.tail() : null;
         if (tail) { tail.dataset.key = '__more'; el.__body.append(tail); }
       }
     } else if (out.state === 'ready') {
       if (def.list) def.paint(ctx, el.__body, 'ready');
       else { el.__body.textContent = ''; def.paint(ctx, el.__body); }
-      /* 自上而下逐块落位：下标取登记表位次，分阶段到达的块也不会乱序 */
-      if (prev === 'loading' || prev === 'error') maSecReveal(el.__body, maSecIndex(id));
+      /* 自上而下逐块落位：下标取登记表位次，分阶段到达的块也不会乱序；
+         标题（上）与内容（下）同延迟，整块从上方落入，不出现"标题先闪一下" */
+      if (prev === 'loading' || prev === 'error') {
+        const idx = maSecIndex(id);
+        maSecReveal(el.__head, idx);
+        maSecReveal(el.__body, idx);
+      }
     } else {
       el.__body.textContent = '';
     }
@@ -15845,19 +16872,24 @@ function maSecBeginRun(city) {
   const ans = document.getElementById('maSecAnswer');
   if (ans) { ans.hidden = true; ans.textContent = ''; }
   EL.maReport.hidden = false;
-  maSecScheduleAll();
+  /* 同步落一次加载态：离线样例可能在首个 rAF 前就把结果全部返回，若只排 rAF，
+     板块会从 idle 直接跳 ready（既不显加载，也丢掉最低时长与呈现动画） */
+  maSecFlush();
 }
+/* 单个工具返回：只排「它自己那一块」+ 证据链；其余模块仍在取数，互不拖累 */
 function maSecOnStep(results) {
   if (MA_SEC.phase !== 'exec') return;
   MA_SEC.results = results || [];
+  const last = results && results.length ? results[results.length - 1] : null;
+  const secId = last && MA_SEC_TOOL_SEC[last.tool];
+  if (secId) maSecSchedule(secId);
   maSecSchedule('chain');
-  maSecSchedule('resilience');
 }
 function maSecSetResults(results, done) {
   MA_SEC.results = results || [];
   MA_SEC.stepsDone = !!done;
-  maSecSchedule('chain');
-  maSecSchedule('resilience');
+  const ids = ['chain', 'sdg'].concat(MA_SEC_HAZARDS.map((h) => h.id));
+  for (const id of ids) maSecSchedule(id);
 }
 function maSecSetBusiness(biz, token) {
   if (maSecStale(token)) return false;
@@ -15881,6 +16913,9 @@ function maSecApplyArchive(a) {
   MA_SEC.revealSeq = 0;
   MA_SEC.phase = 'done';
   MA_SEC.archive = a || null;
+  /* 清掉上一轮在线结果：否则老档案（尤其不含 cards 的旧档）会把上一座城市/上一轮的卡片
+     重新画进各模块块，形成"串档" */
+  MA_SEC.results = [];
   MA_SEC.business = (a && a.business) || null;
   MA_SEC.bizDone = true; MA_SEC.stepsDone = true;
   MA_SEC.runLang = (a && normalizeLanguage(a.content_lang)) || maRunLang();
@@ -16680,7 +17715,7 @@ maBus.on('report', (archive) => { try { amap3dOnReport(archive); } catch (err) {
 
 if (new URLSearchParams(location.search).has('ma_debug')) {
   window.__MA = { MA, maBus, selfTest: maSelfTest, callTool: maCallTool, localPlan: maLocalPlan, state: () => MA.state, renderReport: maRenderReport, brief: maBriefText, auditEvidence: maAuditEvidence, reassess: maReassess, sdgGroups: maSdgGroups, timerCount: () => maStepTimers.size,
-    sections: { defs: MA_SEC_DEFS, state: MA_SEC, paintCount: MA_SEC.paintCount, apply: maSecApplyArchive, begin: maSecBeginRun, setBiz: maSecSetBusiness, abort: maSecAbort, flush: maSecFlush, paint: maSecPaint, bizError: maSecBusinessError } };
+    sections: { defs: MA_SEC_DEFS, state: MA_SEC, paintCount: MA_SEC.paintCount, apply: maSecApplyArchive, begin: maSecBeginRun, setBiz: maSecSetBusiness, setResults: maSecSetResults, onStep: maSecOnStep, abort: maSecAbort, flush: maSecFlush, paint: maSecPaint, bizError: maSecBusinessError } };
   /* 覆盖物调试口：只读查看 + 手动注入证据包（验收用例用；不进任何生产路径） */
   window.__AMAP3D_OV = {
     kinds: AMAP3D_OVERLAY_KINDS, state: AMAP3D, selftest: amap3dSelfTest, supported: amap3dSupported, enable: setAmap3D,
@@ -16701,9 +17736,11 @@ async function loadLibraries() {
   let THREE = null;
   let source = '';
   /* 本地 vendor（importmap）优先，失败按 CDN 次要镜像回退（锁定同版本） */
+  /* ?renderer=webgl 调试参数：直接取 WebGL 构建（three.module.js），用于验收最终兜底链路 */
+  const preferWebGL = RENDERER_FORCE === 'webgl';
   try {
-    THREE = await import('three');
-    if (THREE && THREE.Scene) source = 'three.webgpu';
+    THREE = await import(preferWebGL ? 'three-webgl' : 'three');
+    if (THREE && THREE.Scene) source = preferWebGL ? 'three.module' : 'three.webgpu';
     else THREE = null;
   } catch (err) { THREE = null; }
   if (!THREE) {
@@ -16730,15 +17767,19 @@ async function loadLibraries() {
   if (!THREE) throw new Error('three-load-failed');
 
   let OrbitControls = null;
-  try {
-    const m = await import('three/addons/controls/OrbitControls.js');
-    OrbitControls = m && m.OrbitControls ? m.OrbitControls : null;
-  } catch (err) { OrbitControls = null; }
-  if (!OrbitControls) {
+  /* ?renderer=webgl 时 THREE 来自 three.module.js，而 addons 内部 import 的是 'three'（WebGPU 构建）：
+     两份实例混用会出问题，故该调试模式下改用项目自带的兜底控制器 */
+  if (!preferWebGL) {
     try {
-      const m = await import(CFG.THREE_ADDONS_MIRROR + 'controls/OrbitControls.js');
+      const m = await import('three/addons/controls/OrbitControls.js');
       OrbitControls = m && m.OrbitControls ? m.OrbitControls : null;
     } catch (err) { OrbitControls = null; }
+    if (!OrbitControls) {
+      try {
+        const m = await import(CFG.THREE_ADDONS_MIRROR + 'controls/OrbitControls.js');
+        OrbitControls = m && m.OrbitControls ? m.OrbitControls : null;
+      } catch (err) { OrbitControls = null; }
+    }
   }
 
   ROOT.setAttribute('data-three', source);
@@ -16761,6 +17802,45 @@ async function boot() {
 
   S.raycaster = new S.THREE.Raycaster();
   buildBeacons(S.THREE, CITIES);
+  buildPlanetLabels(); /* 行星标签（可聚焦 button）：依赖 S.planets 与 #orbitLabels，就绪后随语言刷新 */
+  /* 调试口（?orbit_debug）：仅供 work/orbit-scenarios.mjs 读取内部状态做验收，非稳定 API */
+  if (new URLSearchParams(location.search).has('orbit_debug')) {
+    window.__ORBIT = {
+      S, CFG, PLANETS, orbitFit, camDuration, planetById, planetVisible, focusPosition,
+      snapshot() {
+        const c = S.camera;
+        const proj = (v) => { const t = v.clone().project(c); return { x: (t.x + 1) / 2, y: (1 - t.y) / 2, z: t.z }; };
+        return {
+          view: S.view, focus: S.focus, locked: S.inputLocked, transitioning: !!S.camTween,
+          rendererKind: S.rendererKind || '',
+          pos: c.position.toArray(), quat: c.quaternion.toArray(), fov: c.fov,
+          fx: { orbit: S.camFx.orbit, planet: S.camFx.planet, card: S.camFx.card },
+          controlsEnabled: S.controls ? !!S.controls.enabled : null,
+          animsOn: !!S.animsOn,
+          dwarfOn: !!S.dwarfOn,
+          solarChildren: S.solar ? S.solar.children.length : 0,
+          cardHidden: EL.planetCard ? EL.planetCard.hidden : null,
+          cardName: EL.pcName ? EL.pcName.textContent : '',
+          cardDistance: EL.pcDistance ? EL.pcDistance.textContent : '',
+          cardPeriod: EL.pcPeriod ? EL.pcPeriod.textContent : '',
+          planets: S.planets.map((p) => ({
+            id: p.def.id,
+            visible: planetVisible(p),
+            px: p.px,
+            screen: proj(p.world),
+            meshVisible: p.mesh ? p.mesh.visible : null,
+            lod: p.lod,
+            label: p.labelEl ? {
+              text: p.labelEl.textContent,
+              vis: p.labelEl.style.visibility,
+              pressed: p.labelEl.getAttribute('aria-pressed'),
+              hover: p.labelEl.classList.contains('is-hover')
+            } : null
+          }))
+        };
+      }
+    };
+  }
   buildPanel(CITIES, DATA.exhibition);
   if (typeof maApplyBeaconRisk === 'function') maApplyBeaconRisk(); /* 恢复跨会话风险标注（信标+展签角标） */
   if (EL.cntFeatured) EL.cntFeatured.textContent = T('list.count.featured', CITIES.length + ' 城');
@@ -16832,10 +17912,19 @@ async function boot() {
     announce(CFG.TERM_ON ? '黄昏线已开启' : '黄昏线已关闭');
   });
   ROOT.setAttribute('data-view', 'earth');
-  if (EL.viewEarth) EL.viewEarth.addEventListener('click', () => setView('earth'));
-  if (EL.viewOrbit) EL.viewOrbit.addEventListener('click', () => setView('orbit'));
-  if (EL.btnYear) EL.btnYear.addEventListener('click', toggleYearPlay);
+  /* 视角 / 公转按钮：过渡期间一律不响应（全局输入锁），避免中途改动摄像机状态 */
+  if (EL.viewEarth) EL.viewEarth.addEventListener('click', () => { if (!S.inputLocked) setView('earth'); });
+  if (EL.viewOrbit) EL.viewOrbit.addEventListener('click', () => { if (!S.inputLocked) setView('orbit'); });
+  if (EL.btnYear) EL.btnYear.addEventListener('click', () => { if (!S.inputLocked) toggleYearPlay(); });
   if (EL.btnNow) EL.btnNow.addEventListener('click', setSimNow);
+  /* 行星信息卡片：返回太阳系全景 / 关闭（同走输入锁） */
+  if (EL.pcBack) EL.pcBack.addEventListener('click', () => { if (!S.inputLocked) backToSystem(); });
+  if (EL.pcClose) EL.pcClose.addEventListener('click', () => { if (!S.inputLocked) backToSystem(); });
+  if (EL.tglDwarf) EL.tglDwarf.addEventListener('click', () => {
+    setDwarf(!S.dwarfOn);
+    store.set('dwarf', S.dwarfOn ? 'on' : 'off');
+    announce(S.dwarfOn ? T('announce.dwarfOn', '已显示矮行星图层（冥王星）') : T('announce.dwarfOff', '已隐藏矮行星图层'));
+  });
   if (EL.tglSun) EL.tglSun.addEventListener('click', () => {
     setSunDemo(!CFG.SUN_ON);
     store.set('sun', CFG.SUN_ON ? 'on' : 'off');
@@ -17103,6 +18192,8 @@ async function boot() {
   if (store.get('atmo') === 'on') setAtmoGlow(true);
   if (store.get('term') === 'on') setTermGlow(true);
   if (store.get('sun') === 'off') setSunDemo(false);
+  /* 矮行星图层回读：非法值静默回退默认（关闭） */
+  if (store.get('dwarf') === 'on') setDwarf(true);
   /* 上帝视角回读：boot 稳定后延迟启用（首次会懒加载引擎），失败自动回弹且不落盘；
      URL 带 #ge_share= 时优先于持久化状态（分享直达，坏串回退常规恢复） */
   if (!GE.locked) {

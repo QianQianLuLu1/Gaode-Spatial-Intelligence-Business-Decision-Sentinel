@@ -116,11 +116,11 @@ node work/fix-china-boundary.mjs --check  # 底图数据合规断言，不等于
 
 ## 分区加载与呈现动画（2026-12-04 新增）
 
-本轮把「商业决策台」拆成 7 个分区，并给报告区 15 块与决策台补齐加载生命周期（最低显示时长、自上而下呈现）。动效造型参考了三个 MIT 项目，**都只沿用造型与关键帧语义，没有复制源码、没有放入 `vendor/`、没有新增 npm 或运行时依赖**，因此不承担再分发义务；若日后改为直接引用其源码或样式文件，须在此补记版本、许可并保留版权声明。
+本轮把「商业决策台」拆成 7 个分区，并给报告区各块与决策台补齐加载生命周期（最低显示时长、自上而下呈现）。动效造型参考了三个 MIT 项目，**都只沿用造型与关键帧语义，没有复制源码、没有放入 `vendor/`、没有新增 npm 或运行时依赖**，因此不承担再分发义务；若日后改为直接引用其源码或样式文件，须在此补记版本、许可并保留版权声明。
 
 - **[skeleton-screen-css](https://github.com/nullilac/skeleton-screen-css) 1.1.0（MIT © nullilac）**——沿用其「行盒 + 宽度阶梯 + 微光」骨架版式。本轮新增 `.bizCard-skel`（三卡骨架）、`.bizCard-skel .is-value`（首行按数值行高 1.9em）与 `maSkelLine` 复用，宽度与行高仍按本项目 `--line`、`--r-xs`、`--t-skim`、`--t-breath` 重写，未拷贝其 CSS。
-- **[SpinKit](https://github.com/tobiasahlin/SpinKit) 2.0.1（MIT © Tobias Ahlin）**——`sk-chase` 造型（6 个点依次旋转）用作「状态提示区」与对比行内联加载环；关键帧 `skChaseDot`（80%/100% 旋转 360°）与 `skChasePulse`（scale 1→.45→1）为本项目按造型重写，只动 `transform/opacity`，未引入其 CSS 文件。
-- **[AOS (Animate On Scroll)](https://github.com/michalsnik/aos) 2.3.4（MIT © Michał Sajnóg）**——只借用其 `fade-down`（8px 位移 + 透明度）过渡语义来描述「自上而下逐块落位」，实际由原生 Web Animations API（`element.animate`）按 `--t-in`/`--ease`/`--t-step` 令牌驱动，**没有**引入其 JS 运行时与滚动监听。
+- **[SpinKit](https://github.com/tobiasahlin/SpinKit) 2.0.1（MIT © Tobias Ahlin）**——参考其加载指示的形态，落地为单元素转弧 `.sk-chase`（1em 圆 + `.14em` 缺口边框 + `skChaseSpin` 0.9s 线性旋转，`will-change:transform` 只占一个合成层），用作「状态提示区」、对比行内联加载环，以及报告区每个数据模块块状态行里的加载环与步骤行环（2026-12-04 第二轮：报告区由 15 块拆为 21 块，八个取数模块各自成块，环成为模块级统一加载视觉）；未引入其 CSS 文件，也未再渲染其六点结构（小尺寸下点状环读不出"在转"）。
+- **[AOS (Animate On Scroll)](https://github.com/michalsnik/aos) 2.3.4（MIT © Michał Sajnóg）**——只借用其 `fade-down`（10px 位移 + 透明度，原为 8px，2026-12-04 第二轮加大到 10px 让"自上而下"更可感）过渡语义来描述「自上而下逐块落位」，实际由原生 Web Animations API（`element.animate`）按 `--t-in`/`--ease`/`--t-step` 令牌驱动，**没有**引入其 JS 运行时与滚动监听。
 
 评估后**未采用**的同类方案及理由：
 
@@ -129,3 +129,5 @@ node work/fix-china-boundary.mjs --check  # 底图数据合规断言，不等于
 - [NProgress](https://github.com/rstacruz/nprogress) 0.2.0（MIT）：顶部进度条语义与「分区独立加载」不匹配，且会造成「整页在等一个数」的错觉。
 
 本轮资产变更：`index.html` 新增两个设计令牌 `--t-hold`/`--t-step`、骨架/加载环/呈现相关 CSS 与决策台分区 JS；`src/locales/*.json` 每种语言新增 6 个键并重建 `resources.generated.js`；`offline-preview/` 重建。**无新增 npm 依赖、无新增第三方包、无 vendor 变更**。
+
+2026-12-04 第二轮（模块拆分 + 统一加载视觉）资产变更：`index.html` 报告区由 15 块拆为 21 块（新增 7 个逐灾种模块块，SDG 改为逐工具就绪）、`--t-hold` 由 `.6s` 调到 `.8s`、新增模块标题/加载环/步骤环样式与 `maSecRing`/`maSecStatus`/`maSecHazard*` JS；`work/sec-scenarios.mjs`、`work/motion-scenarios.mjs`、`work/gui-check.mjs` 断言随板块数派生；`AGENTS.md`、本文件同步；`offline-preview/` 重建。**仍未新增 npm 依赖、未新增第三方包、未改 `vendor/`、未新增语言键**。

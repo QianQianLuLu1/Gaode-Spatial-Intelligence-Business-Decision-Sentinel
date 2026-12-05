@@ -68,7 +68,7 @@
 | `terrain: true`（3D 地形图，需 v2.1Beta） | **未启用**，仅文档标注为可选 |
 | `AMap.convertFrom()`（GPS/其他坐标转高德） | **未调用**：本项目各坐标源均为 WGS84 自有数据，统一走 `coord.mjs`；保留为后续外部坐标源的入口 |
 | `AMap.Geocoder` 地理编码插件 | **未调用**：地理编码/逆地理一律走 MCP `maps_geo` / `maps_regeocode` |
-| `AMap.Driving` / `AMap.Transfer` / `AMap.Riding` | **未调用**：路径事实走 MCP `maps_direction_*`，容器侧走 CLI `route` |
+| `AMap.Driving` / `AMap.Transfer` / `AMap.Riding` | `Driving` **已调用**（应急就医路线，2026-12-05 在线实测通过，见 §2 与 `work/driving-evidence-2026-12-05/`）；`Transfer` / `Riding` 仍未调用，公交与骑行事实走 MCP `maps_direction_*` |
 | Loca 数据可视化 / AMapUI 组件库 / 独立 3D 热力产品 | **未调用** |
 | `amap-cli-skill`（CLI 工具链） | 阶段零登记为 Skill 能力；运行时指令样板来自该技能，Web 端不执行其代码 |
 | `@amap-lbs/amap-gui`（桌面容器） | 已接入 `serve.mjs` 转发与双屏面板（见 §2「CLI / GUI」），容器本身由使用者在终端启动 |

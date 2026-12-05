@@ -24,8 +24,8 @@ const DEFAULT_TIMEOUT_MS = 12000;
 const PROTOCOL_VERSION = '2025-06-18';
 const MAX_BODY_BYTES = 16 * 1024;
 const CACHE_MAX = 200;
-const RATE_CAPACITY = 6;          /* 突发上限（自建） */
-const RATE_REFILL_PER_MIN = 12;   /* 补充速率（自建） */
+const RATE_CAPACITY = 24;          /* 突发上限（自建）：对齐选址工作台 3 候选 × 8 次预算 */
+const RATE_REFILL_PER_MIN = 60;   /* 补充速率（自建）：约 1 次/秒，不替代高德官方配额 */
 
 const TTL_MS = {
   maps_weather: 10 * 60_000,

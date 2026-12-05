@@ -1,10 +1,10 @@
 {
-  "capturedAt": "2026-12-04T10:44:44.881Z",
+  "capturedAt": "2026-12-04T19:33:37.910Z",
   "mode": "after",
   "base": "http://localhost:8912",
-  "holdMs": 646.7000000003725,
-  "firstLoadingMs": 63.40000000037253,
-  "shifts": 0.0745035113383059,
+  "holdMs": 853,
+  "firstLoadingMs": 80.70000000000005,
+  "shifts": 0.07311271058384773,
   "anims": [
     {
       "tag": "card:selection",
@@ -62,8 +62,33 @@
       "duration": 420
     },
     {
-      "tag": "sec:resilience",
+      "tag": "sec:hz-heat",
       "delay": 300,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-air",
+      "delay": 360,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-flood",
+      "delay": 420,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-wildfire",
+      "delay": 480,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-earthquakes",
+      "delay": 480,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-disasters",
+      "delay": 480,
       "duration": 420
     },
     {
@@ -127,8 +152,33 @@
       "duration": 420
     },
     {
-      "tag": "sec:resilience",
+      "tag": "sec:hz-heat",
       "delay": 300,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-air",
+      "delay": 360,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-flood",
+      "delay": 420,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-wildfire",
+      "delay": 480,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-earthquakes",
+      "delay": 480,
+      "duration": 420
+    },
+    {
+      "tag": "sec:hz-disasters",
+      "delay": 480,
       "duration": 420
     },
     {
@@ -176,7 +226,7 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
@@ -187,7 +237,7 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
@@ -198,7 +248,7 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
@@ -209,7 +259,7 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
@@ -220,7 +270,7 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
@@ -231,7 +281,7 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
@@ -242,7 +292,7 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
@@ -253,7 +303,7 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
@@ -264,7 +314,7 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
@@ -275,361 +325,337 @@
         "playbook": "empty"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
-      "t": 2,
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 0,
+      "cards": {
+        "selection": "empty",
+        "district": "empty",
+        "playbook": "empty"
+      },
+      "sec": {
+        "idle": 21
+      }
+    },
+    {
+      "t": 3,
       "cards": {
         "selection": "loading",
         "district": "loading",
         "playbook": "loading"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
-      "t": 19,
+      "t": 25,
       "cards": {
         "selection": "loading",
         "district": "loading",
         "playbook": "loading"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
-      "t": 30,
+      "t": 31,
       "cards": {
         "selection": "loading",
         "district": "loading",
         "playbook": "loading"
       },
       "sec": {
-        "idle": 15
+        "idle": 21
       }
     },
     {
-      "t": 63,
+      "t": 81,
       "cards": {
         "selection": "loading",
         "district": "loading",
         "playbook": "loading"
       },
       "sec": {
-        "loading": 15
+        "loading": 21
       }
     },
     {
-      "t": 69,
+      "t": 103,
       "cards": {
         "selection": "loading",
         "district": "loading",
         "playbook": "loading"
       },
       "sec": {
-        "loading": 15
+        "loading": 21
       }
     },
     {
-      "t": 102,
+      "t": 109,
       "cards": {
         "selection": "loading",
         "district": "loading",
         "playbook": "loading"
       },
       "sec": {
-        "loading": 15
+        "loading": 21
       }
     },
     {
-      "t": 108,
+      "t": 142,
       "cards": {
         "selection": "loading",
         "district": "loading",
         "playbook": "loading"
       },
       "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 113,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 124,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 130,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 136,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 141,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 147,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 152,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 158,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 163,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 169,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 180,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 15
-      }
-    },
-    {
-      "t": 191,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 202,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 208,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 236,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 241,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 247,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 252,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 258,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 263,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 269,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 275,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
-      }
-    },
-    {
-      "t": 280,
-      "cards": {
-        "selection": "loading",
-        "district": "loading",
-        "playbook": "loading"
-      },
-      "sec": {
-        "loading": 13,
-        "empty": 1,
-        "absent": 1
+        "loading": 21
       }
     }
   ],
@@ -718,7 +744,37 @@
         "bodyH": 0
       },
       {
-        "id": "resilience",
+        "id": "hz-heat",
+        "state": "idle",
+        "bodyH": 0
+      },
+      {
+        "id": "hz-air",
+        "state": "idle",
+        "bodyH": 0
+      },
+      {
+        "id": "hz-flood",
+        "state": "idle",
+        "bodyH": 0
+      },
+      {
+        "id": "hz-cyclones",
+        "state": "idle",
+        "bodyH": 0
+      },
+      {
+        "id": "hz-wildfire",
+        "state": "idle",
+        "bodyH": 0
+      },
+      {
+        "id": "hz-earthquakes",
+        "state": "idle",
+        "bodyH": 0
+      },
+      {
+        "id": "hz-disasters",
         "state": "idle",
         "bodyH": 0
       },
@@ -768,7 +824,7 @@
         "bodyH": 0
       }
     ],
-    "reportText": "\n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n    "
+    "reportText": "\n      \n      \n      \n      \n      \n      \n      四、经营韧性（原七类气候风险子工具，证据结构与免责声明不变）\n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n      \n    "
   },
   "loading": {
     "status": "正在研判 五一广场…",
@@ -855,19 +911,49 @@
         "bodyH": 142
       },
       {
-        "id": "resilience",
+        "id": "hz-heat",
         "state": "loading",
-        "bodyH": 253
+        "bodyH": 81
+      },
+      {
+        "id": "hz-air",
+        "state": "loading",
+        "bodyH": 81
+      },
+      {
+        "id": "hz-flood",
+        "state": "loading",
+        "bodyH": 81
+      },
+      {
+        "id": "hz-cyclones",
+        "state": "loading",
+        "bodyH": 81
+      },
+      {
+        "id": "hz-wildfire",
+        "state": "loading",
+        "bodyH": 81
+      },
+      {
+        "id": "hz-earthquakes",
+        "state": "loading",
+        "bodyH": 81
+      },
+      {
+        "id": "hz-disasters",
+        "state": "loading",
+        "bodyH": 81
       },
       {
         "id": "excluded",
-        "state": "empty",
-        "bodyH": 0
+        "state": "loading",
+        "bodyH": 33
       },
       {
         "id": "observed",
-        "state": "absent",
-        "bodyH": 0
+        "state": "loading",
+        "bodyH": 12
       },
       {
         "id": "findings",
@@ -905,7 +991,7 @@
         "bodyH": 28
       }
     ],
-    "reportText": "长沙 商业研判与经营韧性\n\n正在加载……\n\n二、三类商业输出（规则模型自算，阈值公开）\n\n正在加载……\n\nB 商圈韧性（木桶最低口径，逐维公开）\n\n正在加载……\n\nC 应急经营预案（按已评级灾种生成，参考性质）\n\n正在加载……\n\n三、空间事实（高德，GCJ-02；原始返回片段已截断）\n\n正在加载……\n\n四、经营韧性（原七类气候风险子工具，证据结构与免责声明不变）\n\n正在加载……\n\n五、不可达维度（不参与加权，已单列）\n\n- 无不可达项（全部在采工具均取得响应或按缺证据记录）\n\n正在加载……\n\nSDG 指标映射（官方口径分组 · 均为国家层面数据）（权重恒为 0，不参与商业评级）\n\n正在加载……\n\n行动建议（静态规则表 · 参考性质，不构成官方防灾指令）\n\n正在加载……\n\n证据链（工具调用轨迹）\n\n正在加载……\n\n正在加载……\n\n正在加载……\n\n正在加载……"
+    "reportText": "长沙 商业研判与经营韧性\n\n正在加载……\n\n二、三类商业输出（规则模型自算，阈值公开）\n\n正在加载……\n\nB 商圈韧性（木桶最低口径，逐维公开）\n\n正在加载……\n\nC 应急经营预案（按已评级灾种生成，参考性质）\n\n正在加载……\n\n三、空间事实（高德，GCJ-02；原始返回片段已截断）\n\n正在加载……\n\n四、经营韧性（原七类气候风险子工具，证据结构与免责声明不变）\n热\n高温热浪\n· 评估高温与低温风险\n\n正在加载……\n\n气\n空气质量\n· 评估 PM2.5 空气质量\n\n正在加载……\n\n洪\n极端降水与洪涝\n· 读取洪涝预报背景\n\n正在加载……\n\n风\n气旋大风\n· 检查活跃气旋影响\n\n正在加载……\n\n火\n野火\n· 检查周界与火灾热点\n\n正在加载……\n\n震\n地震\n· 检查近期地震距离\n\n正在加载……\n\n灾\n多灾种预警\n· 汇总 GDACS 官方预警\n\n正在加载……\n\n五、不可达维度（不参与加权，已单列）\n\n正在加载……\n\n正在加载……\n\n正在加载……\n\nSDG 指标映射（官方口径分组 · 均为国家层面数据）（权重恒为 0，不参与商业评级）\n\n正在加载……\n\n行动建议（静态规则表 · 参考性质，不构成官方防灾指令）\n\n正在加载……\n\n证据链（工具调用轨迹）\n\n正在加载……\n\n正在加载……\n\n正在加载……\n\n正在加载……"
   },
   "ready": {
     "status": "",
@@ -992,9 +1078,39 @@
         "bodyH": 1477
       },
       {
-        "id": "resilience",
+        "id": "hz-heat",
         "state": "ready",
-        "bodyH": 1973
+        "bodyH": 186
+      },
+      {
+        "id": "hz-air",
+        "state": "ready",
+        "bodyH": 239
+      },
+      {
+        "id": "hz-flood",
+        "state": "ready",
+        "bodyH": 269
+      },
+      {
+        "id": "hz-cyclones",
+        "state": "absent",
+        "bodyH": 0
+      },
+      {
+        "id": "hz-wildfire",
+        "state": "ready",
+        "bodyH": 285
+      },
+      {
+        "id": "hz-earthquakes",
+        "state": "ready",
+        "bodyH": 185
+      },
+      {
+        "id": "hz-disasters",
+        "state": "ready",
+        "bodyH": 222
       },
       {
         "id": "excluded",
@@ -1042,7 +1158,7 @@
         "bodyH": 101
       }
     ],
-    "reportText": "高风险（冻结样例）\n长沙 商业研判与经营韧性\n\n内容语言：中文（zh）\n\n综合口径：参与评级 3 项（冻结样例：高温热浪、空气质量、地震）。覆盖不足/未评估 7 项（amap_geo、极端降水与洪涝、野火、多灾种预警、amap_around_search、amap_direction_walking、amap_direction_transit）。SDG 为国家层面背景，不参与城市评级。\n\n【样例/快照口径·非实时观测】依据长沙 3 项可评级灾种证据（冻结样例），整体评定为高风险（取最严口径）。另有 7 项覆盖不足或调用失败，未纳入评级（不等于低风险）。规划与汇报为本地规则模板。\n\n二、三类商业输出（规则模型自算，阈值公开）\n△ 门店选址分 54\n覆盖度 100%｜置信度 高｜基准 冻结样例\n\n锚点：芙蓉区（adcode 430102，GCJ-02 112.987363,28.194129）\n\n检索口径：业态「商场」·枢纽「地铁站」·应急「医院」\n\n客流基座\n○ 30\n权重 0.22｜证据 1 条\n竞品压力\n◑ 65\n权重 0.18｜证据 1 条\n可达性\n✓ 85\n权重 0.22｜证据 2 条\n经营韧性\n△ 53\n权重 0.26｜证据 4 条\n业态聚集度\n○ 30\n权重 0.12｜证据 1 条\nB 商圈韧性（木桶最低口径，逐维公开）\n△ 等级 C\n气候暴露\nC\n权重 0.35｜证据 3 条\n空间冗余\nB\n权重 0.2｜证据 2 条\n应急资源\nA\n权重 0.2｜证据 1 条\n交通连通\nB\n权重 0.15｜证据 2 条\n替代供给\n覆盖不足（未给分）\n权重 0.1｜证据 0 条｜未执行驾车路径\nC 应急经营预案（按已评级灾种生成，参考性质）\n✓ 高温热浪 · 低风险\n触发阈值：高温：≥35℃ 中 / ≥37℃ 高 / ≥40℃ 严重（中央气象台高温预警分级参考）；低温：≤0℃ 中 / ≤-10℃ 高 / ≤-20℃ 严重（2026-12-04 02:00 UTC+8 · Open-Meteo Forecast · 冻结样例）\n△ 空气质量 · 高风险\n触发阈值：PM2.5（µg/m³）：≤35 低 / ≤75 中 / ≤150 高 / >150 严重（GB 3095-2012 24h 口径）（2026-12-04 02:00 UTC+8 · Open-Meteo Air Quality · 冻结样例）\n✓ 地震 · 低风险\n触发阈值：震级×距离矩阵：M≥6.5 且 ≤150km 严重 / M≥5.5 且 ≤200km 高 / M≥4.5 且 ≤300km 中；其余为低（2026-12-04 02:09 UTC+8 · USGS Earthquake Catalog（FDSN） · 冻结样例）\n未生成预案：极端降水与洪涝（后端判定覆盖不足）\n未生成预案：气旋大风（未调用该工具）\n未生成预案：野火（后端判定覆盖不足）\n未生成预案：多灾种预警（后端判定覆盖不足）\n三、空间事实（高德，GCJ-02；原始返回片段已截断）\n冻结样例\nmaps_geo\n来源：高德地图 MCP Server｜时间：2026-12-04 01:25 UTC+8｜GCJ-02\n原始片段：{\"results\":[{\"country\":\"中国\",\"province\":\"湖南省\",\"city\":\"长沙市\",\"citycode\":\"0731\",\"district\":\"芙蓉区\",\"street\":[],\"number\":[],\"adcode\":\"430102\",\"location\":\"112.987363,28.194129\",\"level\":\"住宅区\"},{\"country\":\"中国\",\n冻结样例\nclimate_heat\n来源：Open-Meteo Forecast｜时间：2026-12-04 02:00 UTC+8｜—\n原始片段：{\"value\":16.8,\"unit\":\"℃\",\"metric\":\"current_temperature\",\"threshold\":\"高温：≥35℃ 中 / ≥37℃ 高 / ≥40℃ 严重（中央气象台高温预警分级参考）；低温：≤0℃ 中 / ≤-10℃ 高 / ≤-20℃ 严重\",\"as_of\":\"2026-12-03T18:00:00.000Z\",\"tmax\":25,\"tmin\":15.8\n冻结样例\nclimate_air\n来源：Open-Meteo Air Quality｜时间：2026-12-04 02:00 UTC+8｜—\n原始片段：{\"value\":75.8,\"unit\":\"µg/m³\",\"metric\":\"pm25_24h_mean\",\"threshold\":\"PM2.5（µg/m³）：≤35 低 / ≤75 中 / ≤150 高 / >150 严重（GB 3095-2012 24h 口径）\",\"window_start\":\"2026-12-02T18:00:00.000Z\",\"window_end\":\"2026-12-0\n冻结样例\nclimate_flood\n来源：Open-Meteo Flood（GloFAS）｜时间：2026-12-04 02:09 UTC+8｜—\n原始片段：{\"value\":711.85,\"unit\":\"m³/s\",\"metric\":\"forecast_peak_discharge\",\"threshold\":\"尚无经验证的洪水分级基线；集合预报中位数仅描述预报成员分布\",\"as_of\":\"2026-12-03T18:09:37.785Z\",\"time_kind\":\"retrieved\",\"date\":\"2026-12-03\",\"median\":703\n冻结样例\nclimate_earthquakes\n来源：USGS Earthquake Catalog（FDSN）｜时间：2026-12-04 02:09 UTC+8｜—\n原始片段：{\"value\":null,\"unit\":\"M\",\"threshold\":\"震级×距离矩阵：M≥6.5 且 ≤150km 严重 / M≥5.5 且 ≤200km 高 / M≥4.5 且 ≤300km 中；其余为低\",\"as_of\":\"2026-12-03T18:09:37.785Z\",\"time_kind\":\"retrieved\",\"count\":0,\"nearest_km\":null,\"radi\n冻结样例\nclimate_wildfire\n来源：NIFC WFIGS 当前过火周界｜时间：2026-12-04 02:09 UTC+8｜—\n原始片段：{\"value\":null,\"unit\":\"km（最近周界）\",\"threshold\":\"周界：最近 ≤20km 严重 / ≤50km 高 / ≤150km 中；热点：50km 内 ≥20 处严重 / ≥5 处高；取最坏，无则低\",\"as_of\":\"2026-12-03T18:09:37.785Z\",\"time_kind\":\"retrieved\",\"fires\":[],\"perimeter_cou\n冻结样例\nclimate_disasters\n来源：GDACS 全球灾害事件｜时间：2026-12-04 02:09 UTC+8｜—\n原始片段：{\"value\":0,\"unit\":\"个\",\"threshold\":\"GDACS 官方 alertlevel：Red 严重 / Orange 高 / Green 低；按查询半径内事件取最坏\",\"as_of\":\"2026-12-03T18:09:37.785Z\",\"time_kind\":\"retrieved\",\"count_global\":16,\"nearest_km\":null,\"radius_k\n冻结样例\nmaps_around_search\n来源：高德地图 MCP Server｜时间：2026-12-04 01:25 UTC+8｜GCJ-02\n原始片段：{\"pois\":[{\"id\":\"B0HAM71MQT\",\"name\":\"长沙世茂52+\",\"address\":\"建湘路393号世茂环球金融中心裙楼\",\"typecode\":\"060101\",\"photo\":\"https://aos-comment.amap.com/B0HAM71MQT/comment/content_media_external_file_648032_ss__176948693\n冻结样例\nmaps_around_search\n来源：高德地图 MCP Server｜时间：2026-12-04 01:25 UTC+8｜GCJ-02\n原始片段：{\"pois\":[{\"id\":\"BV10231017\",\"name\":\"芙蓉广场(地铁站)\",\"address\":\"2号线\",\"typecode\":\"150500\",\"photo\":\"https://aos-comment.amap.com/BV10231017/comment/content_media_external_file_100021302_1767166754459_02106134\n冻结样例\nmaps_around_search\n来源：高德地图 MCP Server｜时间：2026-12-04 01:26 UTC+8｜GCJ-02\n原始片段：{\"pois\":[{\"id\":\"B0GUJ5P2E3\",\"name\":\"长沙和谐医院\",\"address\":\"芙蓉中路二段16号东泉井综合楼10号1-5层\",\"typecode\":\"090100\",\"photo\":\"http://store.is.autonavi.com/showpic/113d04a1d8cf2ab97866d5425aa2df11\"},{\"id\":\"B0MRU6JH53\",\"\n冻结样例\nmaps_direction_walking\n来源：高德地图 MCP Server｜时间：2026-12-04 01:26 UTC+8｜GCJ-02\n原始片段：{\"route\":{\"origin\":\"112.987363,28.194129\",\"destination\":\"112.984666,28.194886\",\"paths\":[{\"distance\":448,\"duration\":358,\"steps\":[{\"instruction\":\"向东南步行32米右转\",\"road\":\"\",\"distance\":32,\"orientation\":\"东南\",\"\n冻结样例\nmaps_direction_transit\n来源：高德地图 MCP Server｜时间：2026-12-04 01:26 UTC+8｜GCJ-02\n原始片段：{\"origin\":\"112.987363,28.194129\",\"destination\":\"112.984666,28.194886\",\"distance\":\"348\",\"transits\":[]}\n四、经营韧性（原七类气候风险子工具，证据结构与免责声明不变）\na\namap_geo\n覆盖不足\n来源待核实\n关键数值：—\n阈值：原文（中文）：—（背景指标不分级）\n来源：原文（中文）：高德地图 MCP Server · 数据时刻：2026-12-04 01:25 UTC+8 · 样例采集：2026-12-04 01:25 UTC+8\na\namap_around_search\n覆盖不足\n来源待核实\n关键数值：—\n阈值：原文（中文）：—（背景指标不分级）\n来源：原文（中文）：高德地图 MCP Server · 数据时刻：2026-12-04 01:26 UTC+8 · 样例采集：2026-12-04 01:25 UTC+8\na\namap_direction_walking\n覆盖不足\n来源待核实\n关键数值：—\n阈值：原文（中文）：—（背景指标不分级）\n来源：原文（中文）：高德地图 MCP Server · 数据时刻：2026-12-04 01:26 UTC+8 · 样例采集：2026-12-04 01:25 UTC+8\na\namap_direction_transit\n覆盖不足\n来源待核实\n关键数值：—\n阈值：原文（中文）：—（背景指标不分级）\n来源：原文（中文）：高德地图 MCP Server · 数据时刻：2026-12-04 01:26 UTC+8 · 样例采集：2026-12-04 01:25 UTC+8\n热\n高温热浪\n低风险\n冻结样例\n关键数值：原文（中文）：当前 16.8 ℃（今日 15.8～25 ℃）\n阈值：原文（中文）：高温：≥35℃ 中 / ≥37℃ 高 / ≥40℃ 严重（中央气象台高温预警分级参考）；低温：≤0℃ 中 / ≤-10℃ 高 / ≤-20℃ 严重\n来源：Open-Meteo Forecast · 数据时刻：2026-12-04 02:00 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n气\n空气质量\n高风险\n冻结样例\n关键数值：原文（中文）：PM2.5 24h 均值 75.8 µg/m³（有效 24/24 小时）；当前 91 µg/m³（仅参考，不参与评级）\n原文（中文）：统计窗口 2026-12-02T18:00:00.000Z 至 2026-12-03T18:00:00.000Z（UTC，左闭右开）。Open-Meteo 为模型产品，不是官方地面站监测\n阈值：原文（中文）：PM2.5（µg/m³）：≤35 低 / ≤75 中 / ≤150 高 / >150 严重（GB 3095-2012 24h 口径）\n来源：Open-Meteo Air Quality · 数据时刻：2026-12-04 02:00 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n洪\n极端降水与洪涝\n覆盖不足\n冻结样例\n关键数值：原文（中文）：预报期峰值流量 711.85 m³/s（模型预报，非河道实测）\n原文（中文）：GloFAS 流量为模型预报；集合中位数只描述预报成员分布，不是历史气候基线。预报日期 2026-12-03 至 2026-12-07。上游未提供统一观测时点，数据时刻为查询快照时间，不是事件发生时间\n缺口：原文（中文）：缺少经验证的洪水分级基线，当前仅提供河流流量预报\n阈值：原文（中文）：尚无经验证的洪水分级基线；集合预报中位数仅描述预报成员分布\n来源：Open-Meteo Flood（GloFAS） · 数据时刻：2026-12-04 02:09 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n火\n野火\n覆盖不足\n冻结样例\n关键数值：原文（中文）：未取得可用于本城的火情证据（周界记录 0 处）\n原文（中文）：上游未提供统一观测时点，数据时刻为查询快照时间，不是事件发生时间\n缺口：原文（中文）：未配置服务端密钥 CLIMATE_FIRMS_MAP_KEY，FIRMS 热点子源未参与评估。原文（中文）：WFIGS 为美国周界数据，空结果不能证明目标区域低风险\n阈值：原文（中文）：周界：最近 ≤20km 严重 / ≤50km 高 / ≤150km 中；热点：50km 内 ≥20 处严重 / ≥5 处高；取最坏，无则低\n来源：原文（中文）：NIFC WFIGS 当前过火周界 · 数据时刻：2026-12-04 02:09 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n震\n地震\n低风险\n冻结样例\n关键数值：原文（中文）：300 km / 7 天内 0 条记录\n原文（中文）：上游未提供统一观测时点，数据时刻为查询快照时间，不是事件发生时间\n阈值：原文（中文）：震级×距离矩阵：M≥6.5 且 ≤150km 严重 / M≥5.5 且 ≤200km 高 / M≥4.5 且 ≤300km 中；其余为低\n来源：USGS Earthquake Catalog（FDSN） · 数据时刻：2026-12-04 02:09 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n灾\n多灾种预警\n覆盖不足\n冻结样例\n关键数值：原文（中文）：500 km 内 0 个事件（全球 16）\n原文（中文）：上游未提供统一观测时点，数据时刻为查询快照时间，不是事件发生时间\n缺口：原文（中文）：GDACS DR 数据不可用\n阈值：原文（中文）：GDACS 官方 alertlevel：Red 严重 / Orange 高 / Green 低；按查询半径内事件取最坏\n来源：原文（中文）：GDACS 全球灾害事件 · 数据时刻：2026-12-04 02:09 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n五、不可达维度（不参与加权，已单列）\n\n- 无不可达项（全部在采工具均取得响应或按缺证据记录）\n\n覆盖不足\namap_geo：—\n低风险\n高温热浪：当前 16.8 ℃（今日 15.8～25 ℃）\n高风险\n空气质量：PM2.5 24h 均值 75.8 µg/m³（有效 24/24 小时）；当前 91 µg/m³（仅参考，不参与评级）\n覆盖不足\n极端降水与洪涝：预报期峰值流量 711.85 m³/s（模型预报，非河道实测）\n低风险\n地震：300 km / 7 天内 0 条记录\n覆盖不足\n野火：未取得可用于本城的火情证据（周界记录 0 处）\n覆盖不足\n多灾种预警：500 km 内 0 个事件（全球 16）\n背景指标\nSDG 背景指标：8 项国家层面背景指标（快照 v1）\nSDG 指标映射（官方口径分组 · 均为国家层面数据）（权重恒为 0，不参与商业评级）\n暴露与损失\nSDG 13.1 · 交叉 11.5\nSDG 13.1.1/11.5.1\n灾害死亡与失踪人数\n国家层面\n591 人 · 2023 年\nSDG 13.1.1/11.5.1\n原文（中文）：灾害受灾人数\n国家层面\n1683703 人 · 2023 年\n治理与减排政策\nSDG 13.2\nSDG 13.2.2\nCO₂人均排放\n国家层面\n9.315 吨/人 · 2024 年\nSDG 13.2.2\n温室气体总排放\n国家层面\n15536.122 Mt CO₂当量 · 2024 年\n预警与教育能力\nSDG 13.3\n13.3.1 气候教育融入国家课程 / 13.3.2 气候科学能力建设\n无公开可比数据\n国际资金与能力建设（背景）\nSDG 13.a / 13.b\n13.a 绿色气候基金资金动员 / 13.b 最不发达国家能力建设\n无公开可比数据\n交叉指标\nSDG 3.9 · 9.1\nSDG 3.9.1\nPM2.5 年均暴露\n国家层面\n31.992 µg/m³ · 2023 年\n9.1 韧性基础设施\n无公开可比数据\n社会经济背景\n国家层面\nSDG 7.2.1\n可再生能源消费占比\n国家层面\n15.2 % · 2021 年\n人均一次能源消耗\n国家层面\n2850.942 kg 石油当量 · 2023 年\n人均GDP（PPP）\n国家层面\n29333.331 国际元 · 2025 年\n总人口\n国家层面\n1406585000 人 · 2025 年\n城镇人口占比\n国家层面\n66.343 % · 2025 年\n\n口径说明：以上指标均为国家层面公开数据（World Bank / UN Stats 本地快照 v1），用于背景对照，不代表城市级观测，不参与城市综合评级；指标内的参考分档不能推导城市即时风险。\n\n行动建议（静态规则表 · 参考性质，不构成官方防灾指令）\n高温热浪·低风险（冻结样例）\n维持正常作息，关注每日气温预报即可。\n空气质量·高风险（冻结样例）\n建议儿童与心肺疾病患者减少外出，外出佩戴口罩。\n地震·低风险（冻结样例）\n保持常规抗震设防与演练频次。\n证据链（工具调用轨迹）\n✓\namap_geo\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 41ms\n✓\n高温热浪\nOpen-Meteo Forecast · 冻结样例 · 已评级 · 5ms\n✓\n空气质量\nOpen-Meteo Air Quality · 冻结样例 · 已评级 · 4ms\n✓\n极端降水与洪涝\nOpen-Meteo Flood（GloFAS） · 冻结样例 · 覆盖不足 · 3ms\n✓\n地震\nUSGS Earthquake Catalog（FDSN） · 冻结样例 · 已评级 · 2ms\n✓\n野火\n原文（中文）：NIFC WFIGS 当前过火周界 · 冻结样例 · 覆盖不足 · 3ms\n✓\n多灾种预警\n原文（中文）：GDACS 全球灾害事件 · 冻结样例 · 覆盖不足 · 12ms\n✓\nSDG 背景指标\nWorld Bank Open Data API、UN SDG Indicators Database（UN Stats SDG API） · 背景快照 · 背景指标 · 10ms\n✓\namap_around_search\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 10ms\n✓\namap_around_search\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 6ms\n✓\namap_around_search\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 9ms\n✓\namap_direction_walking\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 10ms\n机器校验：8 项提示 —— amap_geo：冻结样例口径（采集于 2026-12-03T17:25:57.226Z），非实时空间事实。climate_heat：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_air：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_flood：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_earthquakes：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_wildfire：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_disasters：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。amap_around_search：冻结样例口径（采集于 2026-12-03T17:25:57.226Z），非实时空间事实\n复制简报\n下载 .md\n打印\n\n离线演示模式 · 规划/汇报：本地规则模板 · 数据来源模式：冻结样例（样例采集于 2026-12-04 02:09 UTC+8）来源 · 数据时刻 2026-12-04 02:09 UTC+8 · 研判由多智能体内核自动生成，风险等级由后端公开阈值规则计算（口径见各卡片），行动建议仅供参考，不构成官方防灾指令。"
+    "reportText": "高风险（冻结样例）\n长沙 商业研判与经营韧性\n\n内容语言：中文（zh）\n\n综合口径：参与评级 3 项（冻结样例：高温热浪、空气质量、地震）。覆盖不足/未评估 7 项（amap_geo、极端降水与洪涝、野火、多灾种预警、amap_around_search、amap_direction_walking、amap_direction_transit）。SDG 为国家层面背景，不参与城市评级。\n\n【样例/快照口径·非实时观测】依据长沙 3 项可评级灾种证据（冻结样例），整体评定为高风险（取最严口径）。另有 7 项覆盖不足或调用失败，未纳入评级（不等于低风险）。规划与汇报为本地规则模板。\n\n二、三类商业输出（规则模型自算，阈值公开）\n△ 门店选址分 54\n覆盖度 100%｜置信度 高｜基准 冻结样例\n\n锚点：芙蓉区（adcode 430102，GCJ-02 112.987363,28.194129）\n\n检索口径：业态「商场」·枢纽「地铁站」·应急「医院」\n\n客流基座\n○ 30\n权重 0.22｜证据 1 条\n竞品压力\n◑ 65\n权重 0.18｜证据 1 条\n可达性\n✓ 85\n权重 0.22｜证据 2 条\n经营韧性\n△ 53\n权重 0.26｜证据 4 条\n业态聚集度\n○ 30\n权重 0.12｜证据 1 条\nB 商圈韧性（木桶最低口径，逐维公开）\n△ 等级 C\n气候暴露\nC\n权重 0.35｜证据 3 条\n空间冗余\nB\n权重 0.2｜证据 2 条\n应急资源\nA\n权重 0.2｜证据 1 条\n交通连通\nB\n权重 0.15｜证据 2 条\n替代供给\n覆盖不足（未给分）\n权重 0.1｜证据 0 条｜未执行驾车路径\nC 应急经营预案（按已评级灾种生成，参考性质）\n✓ 高温热浪 · 低风险\n触发阈值：高温：≥35℃ 中 / ≥37℃ 高 / ≥40℃ 严重（中央气象台高温预警分级参考）；低温：≤0℃ 中 / ≤-10℃ 高 / ≤-20℃ 严重（2026-12-04 02:00 UTC+8 · Open-Meteo Forecast · 冻结样例）\n△ 空气质量 · 高风险\n触发阈值：PM2.5（µg/m³）：≤35 低 / ≤75 中 / ≤150 高 / >150 严重（GB 3095-2012 24h 口径）（2026-12-04 02:00 UTC+8 · Open-Meteo Air Quality · 冻结样例）\n✓ 地震 · 低风险\n触发阈值：震级×距离矩阵：M≥6.5 且 ≤150km 严重 / M≥5.5 且 ≤200km 高 / M≥4.5 且 ≤300km 中；其余为低（2026-12-04 02:09 UTC+8 · USGS Earthquake Catalog（FDSN） · 冻结样例）\n未生成预案：极端降水与洪涝（后端判定覆盖不足）\n未生成预案：气旋大风（未调用该工具）\n未生成预案：野火（后端判定覆盖不足）\n未生成预案：多灾种预警（后端判定覆盖不足）\n三、空间事实（高德，GCJ-02；原始返回片段已截断）\n冻结样例\nmaps_geo\n来源：高德地图 MCP Server｜时间：2026-12-04 01:25 UTC+8｜GCJ-02\n原始片段：{\"results\":[{\"country\":\"中国\",\"province\":\"湖南省\",\"city\":\"长沙市\",\"citycode\":\"0731\",\"district\":\"芙蓉区\",\"street\":[],\"number\":[],\"adcode\":\"430102\",\"location\":\"112.987363,28.194129\",\"level\":\"住宅区\"},{\"country\":\"中国\",\n冻结样例\nclimate_heat\n来源：Open-Meteo Forecast｜时间：2026-12-04 02:00 UTC+8｜—\n原始片段：{\"value\":16.8,\"unit\":\"℃\",\"metric\":\"current_temperature\",\"threshold\":\"高温：≥35℃ 中 / ≥37℃ 高 / ≥40℃ 严重（中央气象台高温预警分级参考）；低温：≤0℃ 中 / ≤-10℃ 高 / ≤-20℃ 严重\",\"as_of\":\"2026-12-03T18:00:00.000Z\",\"tmax\":25,\"tmin\":15.8\n冻结样例\nclimate_air\n来源：Open-Meteo Air Quality｜时间：2026-12-04 02:00 UTC+8｜—\n原始片段：{\"value\":75.8,\"unit\":\"µg/m³\",\"metric\":\"pm25_24h_mean\",\"threshold\":\"PM2.5（µg/m³）：≤35 低 / ≤75 中 / ≤150 高 / >150 严重（GB 3095-2012 24h 口径）\",\"window_start\":\"2026-12-02T18:00:00.000Z\",\"window_end\":\"2026-12-0\n冻结样例\nclimate_flood\n来源：Open-Meteo Flood（GloFAS）｜时间：2026-12-04 02:09 UTC+8｜—\n原始片段：{\"value\":711.85,\"unit\":\"m³/s\",\"metric\":\"forecast_peak_discharge\",\"threshold\":\"尚无经验证的洪水分级基线；集合预报中位数仅描述预报成员分布\",\"as_of\":\"2026-12-03T18:09:37.785Z\",\"time_kind\":\"retrieved\",\"date\":\"2026-12-03\",\"median\":703\n冻结样例\nclimate_earthquakes\n来源：USGS Earthquake Catalog（FDSN）｜时间：2026-12-04 02:09 UTC+8｜—\n原始片段：{\"value\":null,\"unit\":\"M\",\"threshold\":\"震级×距离矩阵：M≥6.5 且 ≤150km 严重 / M≥5.5 且 ≤200km 高 / M≥4.5 且 ≤300km 中；其余为低\",\"as_of\":\"2026-12-03T18:09:37.785Z\",\"time_kind\":\"retrieved\",\"count\":0,\"nearest_km\":null,\"radi\n冻结样例\nclimate_wildfire\n来源：NIFC WFIGS 当前过火周界｜时间：2026-12-04 02:09 UTC+8｜—\n原始片段：{\"value\":null,\"unit\":\"km（最近周界）\",\"threshold\":\"周界：最近 ≤20km 严重 / ≤50km 高 / ≤150km 中；热点：50km 内 ≥20 处严重 / ≥5 处高；取最坏，无则低\",\"as_of\":\"2026-12-03T18:09:37.785Z\",\"time_kind\":\"retrieved\",\"fires\":[],\"perimeter_cou\n冻结样例\nclimate_disasters\n来源：GDACS 全球灾害事件｜时间：2026-12-04 02:09 UTC+8｜—\n原始片段：{\"value\":0,\"unit\":\"个\",\"threshold\":\"GDACS 官方 alertlevel：Red 严重 / Orange 高 / Green 低；按查询半径内事件取最坏\",\"as_of\":\"2026-12-03T18:09:37.785Z\",\"time_kind\":\"retrieved\",\"count_global\":16,\"nearest_km\":null,\"radius_k\n冻结样例\nmaps_around_search\n来源：高德地图 MCP Server｜时间：2026-12-04 01:25 UTC+8｜GCJ-02\n原始片段：{\"pois\":[{\"id\":\"B0HAM71MQT\",\"name\":\"长沙世茂52+\",\"address\":\"建湘路393号世茂环球金融中心裙楼\",\"typecode\":\"060101\",\"photo\":\"https://aos-comment.amap.com/B0HAM71MQT/comment/content_media_external_file_648032_ss__176948693\n冻结样例\nmaps_around_search\n来源：高德地图 MCP Server｜时间：2026-12-04 01:25 UTC+8｜GCJ-02\n原始片段：{\"pois\":[{\"id\":\"BV10231017\",\"name\":\"芙蓉广场(地铁站)\",\"address\":\"2号线\",\"typecode\":\"150500\",\"photo\":\"https://aos-comment.amap.com/BV10231017/comment/content_media_external_file_100021302_1767166754459_02106134\n冻结样例\nmaps_around_search\n来源：高德地图 MCP Server｜时间：2026-12-04 01:26 UTC+8｜GCJ-02\n原始片段：{\"pois\":[{\"id\":\"B0GUJ5P2E3\",\"name\":\"长沙和谐医院\",\"address\":\"芙蓉中路二段16号东泉井综合楼10号1-5层\",\"typecode\":\"090100\",\"photo\":\"http://store.is.autonavi.com/showpic/113d04a1d8cf2ab97866d5425aa2df11\"},{\"id\":\"B0MRU6JH53\",\"\n冻结样例\nmaps_direction_walking\n来源：高德地图 MCP Server｜时间：2026-12-04 01:26 UTC+8｜GCJ-02\n原始片段：{\"route\":{\"origin\":\"112.987363,28.194129\",\"destination\":\"112.984666,28.194886\",\"paths\":[{\"distance\":448,\"duration\":358,\"steps\":[{\"instruction\":\"向东南步行32米右转\",\"road\":\"\",\"distance\":32,\"orientation\":\"东南\",\"\n冻结样例\nmaps_direction_transit\n来源：高德地图 MCP Server｜时间：2026-12-04 01:26 UTC+8｜GCJ-02\n原始片段：{\"origin\":\"112.987363,28.194129\",\"destination\":\"112.984666,28.194886\",\"distance\":\"348\",\"transits\":[]}\n四、经营韧性（原七类气候风险子工具，证据结构与免责声明不变）\n热\n高温热浪\n· 评估高温与低温风险\n热\n高温热浪\n低风险\n冻结样例\n关键数值：原文（中文）：当前 16.8 ℃（今日 15.8～25 ℃）\n阈值：原文（中文）：高温：≥35℃ 中 / ≥37℃ 高 / ≥40℃ 严重（中央气象台高温预警分级参考）；低温：≤0℃ 中 / ≤-10℃ 高 / ≤-20℃ 严重\n来源：Open-Meteo Forecast · 数据时刻：2026-12-04 02:00 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n气\n空气质量\n· 评估 PM2.5 空气质量\n气\n空气质量\n高风险\n冻结样例\n关键数值：原文（中文）：PM2.5 24h 均值 75.8 µg/m³（有效 24/24 小时）；当前 91 µg/m³（仅参考，不参与评级）\n原文（中文）：统计窗口 2026-12-02T18:00:00.000Z 至 2026-12-03T18:00:00.000Z（UTC，左闭右开）。Open-Meteo 为模型产品，不是官方地面站监测\n阈值：原文（中文）：PM2.5（µg/m³）：≤35 低 / ≤75 中 / ≤150 高 / >150 严重（GB 3095-2012 24h 口径）\n来源：Open-Meteo Air Quality · 数据时刻：2026-12-04 02:00 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n洪\n极端降水与洪涝\n· 读取洪涝预报背景\n洪\n极端降水与洪涝\n覆盖不足\n冻结样例\n关键数值：原文（中文）：预报期峰值流量 711.85 m³/s（模型预报，非河道实测）\n原文（中文）：GloFAS 流量为模型预报；集合中位数只描述预报成员分布，不是历史气候基线。预报日期 2026-12-03 至 2026-12-07。上游未提供统一观测时点，数据时刻为查询快照时间，不是事件发生时间\n缺口：原文（中文）：缺少经验证的洪水分级基线，当前仅提供河流流量预报\n阈值：原文（中文）：尚无经验证的洪水分级基线；集合预报中位数仅描述预报成员分布\n来源：Open-Meteo Flood（GloFAS） · 数据时刻：2026-12-04 02:09 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n火\n野火\n· 检查周界与火灾热点\n火\n野火\n覆盖不足\n冻结样例\n关键数值：原文（中文）：未取得可用于本城的火情证据（周界记录 0 处）\n原文（中文）：上游未提供统一观测时点，数据时刻为查询快照时间，不是事件发生时间\n缺口：原文（中文）：未配置服务端密钥 CLIMATE_FIRMS_MAP_KEY，FIRMS 热点子源未参与评估。原文（中文）：WFIGS 为美国周界数据，空结果不能证明目标区域低风险\n阈值：原文（中文）：周界：最近 ≤20km 严重 / ≤50km 高 / ≤150km 中；热点：50km 内 ≥20 处严重 / ≥5 处高；取最坏，无则低\n来源：原文（中文）：NIFC WFIGS 当前过火周界 · 数据时刻：2026-12-04 02:09 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n震\n地震\n· 检查近期地震距离\n震\n地震\n低风险\n冻结样例\n关键数值：原文（中文）：300 km / 7 天内 0 条记录\n原文（中文）：上游未提供统一观测时点，数据时刻为查询快照时间，不是事件发生时间\n阈值：原文（中文）：震级×距离矩阵：M≥6.5 且 ≤150km 严重 / M≥5.5 且 ≤200km 高 / M≥4.5 且 ≤300km 中；其余为低\n来源：USGS Earthquake Catalog（FDSN） · 数据时刻：2026-12-04 02:09 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n灾\n多灾种预警\n· 汇总 GDACS 官方预警\n灾\n多灾种预警\n覆盖不足\n冻结样例\n关键数值：原文（中文）：500 km 内 0 个事件（全球 16）\n原文（中文）：上游未提供统一观测时点，数据时刻为查询快照时间，不是事件发生时间\n缺口：原文（中文）：GDACS DR 数据不可用\n阈值：原文（中文）：GDACS 官方 alertlevel：Red 严重 / Orange 高 / Green 低；按查询半径内事件取最坏\n来源：原文（中文）：GDACS 全球灾害事件 · 数据时刻：2026-12-04 02:09 UTC+8 · 样例采集：2026-12-04 02:09 UTC+8\n五、不可达维度（不参与加权，已单列）\n\n- 无不可达项（全部在采工具均取得响应或按缺证据记录）\n\n覆盖不足\namap_geo：—\n低风险\n高温热浪：当前 16.8 ℃（今日 15.8～25 ℃）\n高风险\n空气质量：PM2.5 24h 均值 75.8 µg/m³（有效 24/24 小时）；当前 91 µg/m³（仅参考，不参与评级）\n覆盖不足\n极端降水与洪涝：预报期峰值流量 711.85 m³/s（模型预报，非河道实测）\n低风险\n地震：300 km / 7 天内 0 条记录\n覆盖不足\n野火：未取得可用于本城的火情证据（周界记录 0 处）\n覆盖不足\n多灾种预警：500 km 内 0 个事件（全球 16）\n背景指标\nSDG 背景指标：8 项国家层面背景指标（快照 v1）\nSDG 指标映射（官方口径分组 · 均为国家层面数据）（权重恒为 0，不参与商业评级）\n背景指标\n暴露与损失\nSDG 13.1 · 交叉 11.5\nSDG 13.1.1/11.5.1\n灾害死亡与失踪人数\n国家层面\n591 人 · 2023 年\nSDG 13.1.1/11.5.1\n原文（中文）：灾害受灾人数\n国家层面\n1683703 人 · 2023 年\n治理与减排政策\nSDG 13.2\nSDG 13.2.2\nCO₂人均排放\n国家层面\n9.315 吨/人 · 2024 年\nSDG 13.2.2\n温室气体总排放\n国家层面\n15536.122 Mt CO₂当量 · 2024 年\n预警与教育能力\nSDG 13.3\n13.3.1 气候教育融入国家课程 / 13.3.2 气候科学能力建设\n无公开可比数据\n国际资金与能力建设（背景）\nSDG 13.a / 13.b\n13.a 绿色气候基金资金动员 / 13.b 最不发达国家能力建设\n无公开可比数据\n交叉指标\nSDG 3.9 · 9.1\nSDG 3.9.1\nPM2.5 年均暴露\n国家层面\n31.992 µg/m³ · 2023 年\n9.1 韧性基础设施\n无公开可比数据\n社会经济背景\n国家层面\nSDG 7.2.1\n可再生能源消费占比\n国家层面\n15.2 % · 2021 年\n人均一次能源消耗\n国家层面\n2850.942 kg 石油当量 · 2023 年\n人均GDP（PPP）\n国家层面\n29333.331 国际元 · 2025 年\n总人口\n国家层面\n1406585000 人 · 2025 年\n城镇人口占比\n国家层面\n66.343 % · 2025 年\n\n口径说明：以上指标均为国家层面公开数据（World Bank / UN Stats 本地快照 v1），用于背景对照，不代表城市级观测，不参与城市综合评级；指标内的参考分档不能推导城市即时风险。\n\n行动建议（静态规则表 · 参考性质，不构成官方防灾指令）\n高温热浪·低风险（冻结样例）\n维持正常作息，关注每日气温预报即可。\n空气质量·高风险（冻结样例）\n建议儿童与心肺疾病患者减少外出，外出佩戴口罩。\n地震·低风险（冻结样例）\n保持常规抗震设防与演练频次。\n证据链（工具调用轨迹）\n✓\namap_geo\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 67ms\n✓\n高温热浪\nOpen-Meteo Forecast · 冻结样例 · 已评级 · 5ms\n✓\n空气质量\nOpen-Meteo Air Quality · 冻结样例 · 已评级 · 3ms\n✓\n极端降水与洪涝\nOpen-Meteo Flood（GloFAS） · 冻结样例 · 覆盖不足 · 3ms\n✓\n地震\nUSGS Earthquake Catalog（FDSN） · 冻结样例 · 已评级 · 4ms\n✓\n野火\n原文（中文）：NIFC WFIGS 当前过火周界 · 冻结样例 · 覆盖不足 · 15ms\n✓\n多灾种预警\n原文（中文）：GDACS 全球灾害事件 · 冻结样例 · 覆盖不足 · 10ms\n✓\nSDG 背景指标\nWorld Bank Open Data API、UN SDG Indicators Database（UN Stats SDG API） · 背景快照 · 背景指标 · 12ms\n✓\namap_around_search\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 17ms\n✓\namap_around_search\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 50ms\n✓\namap_around_search\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 22ms\n✓\namap_direction_walking\n原文（中文）：高德地图 MCP Server · 来源待核实 · 待核实 · 13ms\n机器校验：8 项提示 —— amap_geo：冻结样例口径（采集于 2026-12-03T17:25:57.226Z），非实时空间事实。climate_heat：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_air：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_flood：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_earthquakes：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_wildfire：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。climate_disasters：冻结样例数据（采集于 2026-12-03T18:09:37.785Z，非实时观测）。amap_around_search：冻结样例口径（采集于 2026-12-03T17:25:57.226Z），非实时空间事实\n复制简报\n下载 .md\n打印\n\n离线演示模式 · 规划/汇报：本地规则模板 · 数据来源模式：冻结样例（样例采集于 2026-12-04 02:09 UTC+8）来源 · 数据时刻 2026-12-04 02:09 UTC+8 · 研判由多智能体内核自动生成，风险等级由后端公开阈值规则计算（口径见各卡片），行动建议仅供参考，不构成官方防灾指令。"
   },
   "text": {
     "cards": [
@@ -1104,7 +1220,7 @@
       "scenario": "A",
       "name": "点击后 50ms 内三卡进入加载态",
       "pass": true,
-      "detail": "2ms"
+      "detail": "3ms"
     },
     {
       "scenario": "A",
@@ -1146,7 +1262,7 @@
       "scenario": "B",
       "name": "最低显示时长 ≥ 590ms",
       "pass": true,
-      "detail": "646.7000000003725ms"
+      "detail": "853ms"
     },
     {
       "scenario": "B",
@@ -1158,13 +1274,13 @@
       "scenario": "C",
       "name": "报告分区有呈现动画（≥8 块）",
       "pass": true,
-      "detail": "13"
+      "detail": "18"
     },
     {
       "scenario": "C",
       "name": "呈现动画时长取 --t-in（≈420ms）",
       "pass": true,
-      "detail": "[420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420]"
+      "detail": "[420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420,420]"
     },
     {
       "scenario": "C",
@@ -1176,13 +1292,13 @@
       "scenario": "C",
       "name": "自上而下：延迟按登记顺序递增",
       "pass": true,
-      "detail": "sec:summary:0 sec:selection:60 sec:district:120 sec:playbook:180 sec:space:240 sec:resilience:300 sec:findings:480 sec:sdg:480 sec:advice:480 sec:chain:480 sec:audit:480 sec:actions:480 sec:meta:480"
+      "detail": "sec:summary:0 sec:selection:60 sec:district:120 sec:playbook:180 sec:space:240 sec:hz-heat:300 sec:hz-air:360 sec:hz-flood:420 sec:hz-wildfire:480 sec:hz-earthquakes:480 sec:hz-disasters:480 sec:findings:480 sec:sdg:480 sec:advice:480 sec:chain:480 sec:audit:480 sec:actions:480 sec:meta:480"
     },
     {
       "scenario": "C",
       "name": "延迟阶梯取 --t-step（60ms/级，8 级封顶）",
       "pass": true,
-      "detail": "0,60,120,180,240,300,480,480,480,480,480,480,480"
+      "detail": "0,60,120,180,240,300,360,420,480,480,480,480,480,480,480,480,480,480"
     },
     {
       "scenario": "C",
@@ -1230,13 +1346,13 @@
       "scenario": "E5",
       "name": "加载中分区骨架高度均非零（loading 不塌陷）",
       "pass": true,
-      "detail": "[[\"summary\",60],[\"selection\",110],[\"district\",78],[\"playbook\",66],[\"space\",142],[\"resilience\",253],[\"findings\",33],[\"sdg\",123],[\"advice\",23],[\"chain\",39],[\"audit\",20],[\"actions\",15],[\"meta\",28]]"
+      "detail": "[[\"summary\",60],[\"selection\",110],[\"district\",78],[\"playbook\",66],[\"space\",142],[\"hz-heat\",81],[\"hz-air\",81],[\"hz-flood\",81],[\"hz-cyclones\",81],[\"hz-wildfire\",81],[\"hz-earthquakes\",81],[\"hz-disasters\",81],[\"excluded\",33],[\"observed\",12],[\"findings\",33],[\"sdg\",123],[\"advice\",23],[\"chain\",39],[\"audit\",20],[\"actions\",15],[\"meta\",28]]"
     },
     {
       "scenario": "E5",
       "name": "layout-shift 累计 < 0.1（良好区间）",
       "pass": true,
-      "detail": "0.0745"
+      "detail": "0.0731"
     },
     {
       "scenario": "D",
@@ -1320,7 +1436,7 @@
       "scenario": "E3",
       "name": "弱网下加载跟随真实进度（≥800ms）",
       "pass": true,
-      "detail": "5141ms"
+      "detail": "5268ms"
     },
     {
       "scenario": "E3",

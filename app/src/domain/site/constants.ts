@@ -1,0 +1,104 @@
+import type {
+  Category,
+  CityCode,
+  DataMode,
+  GateKind,
+  StepId,
+  StepStatus,
+  TaskType,
+  Verdict,
+} from './types'
+
+export const CITY_SCOPE: readonly CityCode[] = ['changsha']
+export const CATEGORY_SCOPE: readonly Category[] = ['coffee', 'tea']
+
+export const CITY_LABEL: Record<CityCode, string> = { changsha: '长沙' }
+export const CATEGORY_LABEL: Record<Category, string> = { coffee: '咖啡', tea: '茶饮' }
+export const TASK_TYPE_LABEL: Record<TaskType, string> = {
+  street_new: '街边新店',
+  mall_inline: '商场店',
+}
+
+export const STEP_LABEL: Record<StepId, string> = {
+  anchor: '锚点',
+  trade_area: '商圈',
+  mall_parent: '父级商场',
+  floor_entrance: '楼层/入口',
+  competition: '竞争',
+  access: '可达',
+  climate: '气候',
+  cost: '成本',
+  conclusion: '结论',
+}
+
+export const HARD_STEPS: readonly StepId[] = [
+  'anchor',
+  'trade_area',
+  'mall_parent',
+  'floor_entrance',
+  'competition',
+  'access',
+  'climate',
+]
+
+export const STEP_TABLE: Record<TaskType, StepId[]> = {
+  street_new: ['anchor', 'trade_area', 'competition', 'access', 'climate', 'cost', 'conclusion'],
+  mall_inline: [
+    'anchor',
+    'mall_parent',
+    'floor_entrance',
+    'competition',
+    'access',
+    'climate',
+    'cost',
+    'conclusion',
+  ],
+}
+
+export const STEP_GATE: Record<StepId, GateKind> = {
+  anchor: 'hard',
+  trade_area: 'hard',
+  mall_parent: 'hard',
+  floor_entrance: 'hard',
+  competition: 'hard',
+  access: 'hard',
+  climate: 'hard',
+  cost: 'soft',
+  conclusion: 'soft',
+}
+
+export const COST_LIMITS = {
+  rent: { min: 0, max: 200_000, unit: '元/月', integer: false },
+  area: { min: 10, max: 2_000, unit: '㎡', integer: false },
+  leaseYears: { min: 1, max: 10, unit: '年', integer: true },
+} as const
+
+export const CONFIDENCE_RULES = {
+  minCoverage: 0.8,
+  maxProxyRatio: 0.2,
+  freshnessDays: 7,
+} as const
+
+export const STATUS_LABEL: Record<StepStatus, string> = {
+  pass: '通过',
+  warn: '有条件',
+  fail: '不通过',
+  unknown: '待补证',
+  not_applicable: '不适用',
+  out_of_scope: '超出范围',
+}
+
+export const VERDICT_LABEL: Record<Verdict, string> = {
+  go: '可进入谈判',
+  supplement: '补证',
+  drop: '放弃',
+}
+
+export const DATA_MODE_LABEL: Record<DataMode, string> = {
+  realtime: '实时',
+  cached: '缓存',
+  'frozen-sample': '冻结样例',
+  unreachable: '不可达',
+}
+
+export const DEMO_AS_OF = '2026-12-03T17:25:57.226Z'

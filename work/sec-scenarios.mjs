@@ -140,7 +140,10 @@ const EMPTY = {
 };
 
 /* ---------------------------- 页面工具 ---------------------------- */
-const ALL_SEC = ['summary', 'selection', 'district', 'playbook', 'space', 'resilience', 'excluded', 'observed', 'findings', 'sdg', 'advice', 'chain', 'audit', 'actions', 'meta'];
+/* 逐灾种模块（一块一工具）与整档/商业板块并列，数量由页面登记表派生，不再硬编码 */
+const HZ_SEC = ['hz-heat', 'hz-air', 'hz-flood', 'hz-cyclones', 'hz-wildfire', 'hz-earthquakes', 'hz-disasters'];
+const ALL_SEC = ['summary', 'selection', 'district', 'playbook', 'space'].concat(HZ_SEC)
+  .concat(['excluded', 'observed', 'findings', 'sdg', 'advice', 'chain', 'audit', 'actions', 'meta']);
 function secStates(page) {
   return page.evaluate(() => {
     const out = {};
@@ -208,14 +211,26 @@ await page.waitForTimeout(400);
 await page.evaluate((a) => window.__MA.sections.apply(a), FIXTURE);
 await page.waitForTimeout(600);
 let st = await secStates(page);
-check('A', '15 个板块容器全部存在', Object.keys(st).length === 15, Object.keys(st).length);
+check('A', `${ALL_SEC.length} 个板块容器全部存在`, Object.keys(st).length === ALL_SEC.length, Object.keys(st).length);
 check('A', '无板块停留在 idle/loading', ALL_SEC.every((id) => ['ready', 'empty', 'absent'].includes(st[id].state)),
   ALL_SEC.map((id) => id + '=' + st[id].state).join(' '));
 check('A', '就绪后无骨架残留', ALL_SEC.every((id) => st[id].skel === 0));
-check('A', '14 个可见板块 aria-busy=false', ALL_SEC.filter((id) => !st[id].hidden).every((id) => st[id].busy === 'false'));
+check('A', '可见板块 aria-busy=false', ALL_SEC.filter((id) => !st[id].hidden).every((id) => st[id].busy === 'false'));
 check('A', '每个可见板块有 aria-label', ALL_SEC.filter((id) => !st[id].hidden).every((id) => st[id].label.length > 0));
 check('A', '证据链行数 = 步骤数 4', await page.evaluate(() => document.querySelectorAll('.ma-chain-row').length) === 4);
-check('A', '风险卡片 4 张', await page.evaluate(() => document.querySelectorAll('#maReport .ma-card').length) === 4);
+/* 拆分后每个灾种模块最多 1 张卡（重复上报按工具去重），SDG 卡并入 SDG 模块标题 */
+check('A', '模块卡片一块一张（高温重复项已去重）', await page.evaluate((ids) => ids.every((id) => {
+  const el = document.querySelector(`#maReport [data-sec="${id}"]`);
+  return el && el.querySelectorAll('.ma-card').length <= 1;
+}) && document.querySelectorAll('#maReport .ma-card').length === 2, HZ_SEC), await page.evaluate(() => document.querySelectorAll('#maReport .ma-card').length));
+check('A', '已评级模块各自成块且有标题', await page.evaluate(() => {
+  const secs = ['hz-heat', 'hz-air'];
+  return secs.every((id) => {
+    const el = document.querySelector(`#maReport [data-sec="${id}"]`);
+    return el && !el.hidden && el.dataset.state === 'ready' && /·/.test((el.querySelector('.ma-hz-head') || {}).textContent || '');
+  });
+}));
+check('A', '未规划模块不占位（absent）', HZ_SEC.slice(2).every((id) => st[id].hidden === true), HZ_SEC.slice(2).map((id) => id + '=' + st[id].state).join(' '));
 check('A', 'SDG 分组与口径说明可见', await page.evaluate(() => {
   const n = document.querySelectorAll('.ma-sdg-group').length;
   const t = document.getElementById('maReport').textContent || '';
@@ -229,18 +244,37 @@ const shotA = await shot(page, 'A-正常-全量档案');
 await page.evaluate(() => window.__MA.sections.begin('测试城'));
 await page.waitForTimeout(400);
 st = await secStates(page);
-check('B', '15 板块全部 loading', ALL_SEC.every((id) => st[id].state === 'loading'), ALL_SEC.map((id) => id + '=' + st[id].state).join(' '));
+check('B', `${ALL_SEC.length} 板块全部 loading`, ALL_SEC.every((id) => st[id].state === 'loading'), ALL_SEC.map((id) => id + '=' + st[id].state).join(' '));
 check('B', '加载态全部 aria-busy=true', ALL_SEC.every((id) => st[id].busy === 'true'));
 check('B', '加载态出现骨架', ALL_SEC.filter((id) => st[id].state === 'loading').every((id) => st[id].skel > 0),
   ALL_SEC.map((id) => id + ':' + st[id].skel).join(' '));
-check('B', '加载中文案可读', ALL_SEC.every((id) => st[id].status.includes('加载')) || Object.values(st).some((v) => v.status.includes('加载')));
+check('B', '加载文案可见（不再 sr-only）', await page.evaluate(() => {
+  const els = Array.from(document.querySelectorAll('#maReport .ma-sec-block[data-state="loading"] .ma-sec-status'));
+  return els.length > 0 && els.every((el) => !el.hidden && !el.classList.contains('sr-only') && /加载/.test(el.textContent || ''));
+}), await page.evaluate(() => Array.from(document.querySelectorAll('#maReport .ma-sec-block[data-state="loading"] .ma-sec-status')).map((e) => (e.hidden ? 'hidden:' : '') + (e.textContent || '')).slice(0, 4).join(' | ')));
+check('B', '每个加载中的模块都有加载环', await page.evaluate(() => {
+  const blocks = Array.from(document.querySelectorAll('#maReport .ma-sec-block[data-state="loading"]'));
+  return blocks.every((el) => !!el.querySelector('.ma-sec-status .sk-chase'));
+}), await page.evaluate(() => document.querySelectorAll('#maReport .ma-sec-status .sk-chase').length));
 check('B', '加载态不看历史档案（archive 已清）', await page.evaluate(() => !window.__MA.sections.state.archive));
 const shotB = await shot(page, 'B-加载中-骨架');
+/* 最低显示时长：数据先到也不能提前结束（--t-hold 0.8s，计时从加载开始而非结果到达） */
+await page.evaluate(() => window.__MA.sections.begin('加载时长测试'));
+await page.evaluate(() => window.__MA.sections.setResults([{ tool: 'climate_heat', label: '热', result: { ok: true, evidence: { value: 41, unit: '℃', as_of: '2026-12-03T02:00:00Z' }, sources: [] }, ms: 3 }], false));
+await page.waitForTimeout(300);
+st = await secStates(page);
+check('B', '数据先到仍守最低时长（300ms 时高温未 ready）', st['hz-heat'].state === 'loading', st['hz-heat'].state);
+await page.waitForTimeout(700);
+st = await secStates(page);
+check('B', '最低时长达标后单模块独立收敛', st['hz-heat'].state === 'ready' && st['hz-air'].state === 'loading',
+  'heat=' + st['hz-heat'].state + ' air=' + st['hz-air'].state);
 await page.evaluate(() => window.__MA.sections.abort('高德通道不可达'));
 await page.waitForTimeout(500);
 st = await secStates(page);
-check('B', '中止后全部 error', ALL_SEC.every((id) => st[id].state === 'error'));
-check('B', '错误态文案含中止原因', ALL_SEC.every((id) => st[id].status.includes('研判中止')));
+check('B', '中止后未完成板块全部 error', ALL_SEC.filter((id) => st[id].state !== 'ready').every((id) => st[id].state === 'error'),
+  ALL_SEC.map((id) => id + '=' + st[id].state).join(' '));
+check('B', '已收敛模块不被中止覆盖', st['hz-heat'].state === 'ready', st['hz-heat'].state);
+check('B', '错误态文案含中止原因', ALL_SEC.filter((id) => st[id].state === 'error').every((id) => st[id].status.includes('研判中止')), ALL_SEC.filter((id) => st[id].state === 'error').slice(0, 3).map((id) => st[id].status).join(' | '));
 const shotB2 = await shot(page, 'B-加载中-中止');
 
 /* ============================ C 空数据 ============================ */
@@ -282,7 +316,8 @@ await page.evaluate((a) => window.__MA.sections.apply(a), A2);
 await page.waitForTimeout(500);
 check('E1', '只呈现最后一次档案', (await page.locator('#maReport').innerText()).includes('第二次回放'));
 check('E1', '单次换档只多绘一次', paintOnce - paintBefore <= 1, `${paintBefore} → ${paintOnce}`);
-check('E1', '无重复卡片堆积', await page.evaluate(() => document.querySelectorAll('#maReport .ma-card').length) === 4);
+/* 拆分后卡片只进各自模块块：高温（重复项按工具去重）+ 空气 = 2 张；SDG 卡并入 SDG 模块标题 */
+check('E1', '无重复卡片堆积', await page.evaluate(() => document.querySelectorAll('#maReport .ma-card').length) === 2, await page.evaluate(() => document.querySelectorAll('#maReport .ma-card').length));
 
 /* ============================ E2 重复刷新 ============================ */
 await page.evaluate(() => window.__MA.sections.apply(window.__MA.sections.state.archive));

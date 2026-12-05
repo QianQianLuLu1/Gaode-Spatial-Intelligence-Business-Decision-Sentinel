@@ -2349,8 +2349,9 @@ function mainCases2() {
     t.ok(!!ms, `CTA 触发到 DONE：${((ms || 0) / 1000).toFixed(1)}s`);
   });
 
-  /* ---- G13 报告分区渲染（15 板块 / 五态 / 单块隔离 / 可访问性） ---- */
-  const SEC_ALL = ['summary', 'selection', 'district', 'playbook', 'space', 'resilience', 'excluded', 'observed', 'findings', 'sdg', 'advice', 'chain', 'audit', 'actions', 'meta'];
+  /* ---- G13 报告分区渲染（逐板块分区 / 五态 / 单块隔离 / 可访问性） ---- */
+  const SEC_HZ = ['hz-heat', 'hz-air', 'hz-flood', 'hz-cyclones', 'hz-wildfire', 'hz-earthquakes', 'hz-disasters'];
+  const SEC_ALL = ['summary', 'selection', 'district', 'playbook', 'space'].concat(SEC_HZ).concat(['excluded', 'observed', 'findings', 'sdg', 'advice', 'chain', 'audit', 'actions', 'meta']);
   const secStates = (p) => p.evaluate(() => {
     const out = {};
     document.querySelectorAll('#maReport .ma-sec-block').forEach((el) => {
@@ -2374,7 +2375,7 @@ function mainCases2() {
       playbook: { scenarios: [], unavailable: [] }, excluded: [], observed: [], evidence: [], disclaimer: '' }
   };
 
-  add('M-124', 'G13 分区渲染', '加载态：15 板块骨架 + aria-busy + 不显示历史档案', async (t, C) => {
+  add('M-124', 'G13 分区渲染', '加载态：全部板块骨架 + 加载环 + aria-busy + 不显示历史档案', async (t, C) => {
     const p = C.page;
     await p.goto(`${BASE}/index.html?ma_debug`, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => !!window.__MA && !!window.__MA.sections, null, { timeout: 20000 });
@@ -2382,7 +2383,9 @@ function mainCases2() {
     await p.evaluate(() => window.__MA.sections.begin('测试城'));
     await sleep(500);
     const st = await secStates(p);
-    t.eq(Object.keys(st).length, 15, `板块容器 15 个（实际 ${Object.keys(st).length}）`);
+    const defs = await p.evaluate(() => window.__MA.sections.defs.length);
+    t.eq(Object.keys(st).length, defs, `板块容器与登记表一致（登记 ${defs} / 实际 ${Object.keys(st).length}）`);
+    t.ok(SEC_ALL.length === defs, `断言清单覆盖全部板块（${SEC_ALL.length}/${defs}）`);
     t.ok(SEC_ALL.every((id) => st[id].state === 'loading'), SEC_ALL.map((id) => id + '=' + st[id].state).join(' '));
     t.ok(SEC_ALL.every((id) => st[id].busy === 'true'), '加载态 aria-busy=true');
     t.ok(SEC_ALL.every((id) => st[id].skel > 0), SEC_ALL.map((id) => id + ':' + st[id].skel).join(' '));
@@ -2437,7 +2440,7 @@ function mainCases2() {
         status: Array.from(document.querySelectorAll('#maReport .ma-sec-status')).every((el) => el.getAttribute('role') === 'status' && el.getAttribute('aria-live') === 'polite'),
       };
     });
-    t.eq(info.count, 15, `15 个板块（实际 ${info.count}）`);
+    t.ok(info.count === (await p.evaluate(() => window.__MA.sections.defs.length)), `板块数与登记表一致（实际 ${info.count}）`);
     t.ok(info.group, '每块 role=group');
     t.ok(info.label, '可见块 aria-label 非空');
     t.ok(info.status, '状态行 role=status + aria-live=polite');

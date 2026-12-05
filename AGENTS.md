@@ -32,6 +32,16 @@
 - `x-ge-key`、`authorization`、`x-ge-provider` 的剥离只发生在 stub 的 LLM 分支；server 模式不剥离。
 - 预览运行时分发与模式判定见 `work/build-standalone.mjs` 的 `RUNTIME_JS`。
 
+### 日地视角（太阳系）
+
+- 场景由 `buildSolar()` 构建：太阳 + 八大行星，轨道线与中文名标签由 `buildPlanetLabels()` 生成；矮行星（冥王星）受设置项 `earth.dwarf` 控制，**默认 `off`**，开启后纳入全景取景。行星表 `PLANETS`、数据常量与口径登记见 `DATA_SOURCES.md`。
+- 轨道半径是**显式示意表**（地球锁死 `CFG.SUN_DIST = 1600`，海王星 4800，冥王星 5400），行星显示半径为 `CFG.R × relRadius^0.6`，均非真实比例。
+- 行星材质 `createPlanetMaterial()` 走 TSL / GLSL 双路径，不采样纹理；太阳位置以世界坐标 uniform 传入，全场景只有这一个中心光照。LOD 由 `PLANET_LOD` 按屏幕投影半径切换本体与标记点。
+- 视角切换（地球 ↔ 日地全景 ↔ 行星特写 ↔ 返回全景）统一走摄像机**完整状态**插值：`startCamTween()` → `applyCamTween()` → `finishCamTween()`，位置、朝向、FOV 一起插值，ease-in-out（`CAM_EASE`），时长由 `camDuration()` 按距离对数映射到 1.5–2.5s；`earth.anims=off` 时即时完成。旧 `applyViewTween()` 已删除，不得复活。
+- 过渡期间 `lockInput()` 只锁影响摄像机状态的输入，`frame()` **不再调用 `controls.update()`**（否则会按地球缩放范围钳制并 `lookAt(target)`，与插值打架产生跳变）；`cancelCamTween()` / `finishCamTween()` 负责解锁与控制器同步。
+- 为容纳八条轨道，`ORBIT_MIN/ORBIT_MAX`（2400 / 26000）与 `CAM_FAR`（60000）已放宽；`resizeRenderer()` 在日地全景下重取景。
+- 调试口（非稳定 API）：`?orbit_debug` 暴露 `window.__ORBIT`；`?renderer=webgpu|webgl2|webgl` 强制渲染链路，其中 `webgl` 会让 `loadLibraries()` 改取 `three.module.js` 并改用兜底控制器（addons 内部 import 的是 WebGPU 构建，两份实例不可混用）。验收脚本 `work/orbit-scenarios.mjs`，三条链路各 29 项。
+
 ### 设置与持久化
 
 `index.html` 的 `store` 会自动添加 `earth.` 前缀。设置项及实际 localStorage 键如下：
@@ -45,6 +55,7 @@
 | 显示太阳 | `earth.sun` | `earth.sun` | `on` / `off` |
 | 上帝视角 | `earth.godseye` | `earth.godseye` | `on` / `off` |
 | 界面动效 | `earth.anims` | `earth.anims` | `on` / `off` |
+| 矮行星图层 | `earth.dwarf` | `earth.dwarf` | `on` / `off`（**默认 `off`**，仅日地视角生效，开启后显示冥王星并纳入取景） |
 | 玻璃质感 | `earth.glass` | `earth.glass` | `on` / `off` |
 | 浅色模式 | `earth.light` | `earth.light` | `on` / `off` |
 | 上帝视角会话与偏好 | `ge_style`、`ge_starlink`、`ge_radar_alpha`、`ge_imagery_date`、`ge_route_kind`、`ge_cockpit`、`ge_detect`、`ge_tour` | 同名加前缀 | 视觉风格、星链选装、雷达透明度、影像日期、路线方式、座舱跟随、检测视图、巡检进度 |
@@ -65,8 +76,10 @@
 - 商业评估模型是**本项目自算**，单一事实源在 `supabase/functions/shared/business-model.mjs`：五维门店选址分（footfall 0.22 / competition 0.18 / access 0.22 / resilience 0.26 / demand 0.12）、商圈韧性（climate 0.35 / redundancy 0.20 / emergency 0.20 / transit 0.15 / substitute 0.10，木桶最低口径）、应急经营预案（按已评级灾种生成）。缺证据权重 ≥ 0.30 即 `score === null`，不做兜底打分；七类气候风险降为「经营韧性」子工具，SDG 权重恒为 0。平台自带评分/热度只登记不计分。
 - 城市综合风险只纳入 `assessment_status=rated` 且 `risk_level` 非空的成功项；无可评级项时为“证据不足”，不等于低风险。SDG 是国家背景，不参与城市评级；在线与样例不合并为实时结论。
 - 洪涝流量预报当前不评级；空气使用完整 24 小时 PM2.5 均值，WAQI 的 US AQI 是指数而非浓度。冻结样例保留原始日期，不平移到今天。
-- 研判报告按 15 个分区板块渲染（`#maReport` 下 `.ma-sec-block[data-sec]`，顺序 summary → meta），每块独立五态（`idle/loading/ready/empty/error`，另加 `absent` 表示无该维数据）与独立 rAF 首绘，登记表为 `MA_SEC_DEFS`。渲染入口仍是 `maRenderReport(a)`，经 `maSecApplyArchive` 落到分区状态；`maSecPaint` 按 `[语言, 状态, 数据摘要]` 签名去重，epoch 递增丢弃过期回包。`?ma_debug` 暴露 `window.__MA.sections`（`state`/`paintCount`/`apply`/`begin`/`abort`）用于排障，非稳定 API。
-- 加载生命周期（2026-12-04）：`loading → ready` 走最低显示时长守卫，`st.loadAt` 记录进入加载的时刻，未满 `--t-hold` 时挂单个 `holdTimer` 延后切换（骨架与 `aria-busy=true` 保持），由 `maSecBeginRun`/`maSecApplyArchive`/`maSecAbort`/切语言四处 `maSecClearHolds()` 统一清理；`empty/error` 立即切换，不等时长，避免失败被"润色"。呈现动画 `maSecReveal(node, index)` 走原生 WAAPI（`opacity 0→1` + `translateY(-8px)→none`，`duration=--t-in`、`easing=--ease`、`fill:'backwards'`），延迟按 `MA_SEC_DEFS` 位次取 `--t-step` 阶梯、8 步封顶；只有 `prev ∈ {loading, error}` 才播，首屏、切语言、签名去重不播。`prefers-reduced-motion:reduce` 或 `html[data-anims="off"]` 下动画早返回、骨架与文案保留。
+- 研判报告按 21 个分区板块渲染（`#maReport` 下 `.ma-sec-block[data-sec]`，顺序 summary → meta），每块独立五态（`idle/loading/ready/empty/error`，另加 `absent` 表示无该维数据）与独立 rAF 首绘，登记表为 `MA_SEC_DEFS`。渲染入口仍是 `maRenderReport(a)`，经 `maSecApplyArchive` 落到分区状态；`maSecPaint` 按 `[语言, 状态, 数据摘要]` 签名去重，epoch 递增丢弃过期回包。`?ma_debug` 暴露 `window.__MA.sections`（`state`/`paintCount`/`apply`/`begin`/`setResults`/`onStep`/`abort`）用于排障，非稳定 API。
+- 逐灾种模块（2026-12-04 拆分）：高温/空气/洪涝/气旋/野火/地震/多灾种/SDG 八个取数单元各占一块（`hz-heat`…`hz-disasters`、`sdg`），禁止再合并进同一个大板块（合并后只能整块翻转，单模块的"在取数/已完成"无从表达）。登记表 `MA_SEC_HAZARDS` + `MA_SEC_TOOL_SEC`（工具 → 板块），def 走 `stage:'tool'`（就绪由自身结果决定，不等 `stepsDone`）、`slice` 只取本工具最新一张卡（重复上报按工具去重不叠卡）、`evaluate` 为「有卡 ready / 收尾后无卡 absent / 否则 loading」；`maSecOnStep(results)` 只排最后一个工具对应的那块 + `chain`，`maSecSetResults` 才排全部。`maSecApplyArchive` 会清空 `MA_SEC.results`，避免旧档案回放把上一轮的卡片串到别的城市。分组标题 `#maSecHzRule`（`business.report.resilienceSec`）是静态元素而非板块：只承载文档层级、不参与五态，由 `maSecSyncHzRule()` 按「七块中是否有可见块」显隐，避免全部无数据时留下孤立标题。
+- 加载生命周期（2026-12-04）：`loading → ready` 走最低显示时长守卫，`st.loadAt` 记录进入加载的时刻（`maSecBeginRun` 同步 `maSecFlush()` 落一次加载态，避免离线样例在首个 rAF 前返回结果而让板块从 `idle` 直跳 `ready`），未满 `--t-hold`（0.8s）时挂单个 `holdTimer` 延后切换（骨架与 `aria-busy=true` 保持），由 `maSecBeginRun`/`maSecApplyArchive`/`maSecAbort`/切语言四处 `maSecClearHolds()` 统一清理；`empty/error` 立即切换，不等时长，避免失败被"润色"。加载视觉单一入口：`maSecRing()`（单元素转弧 `.sk-chase`，形取自 SpinKit、`will-change` 只占一个合成层）+ `maSecStatus()` 写 `.ma-sec-status`（loading 带环且复用同一环节点、文案可见，不再是 `sr-only`），模块块加载中只出 `maSkelCards` 骨架、不提前露真实卡片。呈现动画 `maSecReveal(node, index)` 走原生 WAAPI（`opacity 0→1` + `translateY(-10px)→none`，`duration=--t-in`、`easing=--ease`、`fill:'backwards'`），标题与内容同延迟，延迟按 `MA_SEC_DEFS` 位次取 `--t-step` 阶梯、8 步封顶；只有 `prev ∈ {loading, error}` 才播，首屏、切语言、签名去重不播。`prefers-reduced-motion:reduce` 或 `html[data-anims="off"]` 下动画早返回、骨架与文案保留。
+- 步骤列表（`#maSteps`）是工具调用日志：`run` 行带加载环（`.st-ring` 定宽占格，终态清空不塌陷）与真实计时，不做人为拉长（日志的 `ms` 必须真实）；提交当帧先插一行 `[data-plan="1"]` 的"规划中"占位（`maStepsPlanning`），真实步骤到达前先移除（`maRenderStep` 首行清），否则按 `children[index]` 定位会整体错位；`DONE/FALLBACK/AWAITING_USER/IDLE` 与 `steps-clear` 都会清掉它。
 - 首页「商业决策台」同口径分区 7 块（`#bizBoard` 下）：`#bizBoardStatus`（`role=status`，定高状态区 + SpinKit 造型加载环）、三张 `.bizCard[data-biz-card]`（selection/district/playbook，各带 `data-state`/`aria-busy`/`.bizCard-skel`/`[data-role="state"]`）、`#bizCompareList`（行级 `data-state` 键控同步，不再整表重建）、`#bizPresetBtns`（签名变化才重绘）、`#bizBoardEmpty`（空态提示）。状态机在 `BIZ_UI`（`state/site/err/loadAt/holdTimer/settled/animate`），写入口只有 `bizBoardLoading`/`bizBoardError`/`maBus.on('report')`，`bizRenderBoard(opts)` 只做分发。点击 `bizStartSite` 当帧置 loading（请求参数、`presetPlan`、`maSubmit` 一字未改）；回包按 `anchor.location` 与 `site.center` 曼哈顿距离 ≤0.002° 归位，旧回包不会写到别的点位；`maFinishError` 与 `busy=false 且未 settled` 都归 error，不留永久骨架。`window._BIZ = {render, start, state, ui, error}` 为调试口，非稳定 API。
 
 ### 数据模式
@@ -215,7 +228,7 @@ node work/pack.mjs --dry-run
 node --test work/check-pack.mjs
 
 # 分区加载 / 呈现动画的浏览器验收（开发期脚本，需 playwright；优先 chromium，缺失时用系统 Edge）
-node work/sec-scenarios.mjs --port 8911      # 报告 15 分区 A/B/C/D + E1–E4
+node work/sec-scenarios.mjs --port 8911      # 报告 21 分区 A/B/C/D + E1–E4（板块数与 MA_SEC_DEFS 同步）
 node work/motion-scenarios.mjs --port 8912   # 点击加载 / 最低时长 / 阶梯呈现 / 空·错态 / 弱网·减少动效·CLS
 ```
 
@@ -224,7 +237,7 @@ node work/motion-scenarios.mjs --port 8912   # 点击加载 / 最低时长 / 阶
 - `check-html` 还检查内联与指定脚本语法及本地 markup 不变量，不等同于在线 W3C 校验或浏览器验收。
 - `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。`check:business` 只跑 `business-model.mjs` 的纯计算单测（无网络、无 DOM）。
 - `check:offline` 需要已存在的样例和预览产物；预览段缺产物时会跳过。
-- `sec-scenarios` / `motion-scenarios` 需要 `work/gui` 或 `work/.gui-tools` 下安装 playwright；两者都失败时才回退系统 Edge（`channel:'msedge'`）。前者驱动 `window.__MA.sections` 调试口，后者走真实鼠标点击（脚本会先收起 `#maPanel` 再点决策台）。缺依赖时脚本直接报错退出，不留"跳过"假通过。
+- `sec-scenarios` / `motion-scenarios` 需要 `work/gui` 或 `work/.gui-tools` 下安装 playwright；两者都失败时才回退系统 Edge（`channel:'msedge'`）。前者驱动 `window.__MA.sections` 调试口，后者走真实鼠标点击（脚本会先收起 `#maPanel` 再点决策台）。缺依赖时脚本直接报错退出，不留"跳过"假通过。`motion-scenarios` 的首帧预算（点击后 ≤50ms 进入加载态）按帧粒度计，脚本在点击前会先等两帧 rAF + 一次宏任务让页面启动收尾跑完——否则 1.5MB 单文件的冷启动收尾会被算进"点击响应"，出现 90–160ms 的假失败。
 - 打包前必须审查 `--dry-run` 清单；打包器会跳过环境文件、`.git/`、`node_modules/` 与本地 Agent 状态目录，但不会自动排除日志、PDF/PPTX 或带日期的 GUI 审计截图目录。
 - 只报告本次实际执行且成功的结果，不预填测试通过数、预览字节数或打包文件数。
 - 文档只保留入口、环境、安全、数据、许可、合规与能力清单类文档；阶段交付报告、验收记录、会话计划不入门仓库，需要复核时以命令实际输出为准。

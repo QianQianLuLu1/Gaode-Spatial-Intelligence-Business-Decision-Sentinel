@@ -5,7 +5,7 @@
   "description": "高德空间智能商业决策哨兵 —— 以高德 JS API 2.0 3D 商业视图、地图 MCP 与开放数据为底座，输出门店选址分、商圈韧性与应急经营预案的可核验商业研判（参赛作品，非高德官方出品）",
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19"
   },
   "scripts": {
     "amap:gui": "amap-gui start",
@@ -25,10 +25,16 @@
     "fetch:vendor": "node work/fetch-vendor.mjs",
     "sample:data": "node work/build-sample-data.mjs",
     "build:preview": "node work/check-locales.mjs && node work/build-standalone.mjs",
+    "workbench:dev": "npm --prefix app run dev",
+    "workbench:build": "npm --prefix app run build",
+    "workbench:test": "npm --prefix app run test",
+    "check:workbench": "npm --prefix app run test -- --run && node work/check-workbench.mjs",
+    "check:workbench:live": "node work/check-workbench-live.mjs",
     "pack": "node work/check-locales.mjs && node work/pack.mjs"
   },
   "devDependencies": {
-    "@amap-lbs/amap-gui": "1.0.3"
+    "@amap-lbs/amap-gui": "1.0.3",
+    "playwright-core": "^1.65.2"
   },
   "allowScripts": {
     "electron@28.3.3": true

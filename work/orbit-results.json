@@ -1,0 +1,182 @@
+{
+  "when": "2026-12-04T19:34:09.420Z",
+  "renderer": "default",
+  "total": 29,
+  "failed": 0,
+  "results": [
+    {
+      "scenario": "A 启动",
+      "name": "无脚本错误",
+      "pass": true,
+      "detail": "pageerror=0 console.error=0"
+    },
+    {
+      "scenario": "A 启动",
+      "name": "渲染管线符合预期",
+      "pass": true,
+      "detail": "data-renderer=webgpu 实际管线=webgpu"
+    },
+    {
+      "scenario": "A 启动",
+      "name": "初始为地球视角",
+      "pass": true,
+      "detail": "{\"view\":\"earth\",\"focus\":\"earth\"}"
+    },
+    {
+      "scenario": "B 过渡",
+      "name": "触发即全局上锁",
+      "pass": true,
+      "detail": "locked=true controlsEnabled=false"
+    },
+    {
+      "scenario": "B 过渡",
+      "name": "位置连续插值（无跳变）",
+      "pass": true,
+      "detail": "总位移=12839 单步最大=1076 采样数=37"
+    },
+    {
+      "scenario": "B 过渡",
+      "name": "FOV 参与插值且连续",
+      "pass": true,
+      "detail": "FOV 起=35.00 止=35.00 单步最大=0.000"
+    },
+    {
+      "scenario": "B 过渡",
+      "name": "时长落在 1.5–2.5s",
+      "pass": true,
+      "detail": "实测 2273ms"
+    },
+    {
+      "scenario": "B 过渡",
+      "name": "结束自动解锁并交还交互",
+      "pass": true,
+      "detail": "locked=false controlsEnabled=true"
+    },
+    {
+      "scenario": "B 过渡",
+      "name": "元素通道与镜头同步到位",
+      "pass": true,
+      "detail": "{\"orbit\":1,\"planet\":0,\"card\":0}"
+    },
+    {
+      "scenario": "C 全景",
+      "name": "八大行星全部在视口内",
+      "pass": true,
+      "detail": "mercury(0.43,0.51) venus(0.42,0.59) earth(0.30,0.55) mars(0.33,0.37) jupiter(0.23,0.37) saturn(0.17,0.38) uranus(0.44,0.29) neptune(0.48,0.29)"
+    },
+    {
+      "scenario": "C 全景",
+      "name": "八条轨道旁均有中文名标签且可见",
+      "pass": true,
+      "detail": "mercury=水星 venus=金星 earth=地球 mars=火星 jupiter=木星 saturn=土星 uranus=天王星 neptune=海王星"
+    },
+    {
+      "scenario": "C 全景",
+      "name": "矮行星层默认关闭",
+      "pass": true,
+      "detail": "dwarfOn=false"
+    },
+    {
+      "scenario": "C 全景",
+      "name": "气态巨行星明显大于岩质行星",
+      "pass": true,
+      "detail": "气态最小=12.4 岩质最大=5.5"
+    },
+    {
+      "scenario": "D 交互",
+      "name": "悬停高亮（标记放大 + 标签高亮 + 手型指针）",
+      "pass": true,
+      "detail": "label.is-hover=true"
+    },
+    {
+      "scenario": "D 交互",
+      "name": "点击触发特写过渡并上锁",
+      "pass": true,
+      "detail": "focus=planet:jupiter"
+    },
+    {
+      "scenario": "D 交互",
+      "name": "特写过渡位置连续（无跳变）",
+      "pass": true,
+      "detail": "总位移=14526 单步最大=1130 采样数=36"
+    },
+    {
+      "scenario": "D 交互",
+      "name": "信息卡片出现且字段齐备",
+      "pass": true,
+      "detail": "木星 / 5.2 天文单位 / 11.86 年"
+    },
+    {
+      "scenario": "D 交互",
+      "name": "特写机位落在行星近处（本体清晰可辨）",
+      "pass": true,
+      "detail": "fov=30 木星投影半径=464.7px meshVisible=true"
+    },
+    {
+      "scenario": "D 交互",
+      "name": "卡片返回太阳系全景",
+      "pass": true,
+      "detail": "focus=system cardHidden=true"
+    },
+    {
+      "scenario": "D 交互",
+      "name": "Esc 从行星特写退回全景",
+      "pass": true,
+      "detail": "planet:mars → system"
+    },
+    {
+      "scenario": "D 交互",
+      "name": "过渡期间拖拽/滚轮/方向键无效",
+      "pass": true,
+      "detail": "locked=true controlsEnabled=false drag=false keyVel=[0,0,0] 起点漂移=0"
+    },
+    {
+      "scenario": "D 交互",
+      "name": "回到地球视角且通道归零、终点未被输入扰动",
+      "pass": true,
+      "detail": "view=earth fov=35 终点偏差=0.00e+0"
+    },
+    {
+      "scenario": "E 降级",
+      "name": "动效关闭时切换即时完成",
+      "pass": true,
+      "detail": "animsOn=false transitioning=false"
+    },
+    {
+      "scenario": "E 降级",
+      "name": "动效开关可恢复",
+      "pass": true,
+      "detail": "animsOn=true"
+    },
+    {
+      "scenario": "F 图层",
+      "name": "开启后冥王星出现并纳入取景",
+      "pass": true,
+      "detail": "dwarfOn=true plutoLabel=冥王星"
+    },
+    {
+      "scenario": "F 图层",
+      "name": "再次关闭后冥王星隐藏",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "scenario": "G 性能",
+      "name": "1080p 全景帧率不低于 60FPS",
+      "pass": true,
+      "detail": "实测 180.1 FPS（headless 环境）"
+    },
+    {
+      "scenario": "G 性能",
+      "name": "连续切换 50 次无节点泄漏",
+      "pass": true,
+      "detail": "节点 626 → 626"
+    },
+    {
+      "scenario": "G 性能",
+      "name": "连续切换 50 次堆增长可控",
+      "pass": true,
+      "detail": "堆 26.9MB → 26.7MB"
+    }
+  ]
+}

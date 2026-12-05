@@ -166,6 +166,8 @@ const clickPreset = async (index = 0) => {
 await page.goto(`${BASE}/index.html?ma_debug`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => !!window._BIZ && !!window.__MA && !!document.querySelector('#bizPresetBtns [data-site]'), null, { timeout: 25000 });
 await page.evaluate(INSTALL);
+/* 等主线程静下来再点：首帧预算（50ms）只该衡量点击后的反馈，不该把页面自带的启动收尾算进去 */
+await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
 await page.waitForTimeout(400);
 const boot = await page.evaluate(snap);
 

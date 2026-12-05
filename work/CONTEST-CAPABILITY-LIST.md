@@ -59,6 +59,7 @@
 | `AMap.DistrictSearch` 行政区边界 | `amap3dEnrichBundle`（`index.html:6242`） | 取「长沙市」边界环（实测 4910 点）；境外返回无数据即标 `out_of_service` |
 | `AMap.PlaceSearch` 关键词 POI | `amap3dEnrichBundle`（`index.html:6263`） | 按演示关键词补真实 POI（实测「商场」补 6 条），无几何只进缺口 |
 | `AMap.Walking` 步行路径 | `amap3dEnrichBundle`（`index.html:6284`） | 锚点→最近 POI 的到店动线；拿不到 path 不画线 |
+| `AMap.Driving` 应急就医路线 | `amap3dEnrichBundle`（应急设施 PlaceSearch 补终点几何 + `new AMap.Driving`）、`amap3dBuildOv`（红色 `#ff6b6b` 线）、`amap3dInfoHtml`（距离/耗时/目的地） | 锚点→最近医院；2026-12-05 真实 Key 实测：五一广场 → 长沙和谐医院 1,819 m / 12 min，`realtime`；证据见 `work/driving-evidence-2026-12-05/` |
 | `AMap.InfoWindow` 证据卡 | `amap3dOpenInfo`（`index.html:5899`）、`amap3dInfoHtml`（`index.html:5882`）、`index.html:5921` 构造 | 逐项展示来源 / 时间 / 数据模式 / 距离 / 缺口原因 |
 | 覆盖物图例与逐类开关 | `amap3dRenderLegend`（`index.html:6077`）、`amap3dOvToggle`（`index.html:6068`） | 8 类图例常驻，关层后仍留图例并标原因 |
 | `AMap.GLCustomLayer` | `amap3dToggleGlcustom`（`index.html:6554`） | 实验增强：共享 WebGL 上下文叠加 Three.js；默认关，失败只提示 |
@@ -78,12 +79,14 @@
 | `terrain: true` 3D 地形 | 未启用（需 v2.1Beta），仅文档标注为可选 |
 | `AMap.convertFrom()` | **未调用**；自有坐标统一走 `coord.mjs`，保留为外部坐标源入口 |
 | `AMap.Geocoder` 地理编码插件 | 未调用；地理编码/逆地理一律走 MCP `maps_geo` / `maps_regeocode` |
-| `AMap.Driving` / `AMap.Transfer` / `AMap.Riding` 插件 | 未调用；路径事实走 MCP `maps_direction_*`，容器侧走 CLI `route` |
+| `AMap.Transfer` / `AMap.Riding` 插件 | 未调用；公交事实走 MCP `maps_direction_transit_integrated`，骑行走 MCP `maps_direction_bicycling` |
 | Loca 数据可视化 / AMapUI / 独立 3D 热力产品 | 未调用 |
 | CLI `getLastEvent` | 在白名单但界面不生成该指令，未实测 |
 | CLI `mapState --action set` | 不开放（只放行 `get`），未实测 |
 | CLI `route --type walking` | 返回 400 `type_unverified`，未实测 |
 | CLI `start` / `stop` | 不开放给 Web，容器由使用者在终端启动 |
+
+> `AMap.Driving` 已移出本节：2026-12-05 真实 Key 在线实测通过（五一广场 → 长沙和谐医院，1,819 m / 12 min），调用位置见 §1.1；离线/未配置时按四态显示，不加载即不画线。
 
 > 第 7 阶段复核修正：`AMAP-CAPABILITY-ADDENDUM.md` §3 曾把 `InfoWindow` / `PlaceSearch` / `Polygon|Circle|Polyline` / `LabelMarker` / `Walking` / `DistrictSearch` 标为「未调用」，那是第 5 阶段的状态；第 6 阶段 3D 覆盖物已实际接入（行号见 §1.1）。以代码为准，addendum 已同步修订。
 
