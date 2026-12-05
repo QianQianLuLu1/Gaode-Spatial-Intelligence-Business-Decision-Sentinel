@@ -1,0 +1,99 @@
+{
+  "probedAt": "2026-12-05T15:55:03.098Z",
+  "base": "http://127.0.0.1:8787",
+  "point": "112.987363,28.194129",
+  "around": {
+    "http": 200,
+    "ok": true,
+    "dataMode": "cached",
+    "count": 20,
+    "firstKeys": [
+      "id",
+      "name",
+      "address",
+      "typecode",
+      "photo"
+    ],
+    "hasLocation": false,
+    "hasId": true,
+    "anyLocation": false,
+    "anyId": true
+  },
+  "detail": {
+    "http": 200,
+    "ok": true,
+    "hasLocation": true,
+    "keys": [
+      "id",
+      "name",
+      "location",
+      "address",
+      "business_area",
+      "city",
+      "type",
+      "alias",
+      "photo",
+      "cost",
+      "opentime2",
+      "rating",
+      "open_time",
+      "meal_ordering"
+    ]
+  },
+  "district": [
+    {
+      "keyword": "五一广场",
+      "http": 200,
+      "status": "0",
+      "info": "USERKEY_PLAT_NOMATCH",
+      "count": 0,
+      "level": null,
+      "name": null,
+      "hasPolyline": false,
+      "polylinePoints": 0
+    },
+    {
+      "keyword": "五一商圈",
+      "http": 200,
+      "status": "0",
+      "info": "USERKEY_PLAT_NOMATCH",
+      "count": 0,
+      "level": null,
+      "name": null,
+      "hasPolyline": false,
+      "polylinePoints": 0
+    },
+    {
+      "keyword": "五一广场",
+      "level": "biz_area",
+      "ok": false,
+      "reason": "status:no_data",
+      "info": null
+    },
+    {
+      "keyword": "五一商圈",
+      "level": "biz_area",
+      "ok": false,
+      "reason": "status:no_data",
+      "info": null
+    },
+    {
+      "keyword": "五一广场商圈",
+      "level": "biz_area",
+      "ok": false,
+      "reason": "status:no_data",
+      "info": null
+    },
+    {
+      "keyword": "长沙",
+      "level": "district",
+      "ok": false,
+      "reason": "status:error",
+      "info": null
+    }
+  ],
+  "decision": {
+    "competitorGeometry": "detail",
+    "tradeAreaGeometry": "circle"
+  }
+}

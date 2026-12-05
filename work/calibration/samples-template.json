@@ -1,0 +1,8 @@
+{
+  "note": "填写 10 店样本后重跑 node work/calibrate-thresholds.mjs。字段：shop（店名，≤60 字）、category（coffee|tea）、count（1 km 内同类门店数，0–20 整数；单页触顶记 20 并 capped:true）。无证据的点不要填 0，直接不列入。",
+  "source": "2026-12-05 真实三点采集（A/C 竞争均触顶；B 可达缺枢纽，无竞争证据，按口径不列入）",
+  "samples": [
+    { "shop": "五一广场 A 铺", "category": "coffee", "count": 20, "capped": true },
+    { "shop": "梅溪湖 C 铺", "category": "coffee", "count": 20, "capped": true }
+  ]
+}

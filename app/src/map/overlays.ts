@@ -1,5 +1,7 @@
 import type { CandidateSite, Verdict } from '@/domain/site/types'
+import { TRADE_AREA } from '@/domain/site/constants'
 import type { MapHandle } from './map'
+import { buildLegend, pointGeometries, polygonGeometry, validLngLat, type LegendItem } from './legend'
 
 const COLORS: Record<Verdict, string> = {
   go: '#1f8f5f',
@@ -18,51 +20,133 @@ export interface OverlayItem {
   verdict: Verdict
 }
 
-/** 8 类覆盖物先落 3 类：候选点、1,000 m 商圈圆、可达线。 */
-export function renderOverlays(handle: MapHandle, items: OverlayItem[], selectedId: string | null): void {
+export interface OverlayCounts {
+  marker: number
+  circle: number
+  polyline: number
+  polygon: number
+}
+
+export interface OverlayRenderResult {
+  legend: LegendItem[]
+  counts: OverlayCounts
+}
+
+/**
+ * Evidence → 几何的唯一适配点。规则：
+ * - 候选点本身必画（坐标非法则跳过并记 INVALID_COORD）；
+ * - 竞品点只在证据带 Point 几何时画，否则图例记 NO_GEOMETRY，不补 0、不猜坐标；
+ * - 商圈有 Polygon 画面，否则沿用 1,000 m 代理圆（图例记 PROXY_CIRCLE）；
+ * - 单个覆盖物异常只影响它自己，其余继续画。
+ */
+export function renderOverlays(handle: MapHandle, items: OverlayItem[], selectedId: string | null): OverlayRenderResult {
   const { map, AMap } = handle
+  const legend = buildLegend(items)
+  const counts: OverlayCounts = { marker: 0, circle: 0, polyline: 0, polygon: 0 }
   map.clearMap()
 
   for (const item of items) {
     const { candidate, verdict } = item
     const color = COLORS[verdict]
     const selected = candidate.id === selectedId
+    const center = validLngLat(candidate.lngLat)
 
-    const marker = new AMap.Marker({
-      position: candidate.lngLat,
-      title: candidate.name,
-      zIndex: selected ? 120 : 100,
-      content: `<div class="amap-site-marker" style="--site-color:${color}">
-        <strong>${candidate.name}</strong><span>${LABELS[verdict]}</span>
-      </div>`,
-      anchor: 'bottom-center',
-    })
-    marker.setMap(map)
+    const markReason = (kind: LegendItem['kind'], reason: LegendItem['reason']) => {
+      const target = legend.find((entry) => entry.kind === kind && entry.id.endsWith(candidate.id))
+      if (target) target.reason = reason
+    }
 
-    const circle = new AMap.Circle({
-      center: candidate.lngLat,
-      radius: 1000,
-      strokeColor: color,
-      strokeOpacity: selected ? 0.9 : 0.45,
-      strokeWeight: selected ? 2 : 1,
-      fillColor: color,
-      fillOpacity: selected ? 0.08 : 0.03,
-    })
-    circle.setMap(map)
+    if (center) {
+      try {
+        const marker = new AMap.Marker({
+          position: center,
+          title: candidate.name,
+          zIndex: selected ? 120 : 100,
+          content: `<div class="amap-site-marker" style="--site-color:${color}">
+            <strong>${candidate.name}</strong><span>${LABELS[verdict]}</span>
+          </div>`,
+          anchor: 'bottom-center',
+        })
+        marker.setMap(map)
+        counts.marker += 1
+      } catch {
+        markReason('candidate', 'OVERLAY_ERROR')
+      }
+    }
 
-    const access = candidate.steps.find((step) => step.id === 'access')?.evidence.find((ev) => ev.geometry?.type === 'LineString')
-    if (access?.geometry && Array.isArray(access.geometry.coordinates)) {
-      const path = access.geometry.coordinates as [number, number][]
-      const line = new AMap.Polyline({
-        path,
-        strokeColor: color,
-        strokeWeight: selected ? 4 : 2,
-        strokeOpacity: 0.85,
-        showDir: true,
-      })
-      line.setMap(map)
+    const tradePolygon = polygonGeometry(candidate, 'trade_area')
+    if (tradePolygon) {
+      try {
+        const polygon = new AMap.Polygon({
+          path: tradePolygon,
+          strokeColor: color,
+          strokeWeight: selected ? 2 : 1,
+          strokeOpacity: 0.9,
+          fillColor: color,
+          fillOpacity: selected ? 0.1 : 0.05,
+        })
+        polygon.setMap(map)
+        counts.polygon += 1
+      } catch {
+        markReason('trade_area', 'OVERLAY_ERROR')
+      }
+    } else if (center) {
+      try {
+        const circle = new AMap.Circle({
+          center,
+          radius: TRADE_AREA.radius,
+          strokeColor: color,
+          strokeOpacity: selected ? 0.9 : 0.45,
+          strokeWeight: selected ? 2 : 1,
+          fillColor: color,
+          fillOpacity: selected ? 0.08 : 0.03,
+        })
+        circle.setMap(map)
+        counts.circle += 1
+      } catch {
+        markReason('trade_area', 'OVERLAY_ERROR')
+      }
+    }
+
+    for (const point of pointGeometries(candidate, 'competition')) {
+      try {
+        const competitor = new AMap.Marker({
+          position: point,
+          zIndex: 90,
+          content: `<div class="amap-competitor-dot" style="--site-color:${color}" title="同类门店（证据点）"></div>`,
+          anchor: 'center',
+        })
+        competitor.setMap(map)
+        counts.marker += 1
+      } catch {
+        markReason('competition', 'OVERLAY_ERROR')
+        break
+      }
+    }
+
+    const access = candidate.steps
+      .find((step) => step.id === 'access')
+      ?.evidence.find((ev) => ev.geometry?.type === 'LineString')
+    const accessPath = access?.geometry
+      ? (access.geometry.coordinates as unknown[]).map(validLngLat).filter((p): p is [number, number] => p !== null)
+      : []
+    if (accessPath.length >= 2) {
+      try {
+        const line = new AMap.Polyline({
+          path: accessPath,
+          strokeColor: color,
+          strokeWeight: selected ? 4 : 2,
+          strokeOpacity: 0.85,
+          showDir: true,
+        })
+        line.setMap(map)
+        counts.polyline += 1
+      } catch {
+        markReason('access', 'OVERLAY_ERROR')
+      }
     }
   }
 
   if (items.length > 0) map.setFitView(undefined, false, [60, 60, 60, 60])
+  return { legend, counts }
 }

@@ -80,6 +80,22 @@ export const UNROUTED_LIMITS = { maxItems: 5, maxLength: 120 } as const
 /** 单点 10 次：街边/商场正常 8 次，未填商场名最坏 9 次，留 1 次余量。 */
 export const SITE_BUDGET = 10
 
+/**
+ * 竞争口径：1,000 m 内同类门店数。阈值为实验值（n=3 样本），
+ * 改动后必须重跑 `node work/calibrate-thresholds.mjs`。
+ */
+export const COMPETITION = {
+  radius: 1_000,
+  pageCap: 20,
+  thresholds: { coffee: 12, tea: 10 } as Record<Category, number>,
+} as const
+
+/** 商圈口径：`biz_area` 多边形未打通（W2b 探针），先用 1,000 m 代理圆，必须标 proxy。 */
+export const TRADE_AREA = { radius: 1_000, proxy: true } as const
+
+/** 可达口径：地铁/枢纽检索半径 800 m。 */
+export const ACCESS = { hubRadius: 800 } as const
+
 export const CONFIDENCE_RULES = {
   minCoverage: 0.8,
   maxProxyRatio: 0.2,

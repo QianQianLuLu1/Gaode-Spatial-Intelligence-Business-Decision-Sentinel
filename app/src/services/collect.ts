@@ -1,6 +1,6 @@
 import { routeTask } from '@/domain/site/route-task'
 import { validateCost } from '@/domain/site/cost'
-import { MALL_DISTANCE, SITE_BUDGET } from '@/domain/site/constants'
+import { ACCESS, COMPETITION, MALL_DISTANCE, SITE_BUDGET, TRADE_AREA } from '@/domain/site/constants'
 import { evaluateSite } from '@/domain/site/evaluate-site'
 import { hashPayload } from '@/domain/site/evidence'
 import type {
@@ -182,7 +182,7 @@ export async function collectLive(
           coordinates: point.location,
         }),
       ]
-      const metro = await call('maps_around_search', { keywords: '地铁站', location, radius: '800' })
+      const metro = await call('maps_around_search', { keywords: '地铁站', location, radius: String(ACCESS.hubRadius) })
       const poi = firstPoi(metro.data)
       if (poi) {
         const hubGeo = await call('maps_geo', { address: `${poi.name} 长沙`, city: '长沙' })
@@ -309,7 +309,7 @@ export async function collectLive(
   /* ── 街边店商圈：1,000 m 内商场密度（代理） ── */
   if (steps.some((step) => step.id === 'trade_area')) {
     try {
-      const malls = await call('maps_around_search', { keywords: '商场', location, radius: '1000' })
+      const malls = await call('maps_around_search', { keywords: '商场', location, radius: String(TRADE_AREA.radius) })
       const count = poiCount(malls.data)
       if (count === null) {
         setStep(steps, 'trade_area', 'unknown', '商圈检索无返回，待补证')
@@ -333,22 +333,27 @@ export async function collectLive(
   try {
     const location = `${base.lngLat[0]},${base.lngLat[1]}`
     const keyword = category === 'tea' ? '茶饮' : '咖啡'
-    const competition = await call('maps_around_search', { keywords: keyword, location, radius: '1000' })
+    const competition = await call('maps_around_search', {
+      keywords: keyword,
+      location,
+      radius: String(COMPETITION.radius),
+    })
     const count = poiCount(competition.data)
     if (count === null) {
       setStep(steps, 'competition', 'unknown', '同类门店检索无返回，待补证')
     } else {
-      const threshold = keyword === '咖啡' ? 12 : 10
-      const capped = count >= 20
-      const countText = capped ? '≥20（高德单页返回上限）' : `${count}`
+      const threshold = COMPETITION.thresholds[category]
+      const capped = count >= COMPETITION.pageCap
+      const countText = capped ? `≥${COMPETITION.pageCap}（高德单页返回上限）` : `${count}`
+      const radiusLabel = COMPETITION.radius.toLocaleString('en-US')
       const status: StepResult['status'] = count === 0 ? 'warn' : count <= threshold ? 'pass' : 'fail'
       setStep(
         steps,
         'competition',
         status,
         count === 0
-          ? '1,000 m 内未检索到同类门店，可能是空白市场，也可能是检索遗漏'
-          : `1,000 m 内同类门店 ${countText} 家（阈值 ${threshold}）`,
+          ? `${radiusLabel} m 内未检索到同类门店，可能是空白市场，也可能是检索遗漏`
+          : `${radiusLabel} m 内同类门店 ${countText} 家（阈值 ${threshold}）`,
         [evidenceOf('competition', 'maps_around_search', `${keyword}门店 ${countText}`, competition)],
       )
     }
