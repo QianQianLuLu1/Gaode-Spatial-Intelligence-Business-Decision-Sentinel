@@ -1,0 +1,80 @@
+{
+  "ranAt": "2026-12-05T17:25:57.340Z",
+  "base": "http://127.0.0.1:8787",
+  "results": [
+    {
+      "name": "任务列表可加载",
+      "ok": true,
+      "detail": "1 张卡片"
+    },
+    {
+      "name": "演示模式标记可见",
+      "ok": true,
+      "detail": "演示"
+    },
+    {
+      "name": "演示模式横幅提示数据不可付费交付",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "建任务后进入工作台",
+      "ok": true,
+      "detail": "/workbench/task-a67513c2"
+    },
+    {
+      "name": "候选点 3 个",
+      "ok": true,
+      "detail": "3 个"
+    },
+    {
+      "name": "新任务状态为「待采集」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "未纳输入进入报告第五段",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "未纳输入标注不参与判定",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "报告固定 6 段",
+      "ok": true,
+      "detail": "6 段"
+    },
+    {
+      "name": "刷新后报告仍在（任务不丢）",
+      "ok": true,
+      "detail": "W4 UI 验收 17-25"
+    },
+    {
+      "name": "示例任务处于「已决策」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "已决策 → 已归档可流转",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "归档后采集按钮禁用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "脚本执行完成",
+      "ok": false,
+      "detail": "page.waitForSelector: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.task-card') to be visible\u001b[22m\n"
+    }
+  ],
+  "shots": [
+    "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\acceptance\\w4-ui-tasks-demo-2026-12-05T17-25-25-693Z.png",
+    "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\acceptance\\w4-ui-report-unrouted-2026-12-05T17-25-25-693Z.png"
+  ]
+}

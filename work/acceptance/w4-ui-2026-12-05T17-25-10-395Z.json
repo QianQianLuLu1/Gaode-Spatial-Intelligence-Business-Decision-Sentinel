@@ -1,0 +1,65 @@
+{
+  "ranAt": "2026-12-05T17:25:12.003Z",
+  "base": "http://127.0.0.1:8787",
+  "results": [
+    {
+      "name": "任务列表可加载",
+      "ok": true,
+      "detail": "1 张卡片"
+    },
+    {
+      "name": "演示模式标记可见",
+      "ok": true,
+      "detail": "演示"
+    },
+    {
+      "name": "演示模式横幅提示数据不可付费交付",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "建任务后进入工作台",
+      "ok": true,
+      "detail": "/workbench/task-141656d6"
+    },
+    {
+      "name": "候选点 3 个",
+      "ok": true,
+      "detail": "3 个"
+    },
+    {
+      "name": "新任务状态为「待采集」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "未纳输入进入报告第五段",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "未纳输入标注不参与判定",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "报告固定 6 段",
+      "ok": true,
+      "detail": "6 段"
+    },
+    {
+      "name": "刷新后报告仍在（任务不丢）",
+      "ok": false,
+      "detail": "W4 UI 验收 17-25"
+    },
+    {
+      "name": "脚本执行完成",
+      "ok": false,
+      "detail": "locator.click: Error: strict mode violation: locator('.task-card').filter({ hasText: '长沙茶咖首店三选一' }) resolved to 2 elements:\n    1) <button type=\"button\" class=\"task-card\" data-v-bbe952e4=\"\">…</button> aka getByRole('button', { name: '长沙茶咖首店三选一 待采集 街边新店 咖啡 ·' })\n    2) <button type=\"button\" class=\"task-card\" data-v-bbe952e4=\"\">…</button> aka getByRole('button', { name: '长沙茶咖首店三选一 已决策 街边新店 咖啡 ·' })\n\nCall log:\n\u001b[2m  - waiting for locator('.task-card').filter({ hasText: '长沙茶咖首店三选一' })\u001b[22m\n"
+    }
+  ],
+  "shots": [
+    "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\acceptance\\w4-ui-tasks-demo-2026-12-05T17-25-10-395Z.png",
+    "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\acceptance\\w4-ui-report-unrouted-2026-12-05T17-25-10-395Z.png"
+  ]
+}

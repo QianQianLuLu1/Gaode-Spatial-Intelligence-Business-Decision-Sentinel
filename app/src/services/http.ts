@@ -21,7 +21,17 @@ export async function requestJson(
   init: RequestInit = {},
   timeoutMs = 20_000,
 ): Promise<JsonResponse> {
-  const res = await fetch(path, { ...init, signal: init.signal ?? AbortSignal.timeout(timeoutMs) })
+  let res: Response
+  try {
+    res = await fetch(path, { ...init, signal: init.signal ?? AbortSignal.timeout(timeoutMs) })
+  } catch (err) {
+    /* 断网 / 服务未启动 / 超时都会走到这里；转成中文原因，避免界面上出现 "Failed to fetch" */
+    const name = err instanceof Error ? err.name : ''
+    if (name === 'TimeoutError' || name === 'AbortError') {
+      throw new ApiError(`请求超时（${Math.round(timeoutMs / 1000)}s）`, 0, null)
+    }
+    throw new ApiError('网络不可达（服务未启动或已断网）', 0, null)
+  }
   const text = await res.text()
   let body: unknown = null
   try {
