@@ -36,6 +36,15 @@ function installFetch(options: { mallOffset?: number; mallFail?: boolean; mallNo
         evidence: { value: 31, unit: '℃' },
       })
     }
+    if (url.includes('/api/climate/flood')) {
+      return json({
+        ok: true,
+        risk_level: null,
+        assessment_status: 'insufficient',
+        as_of: '2026-12-05T00:00:00.000Z',
+        evidence: { value: 12.5, unit: 'm³/s', date: '2026-12-06', median: 10 },
+      })
+    }
     if (url.includes('/api/amap/maps_geo')) {
       const address = String(args.address || '')
       if (options.mallFail && address.includes('长沙IFS')) {
@@ -116,7 +125,7 @@ describe('mall_inline 采集', () => {
     const result = await collectLive(base, 'mall_inline', 'coffee', { now: NOW })
 
     expect(result.steps).toHaveLength(8)
-    expect(result.calls).toBe(7)
+    expect(result.calls).toBe(8)
     expect(result.steps.some((step) => step.id === 'trade_area')).toBe(false)
     expect(result.steps.find((step) => step.id === 'mall_parent')?.status).toBe('pass')
     expect(result.steps.find((step) => step.id === 'floor_entrance')?.status).toBe('pass')
@@ -150,12 +159,12 @@ describe('mall_inline 采集', () => {
     expect(evaluation.confidence).not.toBe('high')
   })
 
-  it('商场 around 无坐标时补一次地理编码，8 次调用不超预算', async () => {
+  it('商场 around 无坐标时补一次地理编码，9 次调用不超 10 次预算', async () => {
     installFetch({ mallOffset: 200, mallNoLocation: true })
     const base = mallCandidate({ mallName: '' })
     const result = await collectLive(base, 'mall_inline', 'coffee', { now: NOW })
 
-    expect(result.calls).toBe(8)
+    expect(result.calls).toBe(9)
     expect(result.budgetExceeded).toBe(false)
     expect(result.steps.find((step) => step.id === 'mall_parent')?.status).toBe('warn')
   })

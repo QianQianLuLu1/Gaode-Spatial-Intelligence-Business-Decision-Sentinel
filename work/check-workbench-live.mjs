@@ -49,7 +49,12 @@ try {
   await page.goto(BASE + '/workbench/', { waitUntil: 'domcontentloaded', timeout: 60_000 })
   /* hash 路由默认落在任务列表：先进入示例任务，再进工作台 */
   await page.waitForSelector('.task-card', { timeout: 20_000 })
-  await page.locator('.task-card').first().click()
+  await page.getByRole('button', { name: '新建任务' }).click()
+  await page.waitForSelector('.el-dialog', { timeout: 10_000 })
+  await page.getByPlaceholder('任务名').fill(`W2 真实三点 ${STAMP}`)
+  await page.getByRole('button', { name: '载入长沙三点' }).click()
+  await page.getByRole('button', { name: '创建任务' }).click()
+  await page.waitForSelector('.candidate-tab', { timeout: 30_000 })
   await page.waitForSelector('.candidate-tab', { timeout: 30_000 })
   await page.waitForTimeout(1200)
 
@@ -78,6 +83,10 @@ try {
     await page.waitForTimeout(800)
 
     const after = await page.locator('.verdict').innerText()
+    await page.locator('.rail-step').filter({ hasText: '气候' }).click()
+    await page.waitForTimeout(300)
+    const pageText = await page.locator('.page').innerText()
+    const floodLine = pageText.split('\n').find((line) => line.includes('洪涝')) ?? ''
     const evidenceButton = page.getByRole('button', { name: /查看证据/ }).first()
     let drawerModes = []
     if (await evidenceButton.isEnabled().catch(() => false)) {
@@ -94,8 +103,10 @@ try {
       verdictAfter: after.replace(/\s+/g, ' ').slice(0, 120),
       message: message.replace(/\s+/g, ' ').slice(0, 160),
       drawerModes,
+      flood: floodLine.replace(/\s+/g, ' ').slice(0, 160),
     })
     note(!/429|失败|不可用/.test(message), `${name} 采集消息：${message.replace(/\s+/g, ' ').slice(0, 80)}`)
+    note(floodLine.length > 0, `${name} 洪涝口径：${floodLine.replace(/\s+/g, ' ').slice(0, 80) || '未出现'}`)
     await shot(`workbench-${index + 1}`, true)
   }
 

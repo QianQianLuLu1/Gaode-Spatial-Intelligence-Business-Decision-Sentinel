@@ -13,7 +13,10 @@ const message = vi.hoisted(() => ({
 }))
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
-vi.mock('element-plus', () => ({ ElMessage: message }))
+vi.mock('element-plus', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('element-plus')>()
+  return { ...actual, ElMessage: message }
+})
 
 const stubs = {
   RouterLink: { template: '<a><slot /></a>' },

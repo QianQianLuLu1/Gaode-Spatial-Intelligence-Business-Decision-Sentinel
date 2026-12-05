@@ -1,6 +1,6 @@
 import { routeTask } from '@/domain/site/route-task'
 import { validateCost } from '@/domain/site/cost'
-import { MALL_DISTANCE } from '@/domain/site/constants'
+import { MALL_DISTANCE, SITE_BUDGET } from '@/domain/site/constants'
 import { evaluateSite } from '@/domain/site/evaluate-site'
 import { hashPayload } from '@/domain/site/evidence'
 import type {
@@ -13,7 +13,7 @@ import type {
   TaskType,
 } from '@/domain/site/types'
 import { AmapError, callAmapTool, type AmapToolResult } from './amap'
-import { ClimateError, fetchHeat } from './climate'
+import { ClimateError, fetchFlood, fetchHeat } from './climate'
 
 export class BudgetExceededError extends Error {
   constructor(limit: number) {
@@ -127,7 +127,7 @@ export async function collectLive(
   options: CollectOptions = {},
 ): Promise<CollectResult> {
   const now = options.now ?? new Date()
-  const budget = options.budgetPerSite ?? 8
+  const budget = options.budgetPerSite ?? SITE_BUDGET
   const steps = routeTask(taskType)
   const notes: string[] = []
   let calls = 0
@@ -393,7 +393,7 @@ export async function collectLive(
     }
   }
 
-  /* ── 气候：高温风险 ── */
+  /* ── 气候：高温风险 + 洪涝暴露（洪涝不评级） ── */
   try {
     if (calls >= budget) {
       budgetExceeded = true
@@ -418,14 +418,45 @@ export async function collectLive(
       proxy: false,
       payloadHash: hashPayload(heat.raw),
     }
+
+    let floodEvidence: Evidence | null = null
+    let floodText = ''
+    if (status !== 'unknown' && calls >= budget) {
+      notes.push(`${base.name}：预算已满，未取洪涝预报`)
+    } else if (status !== 'unknown') {
+      calls += 1
+      try {
+        const flood = await fetchFlood(base.lngLat[1], base.lngLat[0])
+        const unitText = flood.unit ? ` ${flood.unit}` : ''
+        const dateText = flood.date ? `，${flood.date}` : ''
+        const grade = flood.assessmentStatus === 'rated' ? (flood.riskLevel || '已评级') : '未分级'
+        const label = `洪涝预报峰值 ${flood.value}${unitText}${dateText}（${grade}）`
+        floodEvidence = {
+          id: `${base.id}-climate-flood-${calls}`,
+          stepId: 'climate',
+          source: 'Open-Meteo Flood / GloFAS',
+          tool: 'climate/flood',
+          label,
+          asOf: flood.asOf || now.toISOString(),
+          dataMode: flood.dataMode,
+          proxy: false,
+          payloadHash: hashPayload(flood.raw),
+        }
+        floodText = `；${label}`
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : '洪涝数据不可达'
+        notes.push(`${base.name}：洪涝 ${reason}`)
+      }
+    }
+
     setStep(
       steps,
       'climate',
       status,
       status === 'unknown'
         ? '气候数据不足，待补证'
-        : `高温风险 ${heat.riskLevel || '未评级'}；当前 ${heat.value ?? '—'} ℃`,
-      status === 'unknown' ? [] : [heatEvidence],
+        : `高温风险 ${heat.riskLevel || '未评级'}；当前 ${heat.value ?? '—'} ℃${floodText}`,
+      status === 'unknown' ? [] : [heatEvidence, ...(floodEvidence ? [floodEvidence] : [])],
     )
   } catch (err) {
     const reason = err instanceof ClimateError ? err.message : '气候数据不可达'

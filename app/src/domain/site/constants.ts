@@ -77,6 +77,8 @@ export const COST_LIMITS = {
 export const MALL_LIMITS = { mallName: 60, floor: 20, entrance: 30 } as const
 export const MALL_DISTANCE = { pass: 300, warn: 1_000, searchRadius: 3_000 } as const
 export const UNROUTED_LIMITS = { maxItems: 5, maxLength: 120 } as const
+/** 单点 10 次：街边/商场正常 8 次，未填商场名最坏 9 次，留 1 次余量。 */
+export const SITE_BUDGET = 10
 
 export const CONFIDENCE_RULES = {
   minCoverage: 0.8,

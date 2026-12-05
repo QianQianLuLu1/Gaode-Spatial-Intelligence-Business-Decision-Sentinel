@@ -104,7 +104,7 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 | `GET /api/rates` | 以 CNY 为基准的汇率代理 |
 | `GET /api/climate/heat` | 极端温度 |
 | `GET /api/climate/air` | 空气质量 |
-| `GET /api/climate/flood` | 洪涝流量预报，当前不评级 |
+| `GET /api/climate/flood` | 洪涝流量预报，工作台展示但不评级 |
 | `GET /api/climate/cyclones` | 活跃气旋 |
 | `GET /api/climate/earthquakes` | 地震事件 |
 | `GET /api/climate/wildfire` | 野火周界与可选热点 |

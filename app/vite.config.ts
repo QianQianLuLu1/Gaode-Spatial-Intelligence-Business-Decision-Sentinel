@@ -1,10 +1,18 @@
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig({
   base: '/workbench/',
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    Components({
+      resolvers: [ElementPlusResolver({ importStyle: 'css' })],
+      dts: 'src/components.d.ts',
+    }),
+  ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -23,6 +31,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    css: true,
+    server: { deps: { inline: ['element-plus'] } },
     globals: true,
     include: ['src/**/*.spec.ts'],
     restoreMocks: true,

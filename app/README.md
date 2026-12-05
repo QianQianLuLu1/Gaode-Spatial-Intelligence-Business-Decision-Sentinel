@@ -30,7 +30,7 @@ http://127.0.0.1:8787/workbench/
 | --- | --- |
 | `npm --prefix app run dev` | Vite 开发服务器（5173，代理 `/api` 到 8787） |
 | `npm --prefix app run typecheck` | vue-tsc 类型检查 |
-| `npm --prefix app run test -- --run` | 59 项单元/组件/流程测试 |
+| `npm --prefix app run test -- --run` | 64 项单元/组件/流程测试 |
 | `npm --prefix app run build` | 构建到根目录 `workbench/` |
 | `node work/check-workbench.mjs` | 页面、资源、JSAPI 注入、密钥不回传门禁 |
 | `node work/check-workbench-live.mjs` | Edge 无头浏览器 + 真实高德/气候采集验收 |
@@ -46,7 +46,7 @@ src/stores/task.ts   Pinia 状态：任务/候选/成本/采集/批次
 src/map/             AMap JS API 2.0 加载、建图、覆盖物
 src/components/      表单、步骤轨、结论卡、证据抽屉、预算条、地图
 src/views/           任务列表、工作台、报告
-src/__tests__/       59 项测试
+src/__tests__/       64 项测试
 ```
 
 ## 判定口径
@@ -58,7 +58,8 @@ src/__tests__/       59 项测试
 
 ## 真实数据边界
 
-- 单点预算 8 次调用：街边店 7 次（地理编码、地铁 around、枢纽地理编码、商场 around、同类 around、步行、气候）；商场店父级商场走地理编码，同为 7 次；未填商场名时 around + 地理编码为 8 次，仍在上限内。
+- 单点预算 10 次调用：街边店 8 次（地理编码、地铁 around、枢纽地理编码、商场 around、同类 around、步行、高温、洪涝）；商场店父级商场走地理编码，同为 8 次；未填商场名时 around + 地理编码为 9 次，仍在 10 次上限内。
+- Element Plus 组件与样式按需引入（`unplugin-vue-components` + `ElementPlusResolver`），不再加载全量 `dist/index.css`；`ElMessage` 单独引入样式，中文 locale 由 `el-config-provider` 提供。
 - 高德 `maps_around_search` 单页最多 20 条：命中 20 时标注「≥20（高德单页返回上限）」，不把截断值当精确值。
 - 任一步失败转 `unknown` 并在「采集说明/证据抽屉」列缺口，不写 0、不写空数组。
 - 自建令牌桶 24 突发 / 每分钟补 60，只防本机连点，不代表高德官方配额；上游 429 会以显式错误返回。
@@ -71,7 +72,8 @@ src/__tests__/       59 项测试
 
 ## 验收记录
 
-- 单测：13 文件 / 59 项通过（W1 新增商场路由、未纳输入、六态状态机）。
+- 单测：14 文件 / 64 项通过（W1 商场路由、未纳输入、六态状态机；W2a 洪涝口径、EP 按需兼容）。
 - 页面门禁：14/14（健康、`/workbench/`、资源、JSAPI 注入、密钥不回传、主站不回归）。
-- 真实数据：3/3 候选出现「实时」证据；A 7 次、B 5 次、C 7 次调用；地图 3D 已加载；报告 6/6 段。
+- 真实数据：3/3 候选出现「实时」证据；A 8 次、B 6 次、C 8 次调用；洪涝证据逐点出现并标注未分级；地图 3D 已加载；报告 6/6 段。
+- 商场代理路径：不填父级商场时真实采集 9 次，父级商场转「有条件」，8 步无待补证。
 - 既有回归：`validate`、`check:offline`（154 断言）、`check:business`（10）、`check:backend`（23）、`check:climate`（31）全绿。

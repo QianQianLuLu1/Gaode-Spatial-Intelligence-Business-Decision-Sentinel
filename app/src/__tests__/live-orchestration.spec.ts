@@ -10,7 +10,7 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   })
 }
 
-function installFetch(mode: 'realtime' | 'cached' | 'fail' = 'realtime') {
+function installFetch(mode: 'realtime' | 'cached' | 'fail' = 'realtime', floodMode: 'ok' | 'fail' = 'ok') {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     const args = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
@@ -22,6 +22,20 @@ function installFetch(mode: 'realtime' | 'cached' | 'fail' = 'realtime') {
           assessment_status: 'rated',
           as_of: '2026-12-05T00:00:00.000Z',
           evidence: { value: 31, unit: '℃' },
+        },
+        200,
+        { 'x-ge-data-mode': 'live' },
+      )
+    }
+    if (url.includes('/api/climate/flood')) {
+      if (floodMode === 'fail') return json({ ok: false, error: 'upstream_unreachable' }, 502)
+      return json(
+        {
+          ok: true,
+          risk_level: null,
+          assessment_status: 'insufficient',
+          as_of: '2026-12-05T00:00:00.000Z',
+          evidence: { value: 12.5, unit: 'm³/s', date: '2026-12-06', median: 10 },
         },
         200,
         { 'x-ge-data-mode': 'live' },
@@ -87,11 +101,16 @@ describe('collectLive', () => {
       now: new Date('2026-12-05T00:00:00.000Z'),
     })
     expect(fetchMock).toHaveBeenCalled()
-    expect(result.calls).toBe(7)
+    expect(result.calls).toBe(8)
     expect(result.budgetExceeded).toBe(false)
     expect(result.steps.find((step) => step.id === 'anchor')?.status).toBe('pass')
     expect(result.steps.find((step) => step.id === 'access')?.status).toBe('pass')
-    expect(result.steps.find((step) => step.id === 'climate')?.status).toBe('pass')
+    const climate = result.steps.find((step) => step.id === 'climate')
+    expect(climate?.status).toBe('pass')
+    expect(climate?.summary).toContain('洪涝预报峰值')
+    expect(climate?.summary).toContain('未分级')
+    expect(climate?.evidence.map((item) => item.tool)).toEqual(['climate/heat', 'climate/flood'])
+    expect(climate?.evidence[1].label).toContain('未分级')
     const evidenceModes = result.steps.flatMap((step) => step.evidence.map((ev) => ev.dataMode))
     expect(evidenceModes.every((mode) => mode === 'realtime')).toBe(true)
     const evaluation = evaluateSite({ ...base, steps: result.steps })
@@ -117,6 +136,16 @@ describe('collectLive', () => {
     expect(result.notes.join(' ')).toContain('502')
     const evaluation = evaluateSite({ ...base, steps: result.steps })
     expect(evaluation.verdict).toBe('supplement')
+  })
+
+  it('洪涝上游失败时只记备注，不改变高温评级', async () => {
+    installFetch('realtime', 'fail')
+    const result = await collectLive(base, 'street_new', 'coffee')
+    const climate = result.steps.find((step) => step.id === 'climate')
+    expect(climate?.status).toBe('pass')
+    expect(climate?.evidence.map((item) => item.tool)).toEqual(['climate/heat'])
+    expect(result.notes.join(' ')).toContain('洪涝')
+    expect(result.notes.join(' ')).toContain('502')
   })
 
   it('预算用尽时停止并标记，不继续发请求', async () => {

@@ -1,0 +1,40 @@
+{
+  "base": "http://127.0.0.1:8787",
+  "checkedAt": "2026-12-05T14:20:00.037Z",
+  "statuses": [
+    {
+      "at": "created",
+      "value": "待采集"
+    },
+    {
+      "at": "collected",
+      "value": "待判定"
+    },
+    {
+      "at": "decided",
+      "value": "已决策"
+    },
+    {
+      "at": "archived",
+      "value": "已归档"
+    }
+  ],
+  "mall": {
+    "stepCount": 8,
+    "unknown": 0,
+    "message": "采集完成：9 次调用",
+    "proxyMode": true,
+    "mallStatus": "父级商场 有条件 1"
+  },
+  "unrouted": [
+    "房东口头承诺可外摆",
+    "物业要求 23:00 后断电"
+  ],
+  "reportSections": 6,
+  "screenshots": [
+    "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\acceptance\\w2-proxy-form-2026-12-05T14-19-59-664Z.png",
+    "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\acceptance\\w2-proxy-workbench-collected-2026-12-05T14-19-59-664Z.png",
+    "D:\\项目\\12月项目\\高德\\纤璐-城市气候风险哨兵\\work\\acceptance\\w2-proxy-report-2026-12-05T14-19-59-664Z.png"
+  ],
+  "failures": []
+}

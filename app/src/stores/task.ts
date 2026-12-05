@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { evaluateBatch } from '@/domain/site/batch'
 import { validateCost } from '@/domain/site/cost'
-import { MALL_LIMITS } from '@/domain/site/constants'
+import { MALL_LIMITS, SITE_BUDGET } from '@/domain/site/constants'
 import { evaluateSite } from '@/domain/site/evaluate-site'
 import { demoTask } from '@/domain/site/fixtures'
 import { assertTaskScope } from '@/domain/site/route-task'
@@ -168,7 +168,7 @@ export const useTaskStore = defineStore('task', () => {
     task.status = 'collecting'
     persist()
     try {
-      const result = await collectLive(candidate, task.taskType, task.category, { budgetPerSite: 8 })
+      const result = await collectLive(candidate, task.taskType, task.category, { budgetPerSite: SITE_BUDGET })
       task.candidates = task.candidates.map((item) =>
         item.id === candidateId ? { ...item, steps: result.steps } : item,
       )

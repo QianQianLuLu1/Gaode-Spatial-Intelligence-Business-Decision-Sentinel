@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { useTaskStore } from '@/stores/task'
 
 const store = useTaskStore()
@@ -9,31 +10,33 @@ const inWorkbench = computed(() => String(route.name || '').startsWith('workbenc
 </script>
 
 <template>
-  <div class="shell">
-    <header class="topbar no-print">
-      <div class="brand">
-        <span class="mark">Q</span>
-        <div>
-          <strong>选址工作台</strong>
-          <small>城市气候风险哨兵 · MVP</small>
+  <el-config-provider :locale="zhCn">
+    <div class="shell">
+      <header class="topbar no-print">
+        <div class="brand">
+          <span class="mark">Q</span>
+          <div>
+            <strong>选址工作台</strong>
+            <small>城市气候风险哨兵 · MVP</small>
+          </div>
         </div>
-      </div>
 
-      <nav>
-        <router-link to="/tasks" :class="{ active: !inWorkbench }">任务</router-link>
-      </nav>
+        <nav>
+          <router-link to="/tasks" :class="{ active: !inWorkbench }">任务</router-link>
+        </nav>
 
-      <div class="mode">
-        <el-radio-group v-model="store.dataMode" size="small">
-          <el-radio-button value="live">实时采集</el-radio-button>
-          <el-radio-button value="demo">演示数据</el-radio-button>
-        </el-radio-group>
-        <span v-if="store.dataMode === 'demo'" class="demo-badge">演示</span>
-      </div>
-    </header>
+        <div class="mode">
+          <el-radio-group v-model="store.dataMode" size="small">
+            <el-radio-button value="live">实时采集</el-radio-button>
+            <el-radio-button value="demo">演示数据</el-radio-button>
+          </el-radio-group>
+          <span v-if="store.dataMode === 'demo'" class="demo-badge">演示</span>
+        </div>
+      </header>
 
-    <router-view />
-  </div>
+      <router-view />
+    </div>
+  </el-config-provider>
 </template>
 
 <style scoped>

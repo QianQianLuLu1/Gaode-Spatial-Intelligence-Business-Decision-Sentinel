@@ -11,6 +11,9 @@ import { chromium } from 'playwright-core'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const args = process.argv.slice(2)
 const baseArg = args.find((item) => item.startsWith('--base='))
+const proxyMode = args.includes('--no-mall-name')
+const prefix = proxyMode ? 'w2-proxy' : 'w1'
+
 const BASE = (baseArg ? baseArg.slice('--base='.length) : (process.env.WORKBENCH_BASE || 'http://127.0.0.1:8787')).replace(/\/$/, '')
 const OUT = join(ROOT, 'work', 'acceptance')
 const STAMP = new Date().toISOString().replace(/[:.]/g, '-')
@@ -37,7 +40,7 @@ const evidence = { base: BASE, checkedAt: new Date().toISOString(), statuses: []
 const failures = []
 
 async function shot(name, fullPage = true) {
-  const file = join(OUT, `w1-${name}-${STAMP}.png`)
+  const file = join(OUT, `${prefix}-${name}-${STAMP}.png`)
   await page.screenshot({ path: file, fullPage })
   evidence.screenshots.push(file)
 }
@@ -57,7 +60,7 @@ try {
   await page.getByRole('button', { name: '新建任务' }).click()
   await page.locator('.el-dialog').waitFor({ state: 'visible', timeout: 10_000 })
 
-  await page.getByPlaceholder('任务名').fill('W1 商场链路验收')
+  await page.getByPlaceholder('任务名').fill(proxyMode ? 'W2 商场代理验收' : 'W1 商场链路验收')
   await page.locator('.form-grid label').filter({ hasText: '任务类型' }).locator('.el-select').click()
   await page.locator('.el-select-dropdown:visible .el-select-dropdown__item').filter({ hasText: '商场店' }).click()
   await page.waitForSelector('.mall-grid', { timeout: 5_000 })
@@ -69,7 +72,7 @@ try {
   await page.getByPlaceholder('租金 元/月').fill('38000')
   await page.getByPlaceholder('面积 ㎡').fill('45')
   await page.getByPlaceholder('租期 年').fill('3')
-  await page.getByPlaceholder('父级商场（如 长沙IFS）').fill('长沙IFS')
+  if (!proxyMode) await page.getByPlaceholder('父级商场（如 长沙IFS）').fill('长沙IFS')
   await page.getByPlaceholder('楼层（如 L3）').fill('L3')
   await page.getByPlaceholder('入口（如 商场东门）').fill('商场东门')
   await page.locator('textarea').first().fill('房东口头承诺可外摆\n物业要求 23:00 后断电')
@@ -90,9 +93,19 @@ try {
   const steps = page.locator('.rail-step')
   const stepCount = await steps.count()
   const unknown = await page.locator('.rail-step.unknown').count()
-  evidence.mall = { stepCount, unknown, message: message.replace(/\s+/g, ' ').slice(0, 200) }
+  evidence.mall = {
+    stepCount,
+    unknown,
+    message: message.replace(/\s+/g, ' ').slice(0, 200),
+    proxyMode,
+    mallStatus: (await steps.filter({ hasText: '商场' }).innerText()).replace(/\s+/g, ' '),
+  }
   note(stepCount === 8, `商场任务步骤 ${stepCount}/8`)
   note(unknown === 0, `采集后待补证步骤 ${unknown} 个`)
+  if (proxyMode) {
+    note(evidence.mall.mallStatus.includes('有条件'), `未填商场名走代理：${evidence.mall.mallStatus}`)
+    note(/9 次调用/.test(message), `代理路径调用次数：${message.replace(/\s+/g, ' ').slice(0, 60)}`)
+  }
 
   const statusAfterCollect = await statusText()
   evidence.statuses.push({ at: 'collected', value: statusAfterCollect })
@@ -126,9 +139,9 @@ try {
 }
 
 evidence.failures = failures
-const jsonPath = join(OUT, `w1-${STAMP}.json`)
+const jsonPath = join(OUT, `${prefix}-${STAMP}.json`)
 await writeFile(jsonPath, JSON.stringify(evidence, null, 2), 'utf8')
 await browser.close()
 console.log(`\n证据：${jsonPath}`)
 if (failures.length) process.exit(1)
-console.log('W1 商场链路验收通过')
+console.log(proxyMode ? 'W2 商场代理路径验收通过' : 'W1 商场链路验收通过')

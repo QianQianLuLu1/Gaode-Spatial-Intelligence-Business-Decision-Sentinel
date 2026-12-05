@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useTaskStore } from '@/stores/task'
-import { CATEGORY_LABEL, STATUS_LABEL, TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '@/domain/site/constants'
+import { CATEGORY_LABEL, SITE_BUDGET, STATUS_LABEL, TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '@/domain/site/constants'
 import type { StepId } from '@/domain/site/types'
 import StepRail from '@/components/StepRail.vue'
 import VerdictCard from '@/components/VerdictCard.vue'
@@ -162,7 +162,7 @@ function archive() {
         </p>
       </div>
       <div class="head-actions">
-        <BudgetBar :calls="lastCalls" :budget="24" />
+        <BudgetBar :calls="lastCalls" :budget="SITE_BUDGET" />
         <el-button
           v-if="task.status === 'ready'"
           type="success"
@@ -249,7 +249,7 @@ function archive() {
         <article class="notes card">
           <h4>采集说明</h4>
           <p class="hint">
-            单点预算 8 次；失败项转为「补证」，不写 0、不写空数组。当前批次共 {{ task.candidates.length }} 点。
+            单点预算 {{ SITE_BUDGET }} 次（当前批次 {{ task.candidates.length }} 点，合计上限 {{ task.candidates.length * SITE_BUDGET }} 次）；失败项转为「补证」，不写 0、不写空数组。
           </p>
         </article>
       </section>
