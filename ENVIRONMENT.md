@@ -6,7 +6,7 @@
 
 - 应用根目录就是本文件所在目录。
 - 产品为单入口双模式：`/` → `/workbench/`（Vue 3 工作台），`/demo` 演示，`/legacy` 只读归档 2026-12-05 旧页。构建产物在 `workbench/`，离线演示包在 `offline-preview/`。
-- 当前目录是 Git 仓库：分支 `main`，远端 `origin`（若已配置）指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件，也未建立 `.gitattributes`；提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
+- 当前目录是 Git 仓库：分支 `main`，远端 `origin` 指向 `https://github.com/QianQianLuLu1/Gaode-Spatial-Intelligence-Business-Decision-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件，也未建立 `.gitattributes`；提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
 - `package.json` 登记开发依赖 `@amap-lbs/amap-gui@1.0.3`、`playwright-core`；工作台依赖在 `app/package.json`。构建工作台需先执行 `npm install` 与 `npm --prefix app install`。
 - 当前没有 `work/gui/`。新入口 GUI 基线由 `work/gui-audit-app.mjs` 生成；旧页基线 `work/legacy/gui-audit.mjs` 只作历史对照。
 - 当前未部署公网服务。本地服务器只监听 `127.0.0.1`，不监听所有网卡。
