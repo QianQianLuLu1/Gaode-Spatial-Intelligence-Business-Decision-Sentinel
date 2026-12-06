@@ -221,6 +221,7 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 ├── data/samples/                      冻结样例、manifest、上游格式快照与 data/samples/amap/（15 项高德样例）
 ├── supabase/functions/                weather / rates / climate / llm / amap 代理与 shared 共享核心
 ├── work/                              校验、构建、录制与打包工具，及能力清单类文档
+├── work/scratch/                      一次性脚本留档，不入门禁（见 work/scratch/README.md）
 ├── Dockerfile / docker-compose.yaml   可选容器构建示例
 ├── README.md                          项目入口
 ├── QUICKSTART.md                      五分钟上手
