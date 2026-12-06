@@ -31,8 +31,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));            // work/
-const ROOT = path.dirname(HERE);                                      // 仓库根
+const HERE = path.dirname(fileURLToPath(import.meta.url));            // work/legacy
+const ROOT = path.resolve(HERE, '..', '..');                          // 仓库根
 const require = createRequire(path.join(ROOT, 'work', 'gui', 'package.json'));
 const { chromium } = require('playwright');
 const PW_VERSION = require('playwright/package.json').version;

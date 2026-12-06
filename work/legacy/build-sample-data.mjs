@@ -17,10 +17,10 @@ import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { __test as climateTest } from '../supabase/functions/climate/core.mjs';
+import { __test as climateTest } from '../../supabase/functions/climate/core.mjs';
 import { readChinaCities } from './locales-core.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MANIFEST = path.join(ROOT, 'data', 'samples', 'manifest.json');
 const PORT = 8897;
 const BASE = `http://127.0.0.1:${PORT}`;

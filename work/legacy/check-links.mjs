@@ -1,10 +1,15 @@
-/* 外链可访问性检查：抽取 index.html / serve.mjs 中的 http(s) URL 并逐一探测。
+import { readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/* 外链可访问性检查：抽取 legacy/index-2026-12-05.html / serve.mjs 中的 http(s) URL 并逐一探测。
    普通源 HEAD 优先，405/501 回退 Range GET；业务源按运行时方法与参数探测；
    OpenAI Realtime 端点按无凭据 POST 探测，401/403 表示可达但需鉴权。 */
-const files = ['index.html', 'serve.mjs'];
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const files = [join(ROOT, 'legacy', 'index-2026-12-05.html'), join(ROOT, 'serve.mjs')];
 const urls = new Set();
 for (const f of files) {
-  const text = await import('node:fs').then((fs) => fs.promises.readFile(f, 'utf8'));
+  const text = await readFile(f, 'utf8');
   for (const m of text.matchAll(/https?:\/\/[^\s'"`<>)\]]+/g)) {
     const u = m[0].replace(/[.,;]+$/, '');
     if (/^https?:\/\/(localhost|127\.)/i.test(u)) continue;

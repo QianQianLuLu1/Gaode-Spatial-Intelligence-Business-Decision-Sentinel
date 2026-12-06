@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.dirname(HERE);
+const ROOT = path.resolve(HERE, '..', '..');
 const PREVIEW_NAME = '高德空间智能商业决策哨兵-离线预览.html';
 const PREVIEW_PATH = path.join(ROOT, 'offline-preview', PREVIEW_NAME);
 const PREVIEW_URL = pathToFileURL(PREVIEW_PATH).href;
@@ -63,10 +63,10 @@ if (!OUT.startsWith(path.join(ROOT, 'work') + path.sep)) fail(`--out 必须位�
 
 /* ---------------------------- playwright ---------------------------- */
 let chromium = null;
-const PW_DIRS = ['gui', '.gui-tools'];
+const PW_DIRS = ['gui', '.gui-tools'].map((dir) => path.join(ROOT, 'work', dir));
 for (const dir of PW_DIRS) {
   try {
-    chromium = createRequire(path.join(HERE, dir, 'package.json'))('playwright').chromium;
+    chromium = createRequire(path.join(dir, 'package.json'))('playwright').chromium;
     break;
   } catch { /* 尝试下一个候选 */ }
 }
@@ -77,7 +77,7 @@ if (!chromium && !has('probe')) {
 
 const PW_VERSION = (() => {
   for (const dir of PW_DIRS) {
-    try { return createRequire(path.join(HERE, dir, 'package.json'))('playwright/package.json').version; } catch { /* */ }
+    try { return createRequire(path.join(dir, 'package.json'))('playwright/package.json').version; } catch { /* */ }
   }
   return null;
 })();

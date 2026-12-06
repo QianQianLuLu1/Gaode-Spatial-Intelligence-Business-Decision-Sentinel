@@ -42,16 +42,16 @@ npm run offline:build           # 单文件演示离线包，file:// 双击可�
 
 ## 历史主版本与旧离线预览（归档）
 
-| 项目 | 主版本 | 单 HTML 预览版 |
+| 项目 | 旧页主版本 | 旧单 HTML 预览版 |
 |---|---|---|
-| 入口 | `index.html`，必须经本地服务器打开 | `offline-preview/高德空间智能商业决策哨兵-离线预览.html` |
+| 入口 | `legacy/index-2026-12-05.html`（`/legacy`），必须经本地服务器打开 | `offline-preview/高德空间智能商业决策哨兵-离线预览.html` |
 | 打开方式 | `node serve.mjs` 后访问 `http://localhost:8787` | 可直接以 `file://` 打开，也可经 HTTP 打开 |
 | 渲染 | Three.js `WebGPURenderer` 优先；失败后尝试 WebGL2，最终回退 `WebGLRenderer` | 构建时内联 `three.module.js` 的 WebGL 构建，不使用 WebGPU |
 | 大气与晨昏线 | TSL 节点材质优先，GLSL 兜底 | 使用预览版内联 WebGL 构建与 GLSL 路径 |
 | 数据与接口 | 在线访问真实上游；离线模式重放 `data/samples/` | `file://` 恒用内联冻结样例；HTTP 下先探测主版本 `/api/health` |
 | HTTP 预览行为 | 由本地服务器提供全部 `/api/*` | 识别到主版本服务器后，`/api/*` 通过 `RAW_FETCH` 透传真实服务器，**包括 `/api/llm/*`**；探测失败则使用内联样例与本地 LLM 语义 |
 | 上帝视角 | 支持，需 WebGL2 | 不包含 |
-| 维护方式 | 源码入口 | `work/build-standalone.mjs` 的生成产物，不手工编辑 |
+| 维护方式 | 旧页源码入口（只读归档） | `work/legacy/build-standalone.mjs` 的生成产物，不手工编辑 |
 
 预览版内联天气、汇率、气候和 LLM 的真实核心代码，以及冻结样例和 SDG 快照。它只替换数据来源，不放宽参数校验、白名单或风险契约。纯静态托管若没有可识别的主版本健康接口，会自动使用内联样例；未覆盖的数据源返回不可达，不伪造观测。
 
@@ -69,13 +69,13 @@ npm run offline:build           # 单文件演示离线包，file:// 双击可�
 
 ## 七个可核验亮点
 
-1. 证据不足不等于低风险：缺证据权重达到 `BUSINESS_MISSING_LIMIT = 0.30` 即不评分，单元测试见 `work/business-model.test.mjs`。
-2. `file://` 预览零外联：单 HTML 产物不含任何 `api/`、`amap` 外联，由 `work/check-offline.mjs` 断言。
-3. GCJ-02 与审图号合规：底图归因「© 高德地图（AutoNavi）」常驻，审图号状态如注未核实（[MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md) 第九节）。
-4. serviceHost 安全密钥不出前端：`/_AMapService/*` 白名单限定 `/v3|v4/`，客户端无法覆盖 `jscode`（[SECURITY.md](SECURITY.md) 第七节）。
-5. Key 服务端边界：只走环境变量，不进源码、`vendor/`、预览产物与 ZIP；缺失即 `unreachable`。
-6. 四类能力齐备：高德 MCP、Skill 声明、CLI / GUI 容器、JS API 2.0 同屏可验，逐项调用位置见 [work/CONTEST-CAPABILITY-LIST.md](work/CONTEST-CAPABILITY-LIST.md) 第一节。
-7. 最大复用、最小修改：四阶段编排、档案契约、3D 渲染链、预览构建全部保留，只扩工具面与派生步；权重与缺证据规则以 `supabase/functions/shared/business-model.mjs` 为准，说明见 [AGENTS.md](AGENTS.md)「当前架构」的商业评估模型条目。
+1. 证据不足不等于低风险：硬门槛 `unknown` 直接 `supplement`，低覆盖 / 高代理 / 样例过旧同样降置信，单元测试见 `app/src/__tests__/evaluate-site.spec.ts`。
+2. 跨视图同一结论：`demo-parity.spec.ts` 硬断言演示页与工作台三候选一致，冻结 `asOf` 下模拟未来不漂移。
+3. 演示离线包零外联：`work/check-offline-demo.mjs` 对 `file://` 实测 12 项，断言无外链、零 pageerror。
+4. GCJ-02 与审图号合规：底图归因「© 高德地图（AutoNavi）」常驻，审图号状态如注未核实（[MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md) 第九节）。
+5. serviceHost 安全密钥不出前端：`/_AMapService/*` 白名单限定 `/v3|v4/`，客户端无法覆盖 `jscode`（[SECURITY.md](SECURITY.md) 第七节）。
+6. Key 服务端边界：只走环境变量，不进源码、预览产物与 ZIP；缺失即 `unreachable`。
+7. 一套域层：路由、判定、成本、报告与时钟只在 `app/src/domain/site` 一份实现，工作台与演示页共用；旧页 193 首都 / 34 板块 / Cesium / 6 语 / 九步智能体已归档到 `legacy/`，不在当前承诺内。
 
 ## 快速开始
 
@@ -241,36 +241,45 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 ```bash
 npm start                 # node serve.mjs
 npm run start:offline     # node serve.mjs --offline
-npm run validate          # check-locales + check-build（工作台/演示产物）
-npm run locales:check     # 六语键、占位符、引用与生成漂移
-npm run locales:build     # 确定性生成 resources.generated.js
-npm run check:i18n        # i18n 单元测试
+npm run validate          # check-build + check-demo-data（只跑当前产品链路）
+npm run check:build       # 工作台/演示产物 16 项
+npm run check:demo-data   # 演示数据源与生成物 0 漂移
 npm run check:vendor      # 本地依赖 SHA-256 与孤儿文件检查
-npm run check:offline     # 旧页离线运行与 154 断言（历史资产）
-npm run check:offline:demo # 新演示单文件离线包（file:// 实测）
+npm run check:offline:demo # 演示单文件离线包（file:// 实测 12 项）
 npm run check:backend     # 后端确定性回归
 npm run check:climate     # 不访问上游的气候单元检查
 npm run check:llm         # 不调用真实密钥的 LLM 单元检查
-npm run check:business    # 商业模型纯计算单测（五维加权 / 木桶韧性 / 应急预案）
+npm run check:business    # 旧页商业模型纯计算单测（历史口径，非当前判定）
 npm run workbench:build   # 构建选址工作台到 workbench/
-npm run workbench:test    # 工作台 117 项单元/组件/流程测试
+npm run workbench:test    # 工作台 131 项单元/组件/流程测试
 npm run check:workbench   # 工作台测试 + 页面/JSAPI/密钥门禁
 npm run check:workbench:live # 真实高德/气候数据的浏览器验收
-npm run build:preview     # 检查六语资源并重建单 HTML 预览产物
 npm run pack              # 生成分发 ZIP（先以 --dry-run 人工复核清单）
 ```
+
+旧页（`legacy/`）历史资产命令统一加 `legacy:` 前缀，具体见 `work/legacy/README.md`：
+
+```bash
+npm run legacy:build:preview  # 旧页单 HTML 预览
+npm run legacy:check:offline  # 旧页离线 154 断言
+npm run legacy:check:html     # 旧页脚本语法 + 路径不变量
+npm run legacy:locales:check  # 旧页 6 语完整性
+npm run legacy:check:gui      # 旧页浏览器审计
+```
+
+`build:preview`、`check:offline`、`locales:*`、`check:i18n`、`sample:data` 保留为弃用别名，等价于对应 `legacy:*`；新文档只写 `legacy:*`。
 
 其他常用检查：
 
 ```bash
-node work/fix-china-boundary.mjs --check
-node work/build-standalone.mjs --check
-node work/build-sample-data.mjs --check
+node work/legacy/fix-china-boundary.mjs --check
+node work/legacy/build-standalone.mjs --check
+node work/legacy/build-sample-data.mjs --check
 node work/fetch-climate-data.mjs --check
 node --test work/check-pack.mjs
 ```
 
-`npm run validate` 等价于 `node work/check-locales.mjs && node work/check-html.mjs`。其中 `check-html` 会检查内联脚本语法、markup 不变量，以及 `AGENTS.md` 和检查器发现的本机命令文档中的路径；它**不遍历全部 Markdown**，其他文档的链接与路径仍需单独核对。
+`npm run validate` 等价于 `node work/check-build.mjs && node work/extract-demo-data.mjs --check`，只覆盖当前产品链路，不再调用旧页 6 语检查。`legacy:check:html` 会检查旧页内联脚本语法、markup 不变量，以及 `AGENTS.md` 和检查器发现的本机命令文档中的路径；它**不遍历全部 Markdown**，其他文档的链接与路径仍需单独核对。
 
 测试数量、文件数、产物大小等易漂移信息一律以相关命令的实际输出为准。浏览器调试入口包括 `?ge_debug`（暴露 `window.__GE` 与自检面 `window.__GE_TEST`）、`?ma_debug`（暴露 `window.__MA`，含 `selfTest()`）和 `window.__earthI18n.selfTest()`；静态检查不代表浏览器功能验收。
 
@@ -286,7 +295,7 @@ node work/pack.mjs --dry-run
 
 ## 文档索引
 
-- [QUICKSTART.md](QUICKSTART.md)：主版本、`file://` 预览、HTTP 预览、设置与故障。
+- [QUICKSTART.md](QUICKSTART.md)：`/` 工作模式、`/demo` 演示模式、演示离线包、常用检查与故障。
 - [ENVIRONMENT.md](ENVIRONMENT.md)：环境变量、端口、接口、依赖、数据目录和部署边界。
 - [AGENTS.md](AGENTS.md)：工程架构与开发约定。
 - [docs/文档索引.md](docs/文档索引.md)：项目文档索引（商业、调研、验收）。

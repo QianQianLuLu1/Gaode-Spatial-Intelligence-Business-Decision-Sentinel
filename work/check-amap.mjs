@@ -1,5 +1,5 @@
 /* 高德通道自测（零外联）：白名单/参数校验、四态、错误码映射、限流、样例重放、GCJ-02 往返。
-   预览产物断言在 build-standalone --check 之后由 --preview 分支执行。
+   预览产物断言在 legacy/build-standalone --check 之后由 --preview 分支执行。
 
    用法：
      node work/check-amap.mjs            # 全部
@@ -288,7 +288,7 @@ async function testCore() {
 
 async function testPreview() {
   const htmlPath = path.join(ROOT, 'offline-preview', '高德空间智能商业决策哨兵-离线预览.html');
-  if (!existsSync(htmlPath)) { console.log('[skip] 预览产物不存在，先运行 node work/build-standalone.mjs'); return; }
+  if (!existsSync(htmlPath)) { console.log('[skip] 预览产物不存在，先运行 node work/legacy/build-standalone.mjs'); return; }
   const html = readFileSync(htmlPath, 'utf8');
   ok(html.includes('ge-preview-amap'), '内联高德样例块存在');
   ok(!html.includes('mcp.amap.com'), '预览不含在线 MCP 端点');

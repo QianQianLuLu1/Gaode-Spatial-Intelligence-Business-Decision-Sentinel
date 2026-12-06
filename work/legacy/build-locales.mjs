@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCountryCodes, generateResources, GENERATED_REL, loadLocales, validateLocales, validateIndexReferences } from './locales-core.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const resources = loadLocales(ROOT);
 const keys = validateLocales(resources);
 const references = validateIndexReferences(ROOT, resources);

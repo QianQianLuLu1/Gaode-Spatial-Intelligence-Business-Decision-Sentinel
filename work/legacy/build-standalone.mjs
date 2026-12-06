@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* work/build-standalone.mjs —— 单文件离线预览版构建器（Node 18+，零依赖）
+/* work/legacy/build-standalone.mjs —— 单文件离线预览版构建器（Node 18+，零依赖）
  *
  * 生成 offline-preview/高德空间智能商业决策哨兵-离线预览.html：把旧主版本 legacy/index-2026-12-05.html 与其运行依赖
  * 内联为单个自包含 HTML，双击以 file:// 打开即可完整演示（零外联、零服务器、零配置）。
@@ -22,8 +22,8 @@
  *     缺一即构建失败。
  *
  * 用法：
- *   node work/build-standalone.mjs          # 生成/重建 offline-preview/（整目录 wipe）
- *   node work/build-standalone.mjs --check  # 零网络：重建期望产物与现存文件逐字节比对，漂移即非 0
+ *   node work/legacy/build-standalone.mjs          # 重建旧页单文件预览（保留演示离线版）
+ *   node work/legacy/build-standalone.mjs --check  # 零网络：重建期望产物与现存文件逐字节比对，漂移即非 0
  *
  * 产物为纯构建产物，禁止手工编辑。
  */
@@ -32,12 +32,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { createSampleReplay } from '../supabase/functions/shared/samples.mjs';
-import { createAmapSpec, AMAP_REQUIRED, AMAP_DISCLAIMER } from '../supabase/functions/shared/amap-spec.mjs';
-import { createAmapSampleReplay, amapCoverageGaps } from '../supabase/functions/shared/amap-samples.mjs';
+import { createSampleReplay } from '../../supabase/functions/shared/samples.mjs';
+import { createAmapSpec, AMAP_REQUIRED, AMAP_DISCLAIMER } from '../../supabase/functions/shared/amap-spec.mjs';
+import { createAmapSampleReplay, amapCoverageGaps } from '../../supabase/functions/shared/amap-samples.mjs';
 import { REQUIRED_COVERAGE, coverageGaps } from './build-sample-data.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 /* 2026-12-06：主入口已迁到 Vue 工作台 /workbench/ 与演示 /demo；本脚本只重建旧页历史资产。 */
 const SRC_INDEX = path.join(ROOT, 'legacy', 'index-2026-12-05.html');
 const DEST = path.join(ROOT, 'offline-preview');
@@ -175,7 +175,7 @@ function smokeTestThree(coreSrc, moduleSrc, ocSrc) {
 /* ---------- 预览运行时（head 经典脚本；移植 serve.mjs 离线桩 + /api 分发） ---------- */
 const RUNTIME_JS = `(function () {
 'use strict';
-/* [由 work/build-standalone.mjs 生成 —— 单文件离线预览版运行时]
+/* [由 work/legacy/build-standalone.mjs 生成 —— 单文件离线预览版运行时]
  * 无服务器环境（file:// 双击 / 纯静态托管）下接管 fetch：/api/* 分发给内联的真实 core.mjs
  * （参数校验/白名单/统一契约/熔断/缓存全走真实代码），上游数据由内联冻结样例重放
  * （host+path+固定参数签名 + 最近城选择 + 保留原始时间戳，逐字移植 serve.mjs 离线桩）。
@@ -437,17 +437,29 @@ window.__GE_PREVIEW__ = {
 `;
 
 /* ---------- 产物 README 模板 ---------- */
-const README_MD = `# 高德空间智能商业决策哨兵 · 单文件预览版
+const README_MD = `# 单文件离线包
+
+**当前主交付是 \`高德空间智能商业决策哨兵-演示离线版.html\`**：双击即可看三维地球、8 城与长沙三选一判定，无需 Node、安装或联网。
+
+## 当前演示离线版
+
+- 内容：演示模式（三维地球 + 长沙三选一展签 + 判定）；不包含工作台与 \`/api/*\`。
+- 打开：\`file://\` 双击，零外联；不加载在线地图，页面会提示用 \`node serve.mjs\` 查看。
+- 构建：\`npm run offline:build\`（\`work/build-offline.mjs\`，从 Vite 演示入口内联 JS/CSS 与 176 要素/8 城数据）。
+- 校验：\`npm run check:offline:demo\`（静态内联 + Edge \`file://\` 实测 12 项）。
+- 该文件由 \`work/build-offline.mjs\` 维护；旧页构建只重建旧预览，不删除它。
+
+## 历史旧页离线预览（归档）
 
 **双击 \`高德空间智能商业决策哨兵-离线预览.html\` 即可演示**——无需 Node、无需安装、无需联网。
 
-## 这是什么
+### 这是什么
 
-- 主版本（项目根目录，经 \`node serve.mjs\` 运行）的单文件预览构建产物，用于快速查看界面与核心研判流程。
+- 旧页（\`legacy/index-2026-12-05.html\`，经 \`node serve.mjs\` 运行）的单文件预览构建产物，仅用于回滚对照，不再作为主交付。
 - 预览版保留真实 \`core.mjs\` 的参数校验、白名单、风险契约、熔断与缓存逻辑；只替换数据源，不放宽校验。
-- 完整在线能力请运行主版本：\`node serve.mjs\` → http://localhost:8787 。
+- 完整在线能力请运行当前主入口：\`node serve.mjs\` → http://localhost:8787 。
 
-## 运行模式
+## 旧页预览运行模式（历史）
 
 | 打开方式 | 数据与智能体 |
 |---|---|
@@ -455,10 +467,10 @@ const README_MD = `# 高德空间智能商业决策哨兵 · 单文件预览版
 | HTTP + 主版本服务器 | \`/api/health\` 识别成功后，\`/api/*\`（包括 \`/api/llm/*\`）透传真实服务器；数据与 LLM 能力由服务器配置决定。**唯一例外是高德通道**：\`/api/amap/*\` 仍走本地冻结样例（预览产物排除在线代理，避免把服务端 Key 带出浏览器） |
 | HTTP 静态托管 | 健康探测失败后使用内置离线桩，行为与 \`file://\` 相同 |
 
-## 预览版边界
+## 旧页预览版边界（历史）
 
-- **数据**：冻结样例由 \`work/build-sample-data.mjs\` 录制，保留原始时间戳与采集时间；样例未覆盖的上游在桩模式下如实返回不可达，不伪造数据。
-- **高德地图与出行**：冻结样例由 \`work/build-amap-samples.mjs\` 录制（15 项能力：12 核心 + 3 唤端），四态标注为 \`realtime / cached / frozen-sample / unreachable\`；预览版不含在线 MCP 代理与 CLI，\`/api/amap/*\` 恒本地重放，未覆盖的工具/参数返回 \`unreachable\`；设置面板里的高德开关在 \`file://\` 下全部置灰。
+- **数据**：冻结样例由 \`work/legacy/build-sample-data.mjs\` 录制，保留原始时间戳与采集时间；样例未覆盖的上游在桩模式下如实返回不可达，不伪造数据。
+- **高德地图与出行**：冻结样例由 \`work/legacy/build-amap-samples.mjs\` 录制（15 项能力：12 核心 + 3 唤端），四态标注为 \`realtime / cached / frozen-sample / unreachable\`；预览版不含在线 MCP 代理与 CLI，\`/api/amap/*\` 恒本地重放，未覆盖的工具/参数返回 \`unreachable\`；设置面板里的高德开关在 \`file://\` 下全部置灰。
 - **智能体**：默认九步——先用 \`amap_geo\` 落户名锚点，再执行温度、空气、洪涝、气旋、地震、野火、灾害事件七类与 SDG 国家背景，之后按锚点派生周边检索与路径；七灾种展示风险或证据状态，洪涝当前不评级，SDG 为国家层面背景。
 - **上帝视角**：预览版不含上帝视角，请运行主版本体验。
 - **渲染**：预览版内联 Three.js WebGL 构建，不使用 WebGPU；主版本优先 WebGPU/TSL，失败后降级到 WebGL2。
@@ -474,8 +486,8 @@ const README_MD = `# 高德空间智能商业决策哨兵 · 单文件预览版
 
 ## 维护
 
-- 纯构建产物，**禁止手工编辑**：\`node work/build-standalone.mjs\` 整目录重建；
-  \`node work/build-standalone.mjs --check\` 重建期望产物并与现存文件逐字节比对，漂移即非 0。
+- 纯构建产物，**禁止手工编辑**：\`node work/legacy/build-standalone.mjs\` 只重建旧页产物（保留当前演示离线版）；
+  \`node work/legacy/build-standalone.mjs --check\` 重建期望产物并与现存文件逐字节比对，漂移即非 0。
 - 浏览器要求：Chrome/Edge ≥ 111、Firefox ≥ 115、Safari ≥ 17。
 `;
 
@@ -484,7 +496,7 @@ function collectAmapData() {
   const dir = path.join(ROOT, 'data', 'samples', 'amap');
   const manifestPath = path.join(dir, 'manifest.json');
   if (!existsSync(manifestPath)) {
-    throw new Error('[build] data/samples/amap/manifest.json 不存在：先运行 node work/build-amap-samples.mjs 录制高德样例');
+    throw new Error('[build] data/samples/amap/manifest.json 不存在：先运行 node work/legacy/build-amap-samples.mjs 录制高德样例');
   }
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const files = {};
@@ -498,7 +510,7 @@ function collectAmapData() {
   /* 覆盖校验与录制/离线重放共用单一事实源（shared/amap-spec.mjs 的 AMAP_REQUIRED） */
   const gaps = amapCoverageGaps(manifest, AMAP_REQUIRED, createAmapSpec().canonicalArgs);
   if (gaps.length) {
-    throw new Error('[build] 高德冻结样例覆盖不足（缺 ' + gaps.length + '/' + AMAP_REQUIRED.length + ' 项，先运行 node work/build-amap-samples.mjs）：\n  - ' + gaps.join('\n  - '));
+    throw new Error('[build] 高德冻结样例覆盖不足（缺 ' + gaps.length + '/' + AMAP_REQUIRED.length + ' 项，先运行 node work/legacy/build-amap-samples.mjs）：\n  - ' + gaps.join('\n  - '));
   }
   /* 内嵌到预览的副本剔除上游端点（样例文件本身保留，仅供服务端/文档引用） */
   return { manifest: { ...manifest, endpoint: null }, files };
@@ -507,7 +519,7 @@ function collectAmapData() {
 function collectSampleData() {
   const manifestPath = path.join(ROOT, 'data', 'samples', 'manifest.json');
   if (!existsSync(manifestPath)) {
-    throw new Error('[build] data/samples/manifest.json 不存在：先运行 node work/build-sample-data.mjs 录制样例');
+    throw new Error('[build] data/samples/manifest.json 不存在：先运行 node work/legacy/build-sample-data.mjs 录制样例');
   }
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const upstreamDir = path.join(ROOT, 'data', 'samples', 'upstream');
@@ -564,11 +576,11 @@ function assemble() {
   const { manifest, files } = collectSampleData();
   const { manifest: amapManifest, files: amapFiles } = collectAmapData();
   /* 内联完整性校验（防复发，2026-10-07）：P0/P1 所需样例签名必须全部可命中，缺失即构建失败。
-     REQUIRED_COVERAGE/coverageGaps 与录制管线共用单一事实源（work/build-sample-data.mjs）。 */
+     REQUIRED_COVERAGE/coverageGaps 与录制管线共用单一事实源（work/legacy/build-sample-data.mjs）。 */
   const coverageGapsList = coverageGaps(manifest);
   if (coverageGapsList.length) {
     throw new Error('[build] 内联完整性校验失败（P0 样例缺失 ' + coverageGapsList.length + ' 项，'
-      + 'REQUIRED 共 ' + REQUIRED_COVERAGE.length + ' 项；先重跑 node work/build-sample-data.mjs）：\n  - '
+      + 'REQUIRED 共 ' + REQUIRED_COVERAGE.length + ' 项；先重跑 node work/legacy/build-sample-data.mjs）：\n  - '
       + coverageGapsList.join('\n  - '));
   }
   const sdgRaw = readFileSync(path.join(ROOT, 'data', 'climate', 'sdg-indicators-v1.json'), 'utf8');
@@ -585,7 +597,7 @@ function assemble() {
   ).join('\n');
 
   const resources = [
-    '<!-- [由 work/build-standalone.mjs 生成 —— 单文件离线预览版内联资源，禁止手工编辑] -->',
+    '<!-- [由 work/legacy/build-standalone.mjs 生成 —— 单文件离线预览版内联资源，禁止手工编辑] -->',
     '<script type="application/json" id="ge-preview-data">' + dataJson + '</script>',
     '<script type="application/json" id="ge-preview-amap">' + amapJson + '</script>',
     '<script type="application/json" id="ge-preview-sdg">' + sdgJson + '</script>',
@@ -683,8 +695,11 @@ function build() {
   console.log('[preview] 开始组装单文件离线预览版…');
   const t0 = Date.now();
   const { html, readme } = assemble();
-  if (existsSync(DEST)) rmSync(DEST, { recursive: true, force: true });
   mkdirSync(DEST, { recursive: true });
+  for (const name of [HTML_NAME, 'README.md']) {
+    const target = path.join(DEST, name);
+    if (existsSync(target)) rmSync(target, { force: true });
+  }
   writeFileSync(path.join(DEST, HTML_NAME), html);
   writeFileSync(path.join(DEST, 'README.md'), readme);
   const mb = (Buffer.byteLength(html) / 1048576).toFixed(2);
@@ -696,7 +711,7 @@ function check() {
   const htmlPath = path.join(DEST, HTML_NAME);
   const readmePath = path.join(DEST, 'README.md');
   if (!existsSync(htmlPath) || !existsSync(readmePath)) {
-    console.error('[preview] --check 失败：offline-preview/ 产物缺失，先运行 node work/build-standalone.mjs');
+    console.error('[preview] --check 失败：offline-preview/ 产物缺失，先运行 node work/legacy/build-standalone.mjs');
     process.exit(1);
   }
   const { html, readme } = assemble();
@@ -712,7 +727,7 @@ function check() {
   else console.log('  ✓ 预览产物不含 JSAPI 加载器与 serviceHost 代理（file:// 零外联前提）');
   if (readFileSync(readmePath, 'utf8') !== readme) { console.error('  ✗ README.md 与模板漂移'); bad++; }
   else console.log('  ✓ README.md 与模板一致');
-  if (bad) { console.error('[preview] --check 失败：' + bad + ' 处漂移，请重新运行 node work/build-standalone.mjs'); process.exit(1); }
+  if (bad) { console.error('[preview] --check 失败：' + bad + ' 处漂移，请重新运行 node work/legacy/build-standalone.mjs'); process.exit(1); }
   console.log('[preview] --check 通过：产物与主版本/模板逐字节一致');
 }
 

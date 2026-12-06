@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.dirname(HERE);
+const ROOT = path.resolve(HERE, '..', '..');
 const argv = process.argv.slice(2);
 const opt = (name, def) => {
   const eq = argv.find((a) => a.startsWith('--' + name + '='));

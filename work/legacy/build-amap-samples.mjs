@@ -16,11 +16,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createAmapSpec, AMAP_REQUIRED, AMAP_OPTIONAL } from '../supabase/functions/shared/amap-spec.mjs';
-import { createAmapCore } from '../supabase/functions/amap/core.mjs';
-import { amapCoverageGaps } from '../supabase/functions/shared/amap-samples.mjs';
+import { createAmapSpec, AMAP_REQUIRED, AMAP_OPTIONAL } from '../../supabase/functions/shared/amap-spec.mjs';
+import { createAmapCore } from '../../supabase/functions/amap/core.mjs';
+import { amapCoverageGaps } from '../../supabase/functions/shared/amap-samples.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT_DIR = path.join(ROOT, 'data', 'samples', 'amap');
 const SAMPLE_DIR = path.join(OUT_DIR, 'samples');
 const MANIFEST_PATH = path.join(OUT_DIR, 'manifest.json');

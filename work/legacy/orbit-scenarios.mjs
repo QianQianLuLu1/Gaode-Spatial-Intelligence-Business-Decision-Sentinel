@@ -22,7 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.dirname(HERE);
+const ROOT = path.resolve(HERE, '..', '..');
 let chromium = null;
 for (const dir of ['gui', '.gui-tools']) {
   try { chromium = createRequire(path.join(HERE, dir, 'package.json'))('playwright').chromium; break; } catch (_e) { /* 下一个候选 */ }

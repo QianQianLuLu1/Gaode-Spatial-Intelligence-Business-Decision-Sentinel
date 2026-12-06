@@ -21,7 +21,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { readChinaCities } from './locales-core.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PORT = 8898;
 const BASE = `http://127.0.0.1:${PORT}`;
 const PREVIEW_DIR = path.join(ROOT, 'offline-preview');

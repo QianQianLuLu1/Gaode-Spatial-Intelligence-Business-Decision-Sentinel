@@ -11,8 +11,12 @@ export const EXCLUDES = [
   'w3c-result.json', '*.zip', '.DS_Store', 'Thumbs.db',
 ];
 const REQUIRED = [
-  'index.html', 'serve.mjs', 'package.json', 'README.md',
-  'offline-preview/高德空间智能商业决策哨兵-离线预览.html', 'vendor/vendor-lock.json',
+  'legacy/index-2026-12-05.html', 'serve.mjs', 'package.json', 'README.md',
+  'workbench/index.html', 'app/package.json', 'app/public/demo/world.geojson',
+  'data/demo-source/geo.json',
+  'offline-preview/高德空间智能商业决策哨兵-离线预览.html',
+  'offline-preview/高德空间智能商业决策哨兵-演示离线版.html',
+  'vendor/vendor-lock.json',
   'vendor/i18next/27.2.7/i18next.min.js', 'vendor/i18next/27.2.7/LICENSE',
   'src/locales/ar.json', 'src/locales/zh.json', 'src/locales/en.json',
   'src/locales/fr.json', 'src/locales/ru.json', 'src/locales/es.json',

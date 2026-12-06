@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.dirname(HERE);
+const ROOT = path.resolve(HERE, '..', '..');
 /* playwright 依赖定位：与 motion-scenarios 一致，先 work/gui 再仓库内开发工具目录 */
 let chromium = null;
 for (const dir of ['gui', '.gui-tools']) {

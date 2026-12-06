@@ -8,10 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 /* fileURLToPath 推导而非 import.meta.dirname：后者需 Node ≥ 20.11，validate 直连本脚本须兼容 Node 18+ */
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const ROOT_INDEX = join(ROOT, 'index.html');
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const LEGACY_INDEX = join(ROOT, 'legacy', 'index-2026-12-05.html');
-const html = readFileSync(existsSync(ROOT_INDEX) ? ROOT_INDEX : LEGACY_INDEX, 'utf8');
+const html = readFileSync(LEGACY_INDEX, 'utf8');
 const tmp = mkdtempSync(join(tmpdir(), 'gecheck-'));
 let bad = 0;
 
@@ -34,7 +33,7 @@ for (const [full, attrs, body] of tags) {
   }
 }
 
-for (const f of ['serve.mjs', 'work/clean.mjs', 'work/fetch-climate-data.mjs', 'work/check-climate.mjs', 'work/check-llm.mjs', 'work/check-offline.mjs', 'work/check-amap.mjs', 'work/fetch-vendor.mjs', 'work/build-sample-data.mjs', 'work/build-amap-samples.mjs', 'work/build-standalone.mjs', 'work/locales-core.mjs', 'work/build-locales.mjs', 'work/check-locales.mjs', 'work/i18n.test.mjs', 'work/business-model.test.mjs', 'work/gui-check.mjs', 'work/sec-scenarios.mjs', 'supabase/functions/climate/core.mjs', 'supabase/functions/llm/core.mjs', 'supabase/functions/amap/core.mjs', 'supabase/functions/shared/amap-spec.mjs', 'supabase/functions/shared/amap-samples.mjs', 'supabase/functions/shared/coord.mjs', 'supabase/functions/shared/business-model.mjs']) {
+for (const f of ['serve.mjs', 'work/clean.mjs', 'work/fetch-climate-data.mjs', 'work/check-climate.mjs', 'work/check-llm.mjs', 'work/legacy/check-offline.mjs', 'work/check-amap.mjs', 'work/fetch-vendor.mjs', 'work/legacy/build-sample-data.mjs', 'work/legacy/build-amap-samples.mjs', 'work/legacy/build-standalone.mjs', 'work/legacy/locales-core.mjs', 'work/legacy/build-locales.mjs', 'work/legacy/check-locales.mjs', 'work/legacy/i18n.test.mjs', 'work/business-model.test.mjs', 'work/legacy/gui-check.mjs', 'work/legacy/sec-scenarios.mjs', 'supabase/functions/climate/core.mjs', 'supabase/functions/llm/core.mjs', 'supabase/functions/amap/core.mjs', 'supabase/functions/shared/amap-spec.mjs', 'supabase/functions/shared/amap-samples.mjs', 'supabase/functions/shared/coord.mjs', 'supabase/functions/shared/business-model.mjs']) {
   const r = spawnSync(process.execPath, ['--check', join(ROOT, f)], { encoding: 'utf8' });
   if (r.status !== 0) {
     bad++;

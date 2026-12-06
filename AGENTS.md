@@ -32,7 +32,7 @@
 - `file://` 恒走 stub，重放内联冻结样例并调用真实四组 core。
 - HTTP(S) 下先探测 `/api/health`；`ok && service === 'earth-showroom'` 成功时进入 server 模式，随后所有请求经 `RAW_FETCH` 透传真实服务器，包括 `/api/llm/*`。
 - `x-ge-key`、`authorization`、`x-ge-provider` 的剥离只发生在 stub 的 LLM 分支；server 模式不剥离。
-- 预览运行时分发与模式判定见 `work/build-standalone.mjs` 的 `RUNTIME_JS`。
+- 旧页预览运行时分发与模式判定见 `work/legacy/build-standalone.mjs` 的 `RUNTIME_JS`；当前演示离线包见 `work/build-offline.mjs`。
 
 ### 日地视角（太阳系）
 
@@ -42,7 +42,7 @@
 - 视角切换（地球 ↔ 日地全景 ↔ 行星特写 ↔ 返回全景）统一走摄像机**完整状态**插值：`startCamTween()` → `applyCamTween()` → `finishCamTween()`，位置、朝向、FOV 一起插值，ease-in-out（`CAM_EASE`），时长由 `camDuration()` 按距离对数映射到 1.5–2.5s；`earth.anims=off` 时即时完成。旧 `applyViewTween()` 已删除，不得复活。
 - 过渡期间 `lockInput()` 只锁影响摄像机状态的输入，`frame()` **不再调用 `controls.update()`**（否则会按地球缩放范围钳制并 `lookAt(target)`，与插值打架产生跳变）；`cancelCamTween()` / `finishCamTween()` 负责解锁与控制器同步。
 - 为容纳八条轨道，`ORBIT_MIN/ORBIT_MAX`（2400 / 26000）与 `CAM_FAR`（60000）已放宽；`resizeRenderer()` 在日地全景下重取景。
-- 调试口（非稳定 API）：`?orbit_debug` 暴露 `window.__ORBIT`；`?renderer=webgpu|webgl2|webgl` 强制渲染链路，其中 `webgl` 会让 `loadLibraries()` 改取 `three.module.js` 并改用兜底控制器（addons 内部 import 的是 WebGPU 构建，两份实例不可混用）。验收脚本 `work/orbit-scenarios.mjs`，三条链路各 29 项。
+- 调试口（非稳定 API）：`?orbit_debug` 暴露 `window.__ORBIT`；`?renderer=webgpu|webgl2|webgl` 强制渲染链路，其中 `webgl` 会让 `loadLibraries()` 改取 `three.module.js` 并改用兜底控制器（addons 内部 import 的是 WebGPU 构建，两份实例不可混用）。验收脚本 `work/legacy/orbit-scenarios.mjs`，三条链路各 29 项（旧页历史资产）。
 
 ### 设置与持久化
 
@@ -174,11 +174,12 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 | `supabase/functions/llm/core.mjs` | LLM 密钥交换、对话、provider/模型白名单、限流、SSE 与错误脱敏 |
 | `supabase/functions/llm/index.ts` | 可选 Deno 入口 |
 | `supabase/functions/shared/samples.mjs` | Node 与预览共用的样例签名匹配和重放实现 |
-| `src/locales/` | 六语权威资源；改文案后运行 `npm run locales:build` 与 `npm run locales:check` |
-| `data/samples/` | 冻结上游样例及 manifest；由 `work/build-sample-data.mjs` 录制，不手工伪造 |
+| `src/locales/` | 旧页六语权威资源（归档）；改文案后运行 `npm run legacy:locales:build` 与 `npm run legacy:locales:check`。当前产品双语文案在 `app/src/i18n/` |
+| `data/samples/` | 旧页冻结上游样例及 manifest；由 `work/legacy/build-sample-data.mjs` 录制，不手工伪造 |
 | `data/climate/` | 版本化 SDG 快照；国家数量见快照 manifest |
-| `work/build-standalone.mjs` | 单 HTML 预览构建器及内联预览运行时；产物模板由脚本维护 |
-| `work/check-html.mjs` | 脚本语法、文档路径和本地 markup 不变量检查 |
+| `data/demo-source/` | 当前演示底图 / 8 城 / 英文覆盖层唯一数据源，由 `work/extract-demo-data.mjs` 生成运行时资产 |
+| `work/legacy/build-standalone.mjs` | 旧页单 HTML 预览构建器及内联预览运行时（历史资产） |
+| `work/legacy/check-html.mjs` | 旧页脚本语法、文档路径和本地 markup 不变量检查（历史资产） |
 | `work/fetch-vendor.mjs` | 本地依赖下载与 SHA-256 基线维护 |
 | `work/pack.mjs` | 打包边界、疑似密钥、体积与 CRC 检查；不代替人工审查 |
 
@@ -210,42 +211,48 @@ Agent 不得读取、展示、复制、记录、上传或转发真实密钥值�
 ## 验证范围
 
 ```bash
-# 文档改动后的基础验证
+# 文档改动后的基础验证（只跑当前产品链路）
 npm run validate
+npm run check:demo-data
+npm run check:offline:demo
+npm run workbench:test
 
 # 按改动范围选择的现有检查
-npm run locales:check
-npm run check:i18n
 npm run check:vendor
 npm run check:backend
 npm run check:climate
 npm run check:business
 npm run check:llm
-npm run check:offline
 node work/fetch-climate-data.mjs --check
-node work/build-sample-data.mjs --check
-node work/build-standalone.mjs --check
-node work/fix-china-boundary.mjs --check
 node work/pack.mjs --dry-run
 node --test work/check-pack.mjs
 
-# 分区加载 / 呈现动画的浏览器验收（开发期脚本，需 playwright；优先 chromium，缺失时用系统 Edge）
-node work/sec-scenarios.mjs --port 8911      # 报告 21 分区 A/B/C/D + E1–E4（板块数与 MA_SEC_DEFS 同步）
-node work/motion-scenarios.mjs --port 8912   # 点击加载 / 最低时长 / 阶梯呈现 / 空·错态 / 弱网·减少动效·CLS
+# 旧页历史资产（不进当前门禁）
+npm run legacy:locales:check
+npm run legacy:check:i18n
+npm run legacy:check:offline
+node work/legacy/build-sample-data.mjs --check
+node work/legacy/build-standalone.mjs --check
+node work/legacy/fix-china-boundary.mjs --check
+node work/legacy/check-html.mjs
+
+# 旧页分区加载 / 呈现动画的浏览器验收（需 playwright；优先 chromium，缺失时用系统 Edge）
+node work/legacy/sec-scenarios.mjs --port 8911      # 报告 21 分区 A/B/C/D + E1–E4（板块数与 MA_SEC_DEFS 同步）
+node work/legacy/motion-scenarios.mjs --port 8912   # 点击加载 / 最低时长 / 阶梯呈现 / 空·错态 / 弱网·减少动效·CLS
 ```
 
-- `npm run validate` 等于 `check-locales + check-html`，不是全量测试套件。
-- `check-html` 的文档路径检查主要覆盖 `AGENTS.md` 与本机 Qoder 命令文档（若存在），不遍历全部 Markdown；`SECURITY.md`、`DATA_SOURCES.md` 等文档引用须另行人工核对。
-- `check-html` 还检查内联与指定脚本语法及本地 markup 不变量，不等同于在线 W3C 校验或浏览器验收。
-- `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。`check:business` 只跑 `business-model.mjs` 的纯计算单测（无网络、无 DOM）。
-- `check:offline` 需要已存在的样例和预览产物；预览段缺产物时会跳过。
-- `sec-scenarios` / `motion-scenarios` 需要 `work/gui` 或 `work/.gui-tools` 下安装 playwright；两者都失败时才回退系统 Edge（`channel:'msedge'`）。前者驱动 `window.__MA.sections` 调试口，后者走真实鼠标点击（脚本会先收起 `#maPanel` 再点决策台）。缺依赖时脚本直接报错退出，不留"跳过"假通过。`motion-scenarios` 的首帧预算（点击后 ≤50ms 进入加载态）按帧粒度计，脚本在点击前会先等两帧 rAF + 一次宏任务让页面启动收尾跑完——否则 1.5MB 单文件的冷启动收尾会被算进"点击响应"，出现 90–160ms 的假失败。
+- `npm run validate` 等于 `check-build + check-demo-data`，只覆盖当前产品链路，不是全量测试套件。
+- `legacy:check:html` 的文档路径检查主要覆盖 `AGENTS.md` 与本机 Qoder 命令文档（若存在），不遍历全部 Markdown；`SECURITY.md`、`DATA_SOURCES.md` 等文档引用须另行人工核对。
+- `legacy:check:html` 还检查旧页内联与指定脚本语法及本地 markup 不变量，不等同于在线 W3C 校验或浏览器验收。
+- `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。`check:business` 只跑 `business-model.mjs` 的纯计算单测（无网络、无 DOM），属旧页历史口径。
+- `legacy:check:offline` 需要已存在的样例和旧预览产物；预览段缺产物时会跳过。
+- `work/legacy/sec-scenarios.mjs` / `work/legacy/motion-scenarios.mjs` 需要 `work/gui` 或 `work/.gui-tools` 下安装 playwright；两者都失败时才回退系统 Edge（`channel:'msedge'`）。前者驱动 `window.__MA.sections` 调试口，后者走真实鼠标点击（脚本会先收起 `#maPanel` 再点决策台）。缺依赖时脚本直接报错退出，不留"跳过"假通过。`motion-scenarios` 的首帧预算（点击后 ≤50ms 进入加载态）按帧粒度计，脚本在点击前会先等两帧 rAF + 一次宏任务让页面启动收尾跑完——否则 1.5MB 单文件的冷启动收尾会被算进"点击响应"，出现 90–160ms 的假失败。
 - 打包前必须审查 `--dry-run` 清单；打包器会跳过环境文件、`.git/`、`node_modules/` 与本地 Agent 状态目录，但不会自动排除日志、PDF/PPTX 或带日期的 GUI 审计截图目录。
 - 只报告本次实际执行且成功的结果，不预填测试通过数、预览字节数或打包文件数。
 - 文档只保留入口、环境、安全、数据、许可、合规与能力清单类文档；阶段交付报告、验收记录、会话计划不入门仓库，需要复核时以命令实际输出为准。
 
 ## 仓库与恢复
 
-当前目录原本是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪，忽略本地 Agent 状态目录、`.env` / `.env.*`（保留 `.env.example`）、`*.log`、审计截图目录与 `node_modules/`。但 2026-12-04 交付的这份副本**不含 `.git/`**（`git rev-parse` 直接失败），`git status` / `git diff` / `git checkout` 均不可用；该副本改动前的旧页（现归档为 `legacy/index-2026-12-05.html`）与六语 JSON 副本已放在仓库外的 `../纤璐-城市气候风险哨兵-基线-2026-12-04/`，需要回滚时以它为准。若日后重新克隆出带 `.git/` 的副本，上述 Git 复核方式才成立。
+当前目录是 Git 仓库，分支 `main`，远端以 `git remote -v` 实际输出为准；`.gitignore` 已受跟踪，忽略本地 Agent 状态目录、`.env` / `.env.*`（保留 `.env.example`）、`*.log`、审计截图目录与 `node_modules/`，演示离线包也按忽略规则不入库。2026-12-04 的副本曾不含 `.git/`，该副本的旧页与六语 JSON 备份放在仓库外的 `../纤璐-城市气候风险哨兵-基线-2026-12-04/`；当前仓库已恢复 Git，回滚以 tag `w4-p1`~`w4-p5d` 为准。
 
 删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。仍未建立仓库属性文件与 Agent 忽略配置；Supabase 本地配置与 GUI 运行依赖目录当前也不存在，不得把依赖这些配置的旧流程写成可用步骤。

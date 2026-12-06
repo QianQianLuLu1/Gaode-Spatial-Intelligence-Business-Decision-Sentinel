@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { buildCountryCodes, generateResources, GENERATED_REL, loadLocales, readIndexHtml, validateIndexReferences, validateLocales } from './locales-core.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 try {
   const resources = loadLocales(ROOT);
   const keys = validateLocales(resources);

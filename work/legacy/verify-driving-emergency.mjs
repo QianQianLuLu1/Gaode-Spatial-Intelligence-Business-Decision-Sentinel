@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.dirname(HERE);
+const ROOT = path.resolve(HERE, '..', '..');
 const OUT = path.join(ROOT, 'work', 'driving-evidence-2026-12-05');
 
 const argv = process.argv.slice(2);

@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HTML = fs.existsSync(path.join(ROOT, 'index.html'))
   ? path.join(ROOT, 'index.html')
   : path.join(ROOT, 'legacy', 'index-2026-12-05.html');

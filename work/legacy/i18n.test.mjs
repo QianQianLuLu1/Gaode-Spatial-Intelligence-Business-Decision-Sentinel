@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { buildCountryCodes, generateResources, GENERATED_REL, LANGUAGES, loadLocales, placeholders, readChinaCities, readIndexHtml, validateIndexReferences, validateLocales } from './locales-core.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const html = readIndexHtml(ROOT);
 const umd = readFileSync(path.join(ROOT, 'vendor/i18next/27.2.7/i18next.min.js'), 'utf8');
 const bundle = readFileSync(path.join(ROOT, GENERATED_REL), 'utf8');

@@ -8,7 +8,7 @@
 - 产品为单入口双模式：`/` → `/workbench/`（Vue 3 工作台），`/demo` 演示，`/legacy` 只读归档 2026-12-05 旧页。构建产物在 `workbench/`，离线演示包在 `offline-preview/`。
 - 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件，也未建立 `.gitattributes`；提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
 - `package.json` 登记开发依赖 `@amap-lbs/amap-gui@1.0.3`、`playwright-core`；工作台依赖在 `app/package.json`。构建工作台需先执行 `npm install` 与 `npm --prefix app install`。
-- 当前没有 `work/gui/`。新入口 GUI 基线由 `work/gui-audit-app.mjs` 生成，旧页基线 `work/gui-audit.mjs` 只作历史对照。
+- 当前没有 `work/gui/`。新入口 GUI 基线由 `work/gui-audit-app.mjs` 生成；旧页基线 `work/legacy/gui-audit.mjs` 只作历史对照。
 - 当前未部署公网服务。本地服务器只监听 `127.0.0.1`，不监听所有网卡。
 
 | 项目 | 当前要求或边界 |
@@ -28,8 +28,8 @@
 | 主版本本地服务器 | `8787` | 通过 `PORT` 覆盖；只绑定 `127.0.0.1` |
 | 高德地图 GUI | 动态 | `amap-gui status` 返回实际端口；只使用环回地址 |
 | 单 HTML 演示离线包 | 无 | `file://` 不监听端口；工作台仍需本地服务器 |
-| 样例录制工具 | `8897` | `work/build-sample-data.mjs` 内部子进程使用 |
-| 离线检查工具 | `8898` | `work/check-offline.mjs` 内部子进程使用 |
+| 样例录制工具 | `8897` | `work/legacy/build-sample-data.mjs` 内部子进程使用 |
+| 旧页离线检查工具 | `8898` | `work/legacy/check-offline.mjs` 内部子进程使用 |
 | 气候 / LLM 集成检查 | `8899` | 对应检查脚本内部子进程使用 |
 
 ```bash
@@ -134,30 +134,30 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 
 气候路由的成功响应统一包含 `ok`、工具、城市或几何、评级状态、风险等级、证据、来源、时间、数据模式与免责声明。失败响应区分参数错误、源不可达、快照缺失、超时和熔断等语义。离线重放只替换数据源，不放宽校验与契约。
 
-## 5. 单 HTML 预览运行时
+## 5. 演示离线包运行时
 
-预览文件为 `offline-preview/高德空间智能商业决策哨兵-离线预览.html`，由 `work/build-standalone.mjs` 生成。运行时代码位于该脚本的 `RUNTIME_JS`，模式判定如下：
+当前主交付是 `offline-preview/高德空间智能商业决策哨兵-演示离线版.html`，由 `work/build-offline.mjs` 生成：
 
-1. `file://` 恒为 stub：重放内联冻结样例，调用内联真实天气、汇率、气候和 LLM 核心；LLM 分支剥离密钥请求头，因此使用本地 demo 语义。
-2. HTTP(S) 先请求同源 `/api/health`。仅当响应 `ok` 且 `service === 'earth-showroom'` 时进入 server 模式。
-3. server 模式下，所有请求经 `RAW_FETCH` 透传真实服务器，包括 `/api/llm/*`；不会应用 stub 的 LLM 密钥剥离。
-4. 静态托管探测失败、超时或返回不匹配时进入 stub，使用内联样例；样例未覆盖的上游返回不可达。
+1. 只装演示模式（`/demo` 的 Vue 场景层），不装工作台；工作台依赖 `/api/*`，不入包。
+2. `file://` 双击可开，零 HTTP/HTTPS 外联；世界要素与 8 城数据内联。
+3. 离线不加载在线高德地图，页面如实提示降级；地球、展签与判定仍可用。
+4. 断言由 `work/check-offline-demo.mjs` 执行（12 项，含体积、无外链、无 `assets/` 残留、0 pageerror）。
 
-因此，预览版是否调用真实 LLM 取决于打开方式与宿主服务器，不能概括为“一律本地”。预览版始终不使用 WebGPU，也不包含上帝视角；构建禁用了 CDN 回退链。以 `file://` 打开时保证零 HTTP/HTTPS 外联。
+旧 `offline-preview/…-离线预览.html` 与 `work/legacy/build-standalone.mjs` 是 2026-12-05 旧页历史资产，仅作回滚对照，不再作为当前交付；旧页运行时的 stub/server 判定保留在 `work/legacy/README.md` 说明中。
 
 ## 6. 依赖与本地运行时
 
-项目有一个 npm 开发依赖 `@amap-lbs/amap-gui@1.0.3`，用于本地 Electron 地图容器与 CLI；它不是浏览器运行时依赖。第三方浏览器运行时仍放在 `vendor/`，版本与 SHA-256 基线见 `vendor/vendor-lock.json` 和 `vendor/VENDORS.md`。
+本项目有一个 npm 开发依赖 `@amap-lbs/amap-gui@1.0.3`，用于旧页本地 Electron 地图容器与 CLI；它不是当前浏览器运行时依赖，当前 `/` 与 `/demo` 不加载该容器。第三方浏览器运行时仍放在 `vendor/`，版本与 SHA-256 基线见 `vendor/vendor-lock.json` 和 `vendor/VENDORS.md`。
 
-| 依赖 | 当前版本 | 本地路径 | 许可 |
-|---|---:|---|---|
-| three.js | 0.185.0 | `vendor/three/0.185.0/` | MIT |
-| Cesium | 1.124.0 | `vendor/cesium/1.124.0/Build/Cesium/` | Apache-2.0 |
-| satellite.js | 6.0.2 | `vendor/satellite.js/6.0.2/` | MIT |
-| pbf | 3.3.0 | `vendor/pbf/3.3.0/` | MIT |
-| i18next | 27.2.7 | `vendor/i18next/27.2.7/` | MIT |
+| 依赖 | 当前版本 | 本地路径 | 许可 | 归属 |
+|---|---:|---|---|---|
+| three.js | 0.185.0 | `vendor/three/0.185.0/` | MIT | 旧页归档 |
+| Cesium | 1.124.0 | `vendor/cesium/1.124.0/Build/Cesium/` | Apache-2.0 | 旧页归档 |
+| satellite.js | 6.0.2 | `vendor/satellite.js/6.0.2/` | MIT | 旧页归档 |
+| pbf | 3.3.0 | `vendor/pbf/3.3.0/` | MIT | 旧页归档 |
+| i18next | 27.2.7 | `vendor/i18next/27.2.7/` | MIT | 旧页归档 |
 
-主版本以本地依赖为主路径；部分既有库在同版本 CDN 镜像中保留加载失败回退，i18next 仅从本地 UMD 加载。预览版内联所需 Three.js WebGL 构建并禁用 CDN 回退。
+当前工作台的运行时依赖走 `app/package.json`（Vue 3 / Vite / Element Plus 等），不再从 `vendor/` 取。
 
 ```bash
 npm install
@@ -165,7 +165,7 @@ npm run amap:cli
 npm run amap:gui
 ```
 
-高德 GUI 的安装、实测命令与限制见 `work/AMAP-CLI-NOTES.md`。该容器已通过 `serve.mjs` 的 `/api/amap-gui/*` 转发接入设置面板「CLI GUI 双屏对照」，仅放行 `status`、`mapState --action get`、`searchPOI`、`route --type driving`；`file://` 单文件预览产物不注入该配置块，也不含 CLI 入口路径。
+高德 GUI 的安装、实测命令与限制见 `work/AMAP-CLI-NOTES.md`。该容器与 `serve.mjs` 的 `/api/amap-gui/*` 转发属于 2026-12-05 旧页能力（设置面板「CLI GUI 双屏对照」），当前产品不加载、不作为承诺；`file://` 演示离线包也不含该配置块。
 
 ```bash
 npm run check:vendor
@@ -178,14 +178,18 @@ node work/fetch-vendor.mjs --check
 
 | 路径 | 内容与用途 |
 |---|---|
-| `index.html` 的 `data-cities` | 八个重点城市展签数据 |
-| `index.html` 的 `data-capitals` | 全球首都名称与经纬度 |
-| `index.html` 的 `data-geo` | 地球底图内联 GeoJSON；不是独立数据目录 |
-| `data/samples/manifest.json` | 冻结样例清单与采集时间 |
+| `data/demo-source/geo.json` | 当前演示底图的唯一数据源（176 要素，边界已整改） |
+| `data/demo-source/cities.json` | 当前 8 城展签数据源 |
+| `data/demo-source/cities-en.json` | 8 城与展览文案的英文覆盖层 |
+| `app/public/demo/world.geojson` | 由 `npm run demo:data` 生成的运行时资产 |
+| `app/public/demo/cities.json` | 同上 |
+| `legacy/index-2026-12-05.html` 的 `data-cities` / `data-capitals` / `data-geo` | 旧页归档数据，不参与当前构建 |
+| `data/samples/manifest.json` | 旧页冻结样例清单与采集时间 |
 | `data/samples/upstream/` | 按上游格式保存的冻结响应 |
 | `data/samples/amap/` | 15 项高德 MCP 冻结样例（12 核心 + 3 唤端）与 `manifest.json` |
 | `data/climate/sdg-indicators-v1.json` | 本地版本化 SDG 指标快照 |
-| `offline-preview/高德空间智能商业决策哨兵-离线预览.html` | 单 HTML 预览生成产物 |
+| `offline-preview/高德空间智能商业决策哨兵-演示离线版.html` | 当前演示离线包生成产物 |
+| `offline-preview/高德空间智能商业决策哨兵-离线预览.html` | 旧页预览生成产物（归档） |
 | `offline-preview/README.md` | 预览目录生成说明 |
 
 样例保留原始采集日期，不代表当前观测。文件数量、JSON 大小和预览 HTML 大小易随构建变化，以对应检查或构建命令输出为准，不在文档中固定。
@@ -195,32 +199,32 @@ node work/fetch-vendor.mjs --check
 `package.json` scripts 是当前权威：
 
 ```bash
-npm run validate          # check-locales + check-html
-npm run locales:build     # 生成 resources.generated.js
-npm run locales:check     # 六语资源与生成漂移
-npm run check:i18n        # i18n 单元测试
+npm run validate          # check-build + check-demo-data（当前链路）
+npm run check:build       # 工作台/演示产物 16 项
+npm run check:demo-data   # 数据源与生成物 0 漂移
+npm run check:offline:demo # 演示离线包 12 项（file://）
 npm run check:vendor      # 依赖基线
-npm run check:offline     # 离线与预览运行时
 npm run check:backend     # 后端回归
 npm run check:climate     # 气候单元检查，不含联网集成
 npm run check:llm         # LLM 单元检查，不调用真实密钥
-npm run check:business    # 商业模型纯计算单测
+npm run check:business    # 旧页商业模型纯计算单测（历史口径）
 npm run fetch:vendor      # 重新落地依赖，需要网络
-npm run sample:data       # 重新录制样例，需要网络
-npm run build:preview     # 检查六语资源并生成预览 HTML
+npm run offline:build     # 生成演示离线包
 npm run pack              # 正式打包 ZIP（先跑 --dry-run 复核清单）
-npm run amap:cli          # 查看 amap-gui 官方帮助
-npm run amap:gui          # 启动本地 Electron 地图容器（需 AMAP_KEY / AMAP_SECURITY_KEY）
+npm run legacy:build:preview # 旧页预览（历史资产）
+npm run legacy:sample:data   # 旧页样例录制（历史资产，需要网络）
+npm run amap:cli          # 旧页 amap-gui 帮助（历史资产）
+npm run amap:gui          # 旧页 Electron 容器（历史资产）
 ```
 
 补充检查：
 
 ```bash
-node work/build-sample-data.mjs --check
-node work/build-standalone.mjs --check
+node work/legacy/build-sample-data.mjs --check
+node work/legacy/build-standalone.mjs --check
 node work/fetch-climate-data.mjs --check
-node work/fix-china-boundary.mjs --check
-node work/check-html.mjs
+node work/legacy/fix-china-boundary.mjs --check
+node work/legacy/check-html.mjs
 node --test work/check-pack.mjs
 ```
 
@@ -230,14 +234,15 @@ node --test work/check-pack.mjs
 
 ### 9.1 静态托管与同源网关
 
-主版本不是可直接双击打开的静态页面。部署静态前端时，需要同时提供下列同源能力，或修改 `index.html` 中的端点：
+当前产品不是可直接双击打开的静态页面。`workbench/` 由 `npm --prefix app run build` 生成，必须由 `serve.mjs` 或同源网关提供下列能力：
 
-- `/api/weather` 与 `/api/rates`：当前由源码级常量 `WEATHER_ENDPOINT`、`RATES_ENDPOINT` 固定为同源相对路径。替换为 Edge 或其他地址是**源码级修改**，环境变量不会自动改变它们。
-- `/api/climate/*`：前端同样请求同源路径。可使用同源网关转发到本地服务或另行实现，也可修改源码端点。
-- `/api/llm/*`：前端请求同源 `/api/llm/exchange` 与 `/api/llm/chat`。同样需要同源网关或源码级端点替换。
-- `/api/health`：预览版据此判断是否透传真实服务器。网关返回必须保持 `ok: true` 且 `service: 'earth-showroom'`，否则 HTTP 预览会回退到内联样例。
+- `/api/amap/*`：工作模式采集入口，服务端注入高德 Key，前端不持有。
+- `/api/climate/*`：高温 / 洪涝证据，前端请求同源路径。
+- `/api/health`：健康检查；`mode` 与 `effective` 表示数据模式。
+- `/api/report/pdf`：六段报告 PDF 导出，受许可门禁；未验许可时拒绝。
+- 旧页 `/api/weather`、`/api/rates`、`/api/llm/*` 与 `/_AMapService/*` 保留在服务端，仅 `/legacy` 归档页与旧预览使用，不属于当前产品承诺。
 
-仅上传 `index.html` 和 `vendor/` 只能提供部分界面；天气、汇率、气候和 LLM 不会因为静态托管而自动可用。
+仅上传 `workbench/` 与 `app/public/` 只能提供静态界面；MCP 采集、气候、报告 PDF 不会因静态托管自动可用。演示离线包则相反：它只装 `/demo`，`file://` 零外联，不依赖上述接口。
 
 ### 9.2 Supabase Edge Function
 

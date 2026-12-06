@@ -21,10 +21,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createAmapSpec } from '../supabase/functions/shared/amap-spec.mjs';
-import { createAmapCore } from '../supabase/functions/amap/core.mjs';
+import { createAmapSpec } from '../../supabase/functions/shared/amap-spec.mjs';
+import { createAmapCore } from '../../supabase/functions/amap/core.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT_DIR = path.join(ROOT, 'data', 'samples', 'amap');
 const SAMPLE_DIR = path.join(OUT_DIR, 'samples');
 const MANIFEST_PATH = path.join(OUT_DIR, 'manifest.json');

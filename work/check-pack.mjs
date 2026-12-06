@@ -16,18 +16,21 @@ function fixture(t) {
     mkdirSync(join(dest, '..'), { recursive: true });
     writeFileSync(dest, value);
   }
-  for (const path of ['index.html', 'serve.mjs', 'package.json', 'README.md', 'offline-preview/高德空间智能商业决策哨兵-离线预览.html', 'vendor/vendor-lock.json', 'work/pack.mjs', 'vendor/i18next/27.2.7/i18next.min.js', 'vendor/i18next/27.2.7/LICENSE', 'src/locales/ar.json', 'src/locales/zh.json', 'src/locales/en.json', 'src/locales/fr.json', 'src/locales/ru.json', 'src/locales/es.json', 'src/locales/resources.generated.js']) put(path);
+  const required = ['legacy/index-2026-12-05.html', 'serve.mjs', 'package.json', 'README.md', 'workbench/index.html', 'app/package.json', 'app/public/demo/world.geojson', 'data/demo-source/geo.json', 'offline-preview/高德空间智能商业决策哨兵-离线预览.html', 'offline-preview/高德空间智能商业决策哨兵-演示离线版.html', 'vendor/vendor-lock.json', 'vendor/i18next/27.2.7/i18next.min.js', 'vendor/i18next/27.2.7/LICENSE', 'src/locales/ar.json', 'src/locales/zh.json', 'src/locales/en.json', 'src/locales/fr.json', 'src/locales/ru.json', 'src/locales/es.json', 'src/locales/resources.generated.js'];
+  for (const path of required) put(path);
+  const packed = required.length + 5;
   put('package.json', '{"type":"module"}');
+  mkdirSync(join(root, 'work'), { recursive: true });
   copyFileSync(fileURLToPath(new URL('./pack.mjs', import.meta.url)), join(root, 'work/pack.mjs'));
   const run = (...args) => spawnSync(process.execPath, [join(root, 'work/pack.mjs'), ...args], { encoding: 'utf8', cwd: dir });
-  return { root, put, run, output: join(dir, '高德空间智能商业决策哨兵.zip') };
+  return { root, put, run, output: join(dir, '高德空间智能商业决策哨兵.zip'), packed };
 }
 
 test('CRC32 标准向量与排除规则', () => {
   assert.equal(crc32(Buffer.from('123456789')), 0xcbf43926);
   assert.equal(crc32(Buffer.alloc(0)), 0);
   for (const path of ['.git/config', 'a/node_modules/pkg/file', '.env', 'a/.env.local', 'a/.env.example.local', 'work/gui/test', 'work/gui-artifacts/image.png', 'work/qa-screenshots/a', 'gui-test-screenshots/a', '.mimosa/hook-state/sess.json', '.qoder/commands/x.md', '.zcode/plans/y.md', '.clawhub/lock.json', 'skills/@lbs-amap/amap-cli-skill/SKILL.md', 'a/旧包.ZIP', '.DS_Store', 'Thumbs.db', 'w3c-result.json']) assert.equal(excluded(path), true, path);
-  for (const path of ['.env.example', 'a/.env.example', 'work/gui-check.mjs', 'README.md', 'vendor/vendor-lock.json']) assert.equal(excluded(path), false, path);
+  for (const path of ['.env.example', 'a/.env.example', 'work/legacy/gui-check.mjs', 'README.md', 'vendor/vendor-lock.json']) assert.equal(excluded(path), false, path);
 });
 
 test('中文/空格路径、空文件、二进制、只预览不写盘和 CRC 损坏拒绝', (t) => {
@@ -44,13 +47,13 @@ test('中文/空格路径、空文件、二进制、只预览不写盘和 CRC �
   const built = f.run();
   assert.equal(built.status, 0, built.stderr);
   const zip = readFileSync(f.output);
-  verifyZip(zip, 20);
+  verifyZip(zip, f.packed);
   assert.ok(zip.includes(Buffer.from('高德空间智能商业决策哨兵/中文 空格.txt')));
   const damaged = Buffer.from(zip);
   const central = damaged.readUInt32LE(damaged.length - 6);
   damaged.writeUInt32LE(0, central + 16);
   assert.throws(() => verifyZip(damaged, 20), /校验失败/);
-  assert.throws(() => verifyZip(zip, 21), /校验失败/);
+  assert.throws(() => verifyZip(zip, f.packed + 1), /校验失败/);
   assert.equal(f.run('--unknown').status, 1);
 });
 
