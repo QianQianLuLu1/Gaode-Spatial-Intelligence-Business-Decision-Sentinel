@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+/* check-demo.mjs — P2-A 演示模式门禁：HTTP 资产 + 真浏览器地球渲染。
+ *
+ * 前置：node serve.mjs 已在 BASE 启动；本机有 Edge。
+ * 用法：node work/check-demo.mjs [--base=http://127.0.0.1:8787]
+ * 退出码：0 全通过；1 有失败项；2 服务不可达 / 浏览器缺失。
+ */
+import { existsSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const args = process.argv.slice(2);
+const baseArg = args.find((item) => item.startsWith('--base='));
+const BASE = (baseArg ? baseArg.slice('--base='.length) : (process.env.WORKBENCH_BASE || 'http://127.0.0.1:8787')).replace(/\/$/, '');
+
+const EDGE_CANDIDATES = [
+  process.env.BROWSER_PATH,
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+].filter(Boolean);
+const edgePath = EDGE_CANDIDATES.find((item) => existsSync(item));
+
+const failures = [];
+function record(ok, message) {
+  if (!ok) failures.push(message);
+  console.log(`${ok ? '✓' : '✗'} ${message}`);
+}
+
+async function get(path) {
+  const res = await fetch(BASE + path, { signal: AbortSignal.timeout(20_000) });
+  return { res, text: await res.text() };
+}
+
+async function main() {
+  try {
+    const health = await fetch(BASE + '/api/health', { signal: AbortSignal.timeout(5_000) });
+    if (health.status !== 200) throw new Error(`health HTTP ${health.status}`);
+  } catch (err) {
+    console.error('[demo] 服务不可达：' + BASE + '（' + err.message + '）');
+    process.exit(2);
+  }
+
+  const demo = await get('/demo');
+  record(demo.res.status === 200, `GET /demo 返回 200 — HTTP ${demo.res.status}`);
+  record(demo.text.includes('id="demo-app"'), '/demo 含 Vue 挂载点 #demo-app');
+
+  const geo = await get('/workbench/demo/world.geojson');
+  record(geo.res.status === 200, `world.geojson 返回 200 — HTTP ${geo.res.status}`);
+  let featureCount = 0;
+  try {
+    const parsed = JSON.parse(geo.text);
+    featureCount = Array.isArray(parsed.features) ? parsed.features.length : 0;
+  } catch {
+    featureCount = 0;
+  }
+  record(featureCount >= 170, `world.geojson 要素充足 — ${featureCount}`);
+
+  const cities = await get('/workbench/demo/cities.json');
+  record(cities.res.status === 200, `cities.json 返回 200 — HTTP ${cities.res.status}`);
+  let cityCount = 0;
+  try {
+    const parsed = JSON.parse(cities.text);
+    cityCount = Array.isArray(parsed.cities) ? parsed.cities.length : 0;
+  } catch {
+    cityCount = 0;
+  }
+  record(cityCount === 8, `cities.json 城市数 — ${cityCount}`);
+
+  if (!edgePath) {
+    console.error('[demo] 未找到 Edge，可用 BROWSER_PATH 指定 Chromium 内核浏览器路径');
+    process.exit(2);
+  }
+
+  const browser = await chromium.launch({ executablePath: edgePath, headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' });
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.goto(BASE + '/demo', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#globe-status[data-status="ready"]', { timeout: 30_000 });
+    const canvas = await page.evaluate(() => {
+      const el = document.querySelector('.globe-host canvas');
+      return el ? { width: el.width, height: el.height } : null;
+    });
+    record(Boolean(canvas && canvas.width > 0 && canvas.height > 0), `地球 canvas 已渲染 — ${canvas ? `${canvas.width}×${canvas.height}` : '无 canvas'}`);
+    record(errors.length === 0, `页面无 JS 异常 — ${errors.slice(0, 2).join('；') || '0 条'}`);
+  } finally {
+    await browser.close();
+  }
+
+  console.log(`\n${failures.length === 0 ? '全部通过' : failures.length + ' 项失败'}`);
+  process.exit(failures.length === 0 ? 0 : 1);
+}
+
+main().catch((err) => {
+  console.error('[demo] 验收异常：' + (err instanceof Error ? err.message : String(err)));
+  process.exit(1);
+});

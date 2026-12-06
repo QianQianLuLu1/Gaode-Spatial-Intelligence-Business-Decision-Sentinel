@@ -20,6 +20,13 @@ export default defineConfig({
     outDir: '../workbench',
     emptyOutDir: true,
     target: 'es2022',
+    rollupOptions: {
+      /* 两个入口：工作台 index.html；演示模式 demo.html（/demo 服务它，独立 HTML 不混路由） */
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        demo: fileURLToPath(new URL('./demo.html', import.meta.url)),
+      },
+    },
   },
   server: {
     port: 5173,

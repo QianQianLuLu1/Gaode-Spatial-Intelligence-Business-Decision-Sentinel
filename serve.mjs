@@ -208,6 +208,7 @@ const MIME = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.geojson': 'application/geo+json; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -341,24 +342,31 @@ function injectJsapiConfig(html) {
   return html.includes(head) ? html.replace(head, (m) => m + '\n' + amapJsapiConfigScript()) : html;
 }
 
-/* 演示模式：静态服务根 index.html（旧地球页）。固定文件路径，不拼接任何请求参数。 */
-async function serveDemoPage(res) {
-  const html = await readFile(join(ROOT, 'index.html'), 'utf8');
-  res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
-  res.end(injectJsapiConfig(html));
+/* 演示模式（P2）：Vue 多页入口 workbench/demo.html；旧地球页退到 /legacy 只读对照。
+   固定文件路径，不拼接任何请求参数。 */
+async function serveDemoAppPage(res) {
+  return serveHtmlFile(res, join(ROOT, 'workbench', 'demo.html'), 'demo_not_built: run `npm run workbench:build` first\n');
+}
+
+async function serveLegacyPage(res) {
+  return serveHtmlFile(res, join(ROOT, 'index.html'), 'legacy_index_missing: 根 index.html 不在\n', 404);
 }
 
 /* 工作台页面：缺失构建产物时明确 503，不用旧主页冒充成功。 */
 async function serveWorkbenchPage(res) {
+  return serveHtmlFile(res, join(ROOT, 'workbench', 'index.html'), 'workbench_not_built: run `npm run workbench:build` first\n');
+}
+
+async function serveHtmlFile(res, filePath, missingText, missingStatus = 503) {
   let html;
   try {
-    html = await readFile(join(ROOT, 'workbench', 'index.html'), 'utf8');
+    html = await readFile(filePath, 'utf8');
   } catch (err) {
     if (err && err.code === 'ENOENT') {
       if (!res.destroyed && !res.headersSent) {
-        res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.writeHead(missingStatus, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       }
-      if (!res.destroyed && !res.writableEnded) res.end('workbench_not_built: run `npm run workbench:build` first\n');
+      if (!res.destroyed && !res.writableEnded) res.end(missingText);
       return;
     }
     throw err;
@@ -1628,30 +1636,34 @@ async function handleRequest(req, res, url) {
       return;
     }
 
-    /* ── 单入口与双模式（2026-12-06）：/ → 工作台；/demo → 旧演示页；旧链接只做兼容跳转 ──
+    /* ── 单入口与双模式（2026-12-06）：/ → 工作台；/demo → Vue 演示页；/legacy → 旧页对照 ──
        /workbench/ 保持 200，既有深链（#/tasks 等）与资源路径不受影响。 */
     if (url.pathname === '/' || url.pathname === '/workbench') {
       res.writeHead(302, { Location: '/workbench/', 'Cache-Control': 'no-store' });
       res.end();
       return;
     }
-    if (url.pathname === '/demo/') {
+    if (url.pathname === '/demo/' || url.pathname === '/demo/index.html' || url.pathname === '/workbench/demo.html') {
       res.writeHead(301, { Location: '/demo' + url.search, 'Cache-Control': 'no-store' });
       res.end();
       return;
     }
-    if (url.pathname === '/demo/index.html') {
-      res.writeHead(301, { Location: '/demo' + url.search, 'Cache-Control': 'no-store' });
+    if (url.pathname === '/legacy/' || url.pathname === '/legacy/index.html') {
+      res.writeHead(301, { Location: '/legacy' + url.search, 'Cache-Control': 'no-store' });
       res.end();
       return;
     }
     if (url.pathname === '/index.html') {
-      res.writeHead(301, { Location: '/demo' + url.search, 'Cache-Control': 'no-store' });
+      res.writeHead(301, { Location: '/legacy' + url.search, 'Cache-Control': 'no-store' });
       res.end();
       return;
     }
     if (url.pathname === '/demo') {
-      await serveDemoPage(res);
+      await serveDemoAppPage(res);
+      return;
+    }
+    if (url.pathname === '/legacy') {
+      await serveLegacyPage(res);
       return;
     }
     if (url.pathname === '/workbench/' || url.pathname === '/workbench/index.html') {

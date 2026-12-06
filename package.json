@@ -30,6 +30,9 @@
     "workbench:dev": "npm --prefix app run dev",
     "workbench:build": "npm --prefix app run build",
     "workbench:test": "npm --prefix app run test",
+    "demo:data": "node work/extract-demo-data.mjs",
+    "check:demo-data": "node work/extract-demo-data.mjs --check",
+    "check:demo": "node work/check-demo.mjs",
     "check:workbench": "npm --prefix app run test -- --run && node work/check-workbench.mjs",
     "check:workbench:live": "node work/check-workbench-live.mjs",
     "pack": "node work/check-locales.mjs && node work/pack.mjs"

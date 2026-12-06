@@ -52,6 +52,13 @@ try {
   const demo = await get('/demo');
   record('GET /demo 返回 200', demo.res.status === 200, `HTTP ${demo.res.status}`);
   record('/demo 注入 JSAPI 运行期配置', demo.text.includes('window.__GE_AMAP_JSAPI__'));
+  record('/demo 是新演示页（Vue 挂载点 + 演示入口脚本，不是旧主页）',
+    demo.text.includes('id="demo-app"') && demo.text.includes('/workbench/assets/demo-') && !demo.text.includes('id="data-cities"'));
+
+  const legacy = await get('/legacy');
+  record('GET /legacy 可回滚旧页（含城市数据与 JSAPI）',
+    legacy.res.status === 200 && legacy.text.includes('id="data-cities"') && legacy.text.includes('window.__GE_AMAP_JSAPI__'),
+    `HTTP ${legacy.res.status}`);
 
   /* 单入口：/ 必须 302 到工作台，跟随重定向后落到 Vue 工作台而不是旧主页 */
   const rootHop = await fetch(BASE + '/', { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
