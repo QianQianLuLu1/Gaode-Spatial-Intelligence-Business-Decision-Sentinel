@@ -30,6 +30,7 @@ Thumbs.db
 
 # 本地生成的审计截图（非源码）
 work/ui-audit-*/
+work/acceptance/
 gui-test-screenshots/
 
 # 预防性依赖目录
