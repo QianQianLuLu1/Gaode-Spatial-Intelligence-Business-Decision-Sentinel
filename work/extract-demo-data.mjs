@@ -1,44 +1,55 @@
 #!/usr/bin/env node
-/* extract-demo-data.mjs — 把旧主版本内联的合规地球数据抽成演示模式静态资产。
+/* extract-demo-data.mjs — 把演示数据源整理成演示模式静态资产。
  *
- * 来源：legacy/index-2026-12-05.html 的 `#data-geo` 与 `#data-cities`（已由 fix-china-boundary 整改）；
- * 根 index.html 仍存在时优先用它，便于回滚对照。
+ * 来源：data/demo-source/{geo.json,cities.json}（从 2026-12-05 旧页一次性导出，
+ * 已由 fix-china-boundary 整改）与 data/demo-source/cities-en.json 英文覆盖层。
+ * 不再读取 legacy/ 或根 index.html；构建期与旧页彻底解耦。
  * 只删属性、不改坐标：geometry 原样保留，properties 仅留 name/iso，供渲染与拾取。
  *
  * 用法：
- *   node work/extract-demo-data.mjs            生成 app/public/demo/{world.geojson,cities.json}
- *   node work/extract-demo-data.mjs --check    只比对，不写盘；不一致 exit 1
+ *   node work/extract-demo-data.mjs                       生成 app/public/demo/{world.geojson,cities.json}
+ *   node work/extract-demo-data.mjs --check               只比对，不写盘；不一致 exit 1
+ *   node work/extract-demo-data.mjs --source=data/xxx     指定另一个数据源目录（校验用）
  *
- * 前置：node work/fix-china-boundary.mjs --check 必须通过（本脚本不重复边界断言）。
+ * 前置：数据源的 geometry 已由 work/legacy/fix-china-boundary.mjs --check 通过（本脚本不重复边界断言）。
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const HTML = existsSync(join(ROOT, 'index.html'))
-  ? join(ROOT, 'index.html')
-  : join(ROOT, 'legacy', 'index-2026-12-05.html');
+const DEFAULT_SOURCE_DIR = join(ROOT, 'data', 'demo-source');
 const OUT_DIR = join(ROOT, 'app', 'public', 'demo');
 const GEO_OUT = join(OUT_DIR, 'world.geojson');
 const CITIES_OUT = join(OUT_DIR, 'cities.json');
-const I18N_SOURCE = join(ROOT, 'work', 'demo-i18n.json');
 const CHECK_ONLY = process.argv.includes('--check');
 const MAX_GEO_BYTES = 900 * 1024;
 const MIN_FEATURES = 170;
 
-function jsonBlock(html, id) {
-  const open = `<script id="${id}" type="application/json">`;
-  const start = html.indexOf(open);
-  if (start < 0) throw new Error(`index.html 未找到数据块 #${id}`);
-  const end = html.indexOf('</script>', start + open.length);
-  if (end < 0) throw new Error(`数据块 #${id} 缺少结束标签`);
-  const raw = html.slice(start + open.length, end);
+function sourceDir() {
+  const arg = process.argv.find((item) => item.startsWith('--source'));
+  if (!arg) return DEFAULT_SOURCE_DIR;
+  const raw = arg.startsWith('--source=') ? arg.slice('--source='.length) : '';
+  if (!raw) throw new Error('--source 不能为空，应形如 --source=data/demo-source');
+  const dir = resolve(ROOT, raw);
+  if (!existsSync(dir)) throw new Error(`数据源目录不存在：${relative(ROOT, dir) || dir}`);
+  return dir;
+}
+
+function assertArgs() {
+  for (const arg of process.argv.slice(2)) {
+    if (arg === '--check' || (arg.startsWith('--source=') && arg.length > '--source='.length)) continue;
+    throw new Error(`未知或非法参数：${arg}`);
+  }
+}
+
+async function readJson(file, label) {
+  if (!existsSync(file)) throw new Error(`${label} 缺失：${relative(ROOT, file)}`);
   try {
-    return JSON.parse(raw);
+    return JSON.parse(await readFile(file, 'utf8'));
   } catch (err) {
-    throw new Error(`数据块 #${id} JSON 解析失败：${err.message}`);
+    throw new Error(`${label} JSON 解析失败：${err.message}`);
   }
 }
 
@@ -61,7 +72,7 @@ function cleanGeometry(geometry, featureName) {
   return { type: geometry.type, coordinates: geometry.coordinates };
 }
 
-export function buildGeo(source) {
+export function buildGeo(source, sourceLabel = 'data/demo-source/geo.json') {
   const features = (source && source.features) || [];
   const out = [];
   for (const feature of features) {
@@ -77,8 +88,8 @@ export function buildGeo(source) {
   return {
     type: 'FeatureCollection',
     metadata: {
-      source: 'index.html#data-geo',
-      compliance: 'node work/fix-china-boundary.mjs --check',
+      source: `${sourceLabel}#geo`,
+      compliance: '边界整改已应用于数据源，见 data/demo-source/README.md',
       properties: '仅保留 name/iso；geometry 未改动',
     },
     features: out,
@@ -87,7 +98,7 @@ export function buildGeo(source) {
 
 function buildCities(source, overlay) {
   const cities = (source && source.cities) || [];
-  if (!cities.length) throw new Error('#data-cities 没有城市');
+  if (!cities.length) throw new Error('演示数据源没有城市');
   const translations = new Map((overlay?.cities || []).map((item) => [item.id, item]));
   const cleaned = cities.map((city) => {
     if (!Number.isFinite(city.lat) || !Number.isFinite(city.lon)) {
@@ -111,7 +122,7 @@ async function writeOrCheck(path, value) {
   if (CHECK_ONLY) {
     if (!existsSync(path)) throw new Error(`缺少生成物 ${path}，先运行 npm run demo:data`);
     const current = await readFile(path);
-    if (!current.equals(bytes)) throw new Error(`${path} 与 index.html 源数据不一致`);
+    if (!current.equals(bytes)) throw new Error(`${path} 与数据源不一致`);
     return { bytes: bytes.length, changed: false };
   }
   await writeFile(path, bytes);
@@ -119,10 +130,14 @@ async function writeOrCheck(path, value) {
 }
 
 async function main() {
-  const html = await readFile(HTML, 'utf8');
-  const overlay = JSON.parse(await readFile(I18N_SOURCE, 'utf8'));
-  const geo = buildGeo(jsonBlock(html, 'data-geo'));
-  const cities = buildCities(jsonBlock(html, 'data-cities'), overlay);
+  assertArgs();
+  const dir = sourceDir();
+  const label = relative(ROOT, dir).split('\\').join('/');
+  const geoSource = await readJson(join(dir, 'geo.json'), 'geo.json');
+  const citySource = await readJson(join(dir, 'cities.json'), 'cities.json');
+  const overlay = await readJson(join(dir, 'cities-en.json'), 'cities-en.json');
+  const geo = buildGeo(geoSource, label);
+  const cities = buildCities(citySource, overlay);
 
   const geoText = JSON.stringify(geo);
   const geoBytes = Buffer.byteLength(geoText);
@@ -133,7 +148,7 @@ async function main() {
   const citiesResult = await writeOrCheck(CITIES_OUT, JSON.stringify(cities));
 
   const mode = CHECK_ONLY ? 'check' : 'write';
-  console.log(`[demo-data] ${mode} OK：${geo.features.length} 要素 / ${cities.cities.length} 城`);
+  console.log(`[demo-data] ${mode} OK：${geo.features.length} 要素 / ${cities.cities.length} 城（源 ${label}）`);
   console.log(`[demo-data] world.geojson ${Math.round(geoResult.bytes / 1024)} KB；cities.json ${citiesResult.bytes} B`);
 }
 
