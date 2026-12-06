@@ -44,4 +44,6 @@ jobs:
         run: npx playwright@1.65.2 install chromium --with-deps
 
       - name: 演示离线包 file:// 实测
-        run: npm run check:offline:demo
+        run: |
+          npm run offline:build
+          npm run check:offline:demo

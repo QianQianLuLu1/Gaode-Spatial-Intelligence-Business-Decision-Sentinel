@@ -2,7 +2,7 @@
 /* work/check-offline-demo.mjs —— 校验演示单文件离线包
  *
  *   A. 静态：文件存在、体积受控、内联数据 176/8、无外链、无 assets/ 残留
- *   B. 浏览器：Edge 以 file:// 打开，地球 ready、C 铺放弃、地图如实降级、0 pageerror、0 外联
+ *   B. 浏览器：file:// 打开（本机 Edge / 其他平台 playwright-core Chromium），地球 ready、C 铺放弃、地图如实降级、0 pageerror、0 外联
  *
  * 用法：node work/check-offline-demo.mjs
  */
@@ -13,7 +13,10 @@ import { createRequire } from 'node:module'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const HTML = path.join(ROOT, 'offline-preview', '高德空间智能商业决策哨兵-演示离线版.html')
-const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
+// 本机日常用 Edge 验「用户真实浏览器」；CI/非 Windows 用 playwright-core 自带 Chromium，
+// 免得把 Windows 安装路径写死导致 Linux 上必然启动失败。
+const LOCAL_EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
+const BROWSER = process.env.CHECK_BROWSER || (process.platform === 'win32' && existsSync(LOCAL_EDGE) ? LOCAL_EDGE : '')
 const require = createRequire(path.join(ROOT, 'package.json'))
 
 let pass = 0
@@ -45,7 +48,9 @@ try { data = match ? JSON.parse(match[1]) : null } catch { data = null }
 ok(!!data && data.world?.features?.length === 176, `世界要素 ${data?.world?.features?.length ?? 0} = 176`)
 ok(!!data && data.cities?.length === 8, `城市 ${data?.cities?.length ?? 0} = 8`)
 
-const browser = await require('playwright-core').chromium.launch({ executablePath: EDGE, headless: true })
+const browser = await require('playwright-core').chromium.launch(
+  BROWSER ? { executablePath: BROWSER, headless: true } : { headless: true },
+)
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } })
 const errors = []
 const external = []
