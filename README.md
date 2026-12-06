@@ -120,7 +120,7 @@ npm start                    # 打开 http://127.0.0.1:8787/workbench/
 验收命令：
 
 ```bash
-npm run check:workbench        # 117 项单测 + 页面/JSAPI/密钥门禁（22 项）
+npm run check:workbench        # 131 项单测 + 页面/JSAPI/密钥门禁（22 项）
 npm run check:workbench:live   # Edge 无头浏览器 + 真实高德/气候采集（需先启动服务）
 ```
 
@@ -159,9 +159,9 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 | 提交材料 | 状态 | 位置 |
 |---|---|---|
 | 作品方案文档（≥800 字，官方四段目录） | 就绪（Markdown 为唯一事实源，`.docx` 为同内容导出） | [submission/作品方案文档.md](submission/作品方案文档.md)、[submission/作品方案文档.docx](submission/作品方案文档.docx) |
-| 可运行作品 | 主版本与单 HTML 预览版均就绪；在线地址待填 | 本文「快速开始」 |
-| 操作录屏（≤5 分钟，mp4/mov） | 脚本与分镜就绪，**录屏待录** | [submission/录屏脚本.md](submission/录屏脚本.md) |
-| 符合性声明 | 草稿就绪，**待按官方模板签署** | [submission/符合性声明草稿.md](submission/符合性声明草稿.md) |
+| 可运行作品 | 一个产品、两种模式：`/` 工作模式 + `/demo` 演示模式 + 演示离线版；离线版为本地构建物（`npm run offline:build`），按 `.gitignore` 不入库；在线地址待填 | 本文「快速开始」 |
+| 操作录屏（≤5 分钟，mp4/mov） | 脚本 v3 就绪，**录屏待实拍** | [submission/录屏脚本.md](submission/录屏脚本.md) |
+| 符合性声明 | 内容为填写版，**待按官方模板签署**；签署后此处指向签署版 | [submission/符合性声明-填写版-2026-12-05.md](submission/符合性声明-填写版-2026-12-05.md) |
 
 ## 渲染与兼容性
 
@@ -232,7 +232,7 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 └── MAP-COMPLIANCE-NOTES.md            底图地理数据说明
 ```
 
-当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪并忽略 `.env`、`*.log`、`work/ui-audit-*/`、本地 Agent 状态目录（含 `.clawhub/`、`skills/`）与 `node_modules/`。提交历史、tracked 范围与可恢复性一律以 `git log`、`git ls-files`、`git check-ignore` 的实际输出为准，不在本文固定。仍未建立 `.gitattributes`，当前也没有 Supabase 本地配置（`supabase/config.toml`）与 `work/gui/`。忽略规则不等于密钥保护已经完成，提交前仍需核对 `git status` 与 `git diff --staged`。
+当前目录是 Git 仓库：分支 `main`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`（本机副本可能未配置 `origin`，以 `git remote -v` 实跑为准），`.gitignore` 已受跟踪并忽略 `.env`、`*.log`、`work/ui-audit-*/`、本地 Agent 状态目录（含 `.clawhub/`、`skills/`）与 `node_modules/`。提交历史、tracked 范围与可恢复性一律以 `git log`、`git ls-files`、`git check-ignore` 的实际输出为准，不在本文固定。仍未建立 `.gitattributes`，当前也没有 Supabase 本地配置（`supabase/config.toml`）与 `work/gui/`。忽略规则不等于密钥保护已经完成，提交前仍需核对 `git status` 与 `git diff --staged`。
 
 ## 验证与构建
 
@@ -317,6 +317,6 @@ node work/pack.mjs --dry-run
 - [supabase/functions/rates/README.md](supabase/functions/rates/README.md)：汇率代理模块说明。
 - [submission/作品方案文档.md](submission/作品方案文档.md)：参赛作品方案（Markdown 为唯一事实源）。
 - [submission/录屏脚本.md](submission/录屏脚本.md)：操作录屏分镜与台词。
-- [submission/符合性声明草稿.md](submission/符合性声明草稿.md)：符合性声明草稿（待按官方模板签署）。
+- [submission/符合性声明-填写版-2026-12-05.md](submission/符合性声明-填写版-2026-12-05.md)：符合性声明事实源（待按官方模板签署，签署后指向签署版）。
 
 阶段交付报告与验收记录统一放在 `docs/验收/`，证据目录仍保留在仓库外 `GUI验收证据/`；需要复核时以对应检查命令的实际输出为准。
