@@ -171,10 +171,17 @@ export function demoTask(): SiteTask {
     taskType: 'street_new',
     brand: 'QianLu',
     createdAt: '2026-12-05T00:00:00.000Z',
+    asOf: DEMO_AS_OF,
     status: 'decided',
     candidates: [siteA(), siteB(), siteC()],
     unroutedInputs: [],
   }
+}
+
+/** 旧 localStorage 里的演示任务没有 asOf，读回时补齐；真实任务原样返回，不误改用户数据。 */
+export function normalizeDemoClock(task: SiteTask): SiteTask {
+  if (task.id !== 'demo-changsha-001' || task.asOf) return task
+  return { ...task, asOf: DEMO_AS_OF }
 }
 
 export function emptyCandidate(index: number): CandidateSite {

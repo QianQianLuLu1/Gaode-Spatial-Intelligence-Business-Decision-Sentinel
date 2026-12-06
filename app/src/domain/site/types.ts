@@ -73,6 +73,8 @@ export interface SiteTask {
   taskType: TaskType
   brand: string
   createdAt: string
+  /** 判定基准时刻：缺省=实时；演示任务固定为 DEMO_AS_OF，避免新鲜度规则让结论随日期漂移。 */
+  asOf?: string
   status: TaskStatus
   candidates: CandidateSite[]
   /** 客户提供但未进入自动路由的输入，只进报告第五段，不参与判定。 */

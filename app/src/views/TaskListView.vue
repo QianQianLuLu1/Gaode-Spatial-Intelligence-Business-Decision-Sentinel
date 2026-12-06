@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
-import { evaluateSite } from '@/domain/site/evaluate-site'
+import { evaluateTask } from '@/domain/site/task-clock'
 import { CATEGORY_LABEL, TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '@/domain/site/constants'
 import TaskForm from '@/components/TaskForm.vue'
 
@@ -21,8 +21,7 @@ interface Summary {
 function summaryOf(taskId: string): Summary {
   const task = store.tasks.find((item) => item.id === taskId)
   if (!task) return { go: 0, supplement: 0, drop: 0 }
-  const now = new Date()
-  const evaluations = task.candidates.map((candidate) => evaluateSite(candidate, now))
+  const evaluations = Object.values(evaluateTask(task))
   return {
     go: evaluations.filter((ev) => ev.verdict === 'go').length,
     supplement: evaluations.filter((ev) => ev.verdict === 'supplement').length,

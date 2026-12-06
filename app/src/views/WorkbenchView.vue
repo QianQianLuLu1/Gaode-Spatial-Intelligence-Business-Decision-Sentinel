@@ -159,6 +159,7 @@ function archive() {
           {{ CATEGORY_LABEL[task.category] }} · {{ TASK_TYPE_LABEL[task.taskType] }} ·
           {{ task.candidates.length }} 个候选
           <span v-if="store.dataMode === 'demo'" class="tag tag-warn">演示数据</span>
+          <span v-if="task.asOf" class="tag tag-warn">冻结样例 · 截至 {{ task.asOf.slice(5, 10) }}</span>
         </p>
       </div>
       <div class="head-actions">

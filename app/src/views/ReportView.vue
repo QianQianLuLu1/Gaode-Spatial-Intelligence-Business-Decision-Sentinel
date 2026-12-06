@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useTaskStore } from '@/stores/task'
-import { evaluateSite } from '@/domain/site/evaluate-site'
+import { evaluateTask } from '@/domain/site/task-clock'
 import { evaluateBatch } from '@/domain/site/batch'
 import { buildReport } from '@/domain/site/report'
 import { DATA_MODE_LABEL } from '@/domain/site/constants'
@@ -15,8 +15,7 @@ const license = ref<LicenseInfo>(UNVERIFIED_LICENSE)
 const task = computed(() => store.tasks.find((item) => item.id === props.id) ?? null)
 const evaluations = computed(() => {
   if (!task.value) return {}
-  const now = new Date()
-  return Object.fromEntries(task.value.candidates.map((candidate) => [candidate.id, evaluateSite(candidate, now)]))
+  return evaluateTask(task.value)
 })
 const batch = computed(() => {
   if (!task.value) return evaluateBatch([])

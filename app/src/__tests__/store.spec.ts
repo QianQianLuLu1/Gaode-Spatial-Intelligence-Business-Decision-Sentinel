@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useTaskStore } from '@/stores/task'
 import { loadTasks, saveTasks } from '@/services/task-store'
+import { DEMO_AS_OF } from '@/domain/site/constants'
 import { demoTask } from '@/domain/site/fixtures'
 
 describe('task store', () => {
@@ -16,6 +17,23 @@ describe('task store', () => {
     expect(store.tasks).toHaveLength(1)
     expect(store.currentTask?.id).toBe(demoTask().id)
     expect(store.evaluations['site-a'].verdict).toBe('go')
+  })
+
+  it('旧演示任务读回时补冻结时钟，真实任务不受影响', () => {
+    const legacy = { ...demoTask(), asOf: undefined }
+    saveTasks([legacy])
+    const store = useTaskStore()
+    store.load()
+    expect(store.tasks[0].asOf).toBe(DEMO_AS_OF)
+    expect(store.evaluations['site-a'].verdict).toBe('go')
+
+    const real = { ...demoTask(), id: 'user-task', asOf: undefined }
+    saveTasks([real])
+    const fresh = createPinia()
+    setActivePinia(fresh)
+    const second = useTaskStore()
+    second.load()
+    expect(second.tasks[0].asOf).toBeUndefined()
   })
 
   it('创建任务并持久化恢复', () => {

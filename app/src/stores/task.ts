@@ -3,8 +3,8 @@ import { defineStore } from 'pinia'
 import { evaluateBatch } from '@/domain/site/batch'
 import { validateCost } from '@/domain/site/cost'
 import { MALL_LIMITS, SITE_BUDGET } from '@/domain/site/constants'
-import { evaluateSite } from '@/domain/site/evaluate-site'
-import { demoTask } from '@/domain/site/fixtures'
+import { demoTask, normalizeDemoClock } from '@/domain/site/fixtures'
+import { evaluateTask } from '@/domain/site/task-clock'
 import { assertTaskScope } from '@/domain/site/route-task'
 import { routeTask } from '@/domain/site/route-task'
 import type { CandidateSite, SiteEvaluation, SiteTask } from '@/domain/site/types'
@@ -74,8 +74,7 @@ export const useTaskStore = defineStore('task', () => {
   const evaluations = computed<Record<string, SiteEvaluation>>(() => {
     const task = currentTask.value
     if (!task) return {}
-    const now = new Date()
-    return Object.fromEntries(task.candidates.map((candidate) => [candidate.id, evaluateSite(candidate, now)]))
+    return evaluateTask(task)
   })
 
   const batch = computed(() => {
@@ -95,7 +94,7 @@ export const useTaskStore = defineStore('task', () => {
 
   function load(): void {
     if (loaded.value) return
-    tasks.value = loadTasks()
+    tasks.value = loadTasks().map(normalizeDemoClock)
     if (tasks.value.length === 0) tasks.value = [demoTask()]
     currentTaskId.value = tasks.value[0].id
     loaded.value = true
