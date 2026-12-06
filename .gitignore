@@ -45,6 +45,7 @@ work/.gui-tools/
 # ───────── 追加：构建产物（生成物不手工编辑，不入库） ─────────
 /offline-preview/*.html
 /offline-preview/*.zip
+/offline-build/
 /dist/
 /out/
 /build/

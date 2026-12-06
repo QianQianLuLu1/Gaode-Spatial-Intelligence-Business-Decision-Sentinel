@@ -3,14 +3,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { buildCountryCodes, generateResources, GENERATED_REL, loadLocales, validateIndexReferences, validateLocales } from './locales-core.mjs';
+import { buildCountryCodes, generateResources, GENERATED_REL, loadLocales, readIndexHtml, validateIndexReferences, validateLocales } from './locales-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 try {
   const resources = loadLocales(ROOT);
   const keys = validateLocales(resources);
   validateIndexReferences(ROOT, resources);
-  const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = readIndexHtml(ROOT);
   const autonyms = { ar: 'العربية', zh: '中文', en: 'English', fr: 'Français', ru: 'Русский', es: 'Español' };
   for (const [language, label] of Object.entries(autonyms)) {
     const count = html.split(`<option value="${language}">${label}</option>`).length - 1;

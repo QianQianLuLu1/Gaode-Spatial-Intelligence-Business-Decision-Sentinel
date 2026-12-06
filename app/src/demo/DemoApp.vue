@@ -14,6 +14,7 @@ const loading = ref(true)
 const error = ref('')
 const selected = ref<DemoSelection | null>(null)
 const mode = ref<'dark' | 'light'>('dark')
+const isOffline = typeof location !== 'undefined' && location.protocol === 'file:'
 const globe = ref<InstanceType<typeof GlobeStage> | null>(null)
 let controller: AbortController | null = null
 
@@ -125,7 +126,7 @@ onBeforeUnmount(() => {
           </div>
         </section>
 
-        <section v-if="data && view" class="map-pane" aria-label="长沙地图证据">
+        <section v-if="data && view" class="map-pane" :class="{ 'map-pane--offline': isOffline }" aria-label="长沙地图证据">
           <MapPanel
             compact
             :candidates="candidates"

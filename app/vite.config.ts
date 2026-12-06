@@ -4,8 +4,12 @@ import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
+/* GE_OFFLINE=1 只给单文件离线包用：单入口 + 相对 base + 单一 JS 块，
+   避免 file:// 下相对模块导入被 CORS 拒绝。默认构建完全不受影响。 */
+const OFFLINE = process.env.GE_OFFLINE === '1'
+
 export default defineConfig({
-  base: '/workbench/',
+  base: OFFLINE ? './' : '/workbench/',
   plugins: [
     vue(),
     Components({
@@ -17,15 +21,27 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   build: {
-    outDir: '../workbench',
+    outDir: OFFLINE ? '../offline-build' : '../workbench',
     emptyOutDir: true,
     target: 'es2022',
     rollupOptions: {
-      /* 两个入口：工作台 index.html；演示模式 demo.html（/demo 服务它，独立 HTML 不混路由） */
-      input: {
-        main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        demo: fileURLToPath(new URL('./demo.html', import.meta.url)),
-      },
+      /* 两个入口：工作台 index.html；演示模式 demo.html（/demo 服务它，独立 HTML 不混路由）。
+         离线包只取 demo，并把所有动态导入并进一个 JS 块。 */
+      input: OFFLINE
+        ? { demo: fileURLToPath(new URL('./demo.html', import.meta.url)) }
+        : {
+            main: fileURLToPath(new URL('./index.html', import.meta.url)),
+            demo: fileURLToPath(new URL('./demo.html', import.meta.url)),
+          },
+      ...(OFFLINE
+        ? {
+            output: {
+              inlineDynamicImports: true,
+              entryFileNames: 'assets/demo.js',
+              assetFileNames: 'assets/demo.[ext]',
+            },
+          }
+        : {}),
     },
   },
   server: {

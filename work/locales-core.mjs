@@ -5,8 +5,15 @@ export const LANGUAGES = ['ar', 'zh', 'en', 'fr', 'ru', 'es'];
 export const LOCALE_DIR = path.join('src', 'locales');
 export const GENERATED_REL = `${LOCALE_DIR}/resources.generated.js`;
 
-const COUNTRY_OVERRIDES = {
-  '安道尔': 'AD',
+/* 旧页数据源：根 index.html 已归档到 legacy/，两类位置都认，避免检查脚本各写一份路径。 */
+export function readIndexHtml(root) {
+  const candidates = [path.join(root, 'index.html'), path.join(root, 'legacy', 'index-2026-12-05.html')];
+  const hit = candidates.find((file) => existsSync(file));
+  if (!hit) throw new Error('找不到旧页 index.html（根目录与 legacy/ 均缺失）');
+  return readFileSync(hit, 'utf8');
+}
+
+const COUNTRY_OVERRIDES = {  '安道尔': 'AD',
   '中非': 'CF',
   '多米尼加': 'DO',
   '埃及': 'EG',
@@ -70,7 +77,7 @@ const CHINA_REGIONS = new Set(['华北', '东北', '华东', '中南', '西南',
 const CHINA_ISO2 = new Set(['CN', 'HK', 'MO']);
 
 export function readChinaCities(root) {
-  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = readIndexHtml(root);
   const data = inlineJson(html, 'data-china-cities');
   const cities = data && data.cities;
   if (!Array.isArray(cities) || cities.length !== 34) throw new Error(`data-china-cities 应为 34 城，实际 ${cities?.length}`);
@@ -138,7 +145,7 @@ export function validateLocales(resources) {
 }
 
 export function buildCountryCodes(root) {
-  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = readIndexHtml(root);
   const capitals = inlineJson(html, 'data-capitals').cities;
   const featured = inlineJson(html, 'data-cities').cities;
   const snapshot = readJson(path.join(root, 'data', 'climate', 'sdg-indicators-v1.json'));
@@ -201,7 +208,7 @@ export function generateResources(resources, countryCodes) {
 }
 
 export function validateIndexReferences(root, resources) {
-  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = readIndexHtml(root);
   const keys = new Set();
   for (const match of html.matchAll(/data-i18n(?:-aria|-ph|-title|-description|-aria-role)?="([^"]+)"/g)) keys.add(match[1]);
   for (const match of html.matchAll(/\bT\(\s*['"]([^'"]+)['"]/g)) if (!match[1].endsWith('.')) keys.add(match[1]);

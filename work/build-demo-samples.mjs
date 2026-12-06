@@ -28,7 +28,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'data', 'samples', 'amap');
 const SAMPLE_DIR = path.join(OUT_DIR, 'samples');
 const MANIFEST_PATH = path.join(OUT_DIR, 'manifest.json');
-const INDEX_PATH = path.join(ROOT, 'index.html');
+const INDEX_PATH = existsSync(path.join(ROOT, 'index.html'))
+  ? path.join(ROOT, 'index.html')
+  : path.join(ROOT, 'legacy', 'index-2026-12-05.html');
 const CITY_ZH = '长沙';
 const RADIUS = '1500';
 const HUB_FALLBACK = '公交站';

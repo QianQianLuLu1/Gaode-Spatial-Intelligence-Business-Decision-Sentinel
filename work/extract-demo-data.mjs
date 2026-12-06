@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-/* extract-demo-data.mjs — 把主版本内联的合规地球数据抽成演示模式静态资产。
+/* extract-demo-data.mjs — 把旧主版本内联的合规地球数据抽成演示模式静态资产。
  *
- * 来源：根 index.html 的 `#data-geo` 与 `#data-cities`（已由 fix-china-boundary 整改）。
+ * 来源：legacy/index-2026-12-05.html 的 `#data-geo` 与 `#data-cities`（已由 fix-china-boundary 整改）；
+ * 根 index.html 仍存在时优先用它，便于回滚对照。
  * 只删属性、不改坐标：geometry 原样保留，properties 仅留 name/iso，供渲染与拾取。
  *
  * 用法：
@@ -16,7 +17,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const HTML = join(ROOT, 'index.html');
+const HTML = existsSync(join(ROOT, 'index.html'))
+  ? join(ROOT, 'index.html')
+  : join(ROOT, 'legacy', 'index-2026-12-05.html');
 const OUT_DIR = join(ROOT, 'app', 'public', 'demo');
 const GEO_OUT = join(OUT_DIR, 'world.geojson');
 const CITIES_OUT = join(OUT_DIR, 'cities.json');

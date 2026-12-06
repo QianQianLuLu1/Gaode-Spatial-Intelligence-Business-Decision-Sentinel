@@ -190,6 +190,8 @@ async function exportPdf() {
   border-radius: 6px;
   padding: 34px 40px;
   box-shadow: 0 10px 40px rgb(28 33 29 / 6%);
+  /* 旋转水印的包围盒会超出纸面，裁掉避免整页横向滚动 */
+  overflow: hidden;
 }
 
 .watermark {
@@ -268,5 +270,27 @@ h1 {
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 11px;
+}
+
+/* 窄屏：工具栏换行、报告页缩小内边距，避免打印区撑出横向滚动 */
+@media (max-width: 900px) {
+  .report-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .toolbar-actions {
+    flex-wrap: wrap;
+  }
+
+  .report-head {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sheet {
+    padding: 24px 18px;
+  }
 }
 </style>

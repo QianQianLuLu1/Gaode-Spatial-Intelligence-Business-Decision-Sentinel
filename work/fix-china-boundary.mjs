@@ -23,7 +23,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const HTML = path.join(ROOT, 'index.html');
+const HTML = fs.existsSync(path.join(ROOT, 'index.html'))
+  ? path.join(ROOT, 'index.html')
+  : path.join(ROOT, 'legacy', 'index-2026-12-05.html');
 const SRC_URL = 'https://geo.datav.aliyun.com/areas_v3/bound/100000.json';
 const DATA_GEO_RE = /<script id="data-geo" type="application\/json">([\s\S]*?)<\/script>/;
 

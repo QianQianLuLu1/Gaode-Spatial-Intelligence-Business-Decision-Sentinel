@@ -153,4 +153,27 @@ a.mode-pill:hover {
   color: var(--ink);
   background: var(--accent-soft);
 }
+
+/* 390 宽下顶栏允许换行，避免品牌被挤成竖排并撑出整页横向滚动 */
+@media (max-width: 760px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 14px;
+  }
+
+  .brand strong {
+    white-space: nowrap;
+  }
+
+  nav {
+    order: 3;
+    width: 100%;
+    gap: 12px;
+  }
+
+  .mode {
+    gap: 6px;
+  }
+}
 </style>

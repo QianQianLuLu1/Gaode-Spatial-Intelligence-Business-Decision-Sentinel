@@ -5,9 +5,10 @@
 ## 1. 当前环境事实
 
 - 应用根目录就是本文件所在目录。
+- 产品为单入口双模式：`/` → `/workbench/`（Vue 3 工作台），`/demo` 演示，`/legacy` 只读归档 2026-12-05 旧页。构建产物在 `workbench/`，离线演示包在 `offline-preview/`。
 - 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件，也未建立 `.gitattributes`；提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
-- `package.json` 登记开发依赖 `@amap-lbs/amap-gui@1.0.3`，并由 `package-lock.json` 锁定；主版本需先执行 `npm install`。浏览器运行时仍以 `vendor/` 为主，单 HTML 预览版无需 npm 安装。
-- 当前没有 `work/gui/`。`work/gui-check.mjs` 是开发期浏览器检查入口，但本项目未附带 Playwright 运行依赖或可复核的 GUI 基线，不能据其存在宣称已完成浏览器验收。
+- `package.json` 登记开发依赖 `@amap-lbs/amap-gui@1.0.3`、`playwright-core`；工作台依赖在 `app/package.json`。构建工作台需先执行 `npm install` 与 `npm --prefix app install`。
+- 当前没有 `work/gui/`。新入口 GUI 基线由 `work/gui-audit-app.mjs` 生成，旧页基线 `work/gui-audit.mjs` 只作历史对照。
 - 当前未部署公网服务。本地服务器只监听 `127.0.0.1`，不监听所有网卡。
 
 | 项目 | 当前要求或边界 |
@@ -15,8 +16,8 @@
 | Node.js | ≥ 20.19（推荐 22 LTS）；使用原生 `fetch`、`AbortSignal.timeout`、`http`、`fs`、`path` 等模块 |
 | 操作系统 | Windows / macOS / Linux；分别提供 `start.bat` 与 `start.sh` |
 | 浏览器 | 建议 Chrome / Edge ≥ 111、Firefox ≥ 115、Safari ≥ 17 |
-| 三维渲染 | 主版本 WebGPU 优先、WebGL2 降级、最终 WebGL 回退；上帝视角另需 WebGL2 |
-| 预览版 | 内联 `three.module.js` 的 WebGL 构建，不使用 WebGPU，不包含上帝视角 |
+| 三维渲染 | 演示模式用 Three.js WebGL 纹理地球；工作台地图用高德 JS API 2.0（需 WebGL） |
+| 演示离线包 | 单 HTML 内联演示入口，不使用 WebGPU，不加载在线地图；工作台需服务器 |
 | 网络 | 在线功能需访问相应上游；服务端离线模式不覆盖浏览器直连图层 |
 | 语音问答 | 实验性功能，另需 WebRTC 与麦克风权限，推荐桌面 Chrome / Edge |
 
@@ -26,15 +27,18 @@
 |---|---:|---|
 | 主版本本地服务器 | `8787` | 通过 `PORT` 覆盖；只绑定 `127.0.0.1` |
 | 高德地图 GUI | 动态 | `amap-gui status` 返回实际端口；只使用环回地址 |
-| 单 HTML 预览 | 无 | `file://` 不监听端口；HTTP 预览使用宿主服务器端口 |
+| 单 HTML 演示离线包 | 无 | `file://` 不监听端口；工作台仍需本地服务器 |
 | 样例录制工具 | `8897` | `work/build-sample-data.mjs` 内部子进程使用 |
 | 离线检查工具 | `8898` | `work/check-offline.mjs` 内部子进程使用 |
 | 气候 / LLM 集成检查 | `8899` | 对应检查脚本内部子进程使用 |
 
 ```bash
-# 主版本
-node serve.mjs
-npm start
+# 当前主入口
+npm --prefix app run build   # 构建工作台 + 演示到 workbench/
+node serve.mjs               # http://127.0.0.1:8787/ → /workbench/
+
+# 单文件演示离线包
+npm run offline:build
 
 # 服务端代理使用冻结样例
 node serve.mjs --offline

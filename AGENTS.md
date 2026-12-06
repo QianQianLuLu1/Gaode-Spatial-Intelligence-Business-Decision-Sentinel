@@ -4,15 +4,17 @@
 
 ## 项目概述
 
-单页交互式三维地球展厅，提供八城天气与汇率、全球首都浏览、中国全境 34 个省级行政中心、日地视角、上帝视角（GE）和气候智能体（MA）。主版本为 `index.html` 单文件前端（内联 CSS 与 JavaScript），由 `serve.mjs` 提供静态托管和 API 代理；天气、汇率、气候风险、LLM 四组核心同时供 Node 与 Supabase Edge Function 使用。
+单入口产品，两种模式：`/` 302 到 `/workbench/`（Vue 3 + Vite 选址工作台），`/demo` 是演示模式（三维地球 + 长沙三选一 + 展签），`/legacy` 只读归档 2026-12-05 旧单页。工作台与演示共用 `app` 的 `domain/site` 判定，演示任务用 `asOf` 冻结时钟，跨视图结论由 `demo-parity.spec` 硬校验。`serve.mjs` 提供静态托管、`/api/*` 代理与页面配置注入。
 
-- 前端无框架、无 npm 运行时依赖；开发脚本见 `package.json`。
-- Three.js 0.185.0、Cesium 1.124.0、satellite.js 6.0.2、pbf 3.3.0、i18next 27.2.7 以本地 `vendor/` 为主路径；供应链基线见 `vendor/vendor-lock.json` 与 `vendor/VENDORS.md`。
-- 六语资源为 `src/locales/{ar,zh,en,fr,ru,es}.json`；`resources.generated.js` 由 `work/build-locales.mjs` 生成，不手工编辑。
-- 城市与边界数据内联于 `index.html` 的 `data-cities`、`data-capitals`、`data-china-cities`、`data-geo`；冻结样例与 SDG 快照分别位于 `data/samples/`、`data/climate/`。
-- 主版本需 Node.js 18+；服务器只监听 `127.0.0.1`，不监听所有网卡。
+- 当前前端：`app/`（Vue 3、Vite 8、Pinia、Element Plus 按需）；构建产物在 `workbench/`，双入口 `workbench/index.html` / `workbench/demo.html`。
+- 单文件离线包：`work/build-offline.mjs` 只装演示模式，产物 `offline-preview/高德空间智能商业决策哨兵-演示离线版.html`，`file://` 零外联。
+- 旧页归档：`legacy/index-2026-12-05.html`，内容不再修改；下文“旧页架构”仅作历史说明。
+- 旧页运行时仍保留 Three.js 0.185.0、Cesium 1.124.0、satellite.js 6.0.2、pbf 3.3.0、i18next 27.2.7；新工作台与演示的运行时依赖以 `app/package.json` 为准。
+- 服务器只监听 `127.0.0.1`，默认 8787。
 
 ## 当前架构
+
+> 本节以下的渲染、日地视角、设置、GE/MA 与数据模式小节描述 `legacy/index-2026-12-05.html` 的历史实现，仅用于回滚对照；当前主入口的能力与命令见 `README.md` 与 `app/README.md`。高德通道与部署小节仍适用于当前服务端。
 
 ### 渲染与预览
 
@@ -22,7 +24,7 @@
 2. `WebGPURenderer` 使用 WebGL2 上下文并以 `forceWebGL: true` 降级；
 3. `WebGLRenderer` 最终兜底；全部失败时显示明确错误。
 
-大气光晕与晨昏线材质优先使用 TSL 节点材质；仅有经典 WebGL 构建时使用 GLSL 兜底。不得把主版本概括为“只支持 WebGL”或把 WebGL2 降级写成直接创建 `WebGLRenderer`。主要证据为 `index.html` 的 `mountRenderer()`、`buildAtmosphere()`、`createSurfaceMaterial()`。注意第 2 条与第 3 条链路对外暴露相同的 `webgl` 渲染器标识，只有原生 WebGPU 成功才可判定为 WebGPU 生效。
+大气光晕与晨昏线材质优先使用 TSL 节点材质；仅有经典 WebGL 构建时使用 GLSL 兜底。不得把主版本概括为“只支持 WebGL”或把 WebGL2 降级写成直接创建 `WebGLRenderer`。主要证据为 `legacy/index-2026-12-05.html` 的 `mountRenderer()`、`buildAtmosphere()`、`createSurfaceMaterial()`。注意第 2 条与第 3 条链路对外暴露相同的 `webgl` 渲染器标识，只有原生 WebGPU 成功才可判定为 WebGPU 生效。
 
 `offline-preview/高德空间智能商业决策哨兵-离线预览.html` 是构建产物，不手工编辑：
 
@@ -44,7 +46,7 @@
 
 ### 设置与持久化
 
-`index.html` 的 `store` 会自动添加 `earth.` 前缀。设置项及实际 localStorage 键如下：
+`legacy/index-2026-12-05.html` 的 `store` 会自动添加 `earth.` 前缀。设置项及实际 localStorage 键如下：
 
 | 设置 | 逻辑键 | 实际键 | 取值 |
 |---|---|---|---|
@@ -161,7 +163,7 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 
 | 路径 | 职责与修改约束 |
 |---|---|
-| `index.html` | 主前端全部 UI、CSS、Three.js 场景、GE、MA、状态与交互；改动前通读相关区段，关注全局状态 `S`、CSS 令牌和事件绑定 |
+| `legacy/index-2026-12-05.html` | 旧页只读归档（UI、Three.js 场景、GE、MA 历史实现）；不再修改 |
 | `serve.mjs` | 静态托管、健康检查、离线桩、GE 专属代理、气候与 LLM 路由注册；出站 URL 经白名单和公网地址校验 |
 | `supabase/functions/weather/core.mjs` | 天气核心；与 Node/Deno 共享，修改需两端验证 |
 | `supabase/functions/weather/index.ts` | Deno 入口，仅包装核心逻辑 |
@@ -244,6 +246,6 @@ node work/motion-scenarios.mjs --port 8912   # 点击加载 / 最低时长 / 阶
 
 ## 仓库与恢复
 
-当前目录原本是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪，忽略本地 Agent 状态目录、`.env` / `.env.*`（保留 `.env.example`）、`*.log`、审计截图目录与 `node_modules/`。但 2026-12-04 交付的这份副本**不含 `.git/`**（`git rev-parse` 直接失败），`git status` / `git diff` / `git checkout` 均不可用；该副本改动前的 `index.html` 与六语 JSON 副本已放在仓库外的 `../纤璐-城市气候风险哨兵-基线-2026-12-04/`，需要回滚时以它为准。若日后重新克隆出带 `.git/` 的副本，上述 Git 复核方式才成立。
+当前目录原本是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪，忽略本地 Agent 状态目录、`.env` / `.env.*`（保留 `.env.example`）、`*.log`、审计截图目录与 `node_modules/`。但 2026-12-04 交付的这份副本**不含 `.git/`**（`git rev-parse` 直接失败），`git status` / `git diff` / `git checkout` 均不可用；该副本改动前的旧页（现归档为 `legacy/index-2026-12-05.html`）与六语 JSON 副本已放在仓库外的 `../纤璐-城市气候风险哨兵-基线-2026-12-04/`，需要回滚时以它为准。若日后重新克隆出带 `.git/` 的副本，上述 Git 复核方式才成立。
 
 删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。仍未建立仓库属性文件与 Agent 忽略配置；Supabase 本地配置与 GUI 运行依赖目录当前也不存在，不得把依赖这些配置的旧流程写成可用步骤。

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* work/build-standalone.mjs —— 单文件离线预览版构建器（Node 18+，零依赖）
  *
- * 生成 offline-preview/高德空间智能商业决策哨兵-离线预览.html：把主版本 index.html 与其运行依赖
+ * 生成 offline-preview/高德空间智能商业决策哨兵-离线预览.html：把旧主版本 legacy/index-2026-12-05.html 与其运行依赖
  * 内联为单个自包含 HTML，双击以 file:// 打开即可完整演示（零外联、零服务器、零配置）。
  *
  * 架构（2026-10-06 接入，取代原目录形态 standalone-offline/）：
@@ -38,7 +38,8 @@ import { createAmapSampleReplay, amapCoverageGaps } from '../supabase/functions/
 import { REQUIRED_COVERAGE, coverageGaps } from './build-sample-data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC_INDEX = path.join(ROOT, 'index.html');
+/* 2026-12-06：主入口已迁到 Vue 工作台 /workbench/ 与演示 /demo；本脚本只重建旧页历史资产。 */
+const SRC_INDEX = path.join(ROOT, 'legacy', 'index-2026-12-05.html');
 const DEST = path.join(ROOT, 'offline-preview');
 const HTML_NAME = '高德空间智能商业决策哨兵-离线预览.html';
 const CHECK = process.argv.includes('--check');

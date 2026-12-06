@@ -348,8 +348,11 @@ async function serveDemoAppPage(res) {
   return serveHtmlFile(res, join(ROOT, 'workbench', 'demo.html'), 'demo_not_built: run `npm run workbench:build` first\n');
 }
 
+/* 旧地球页归档：2026-12-05 版只读保留在 legacy/，用于回滚对照；不再作为主入口。 */
+const LEGACY_INDEX = join(ROOT, 'legacy', 'index-2026-12-05.html');
+
 async function serveLegacyPage(res) {
-  return serveHtmlFile(res, join(ROOT, 'index.html'), 'legacy_index_missing: 根 index.html 不在\n', 404);
+  return serveHtmlFile(res, LEGACY_INDEX, 'legacy_not_archived: legacy/index-2026-12-05.html 不在\n');
 }
 
 /* 工作台页面：缺失构建产物时明确 503，不用旧主页冒充成功。 */

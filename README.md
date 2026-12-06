@@ -1,10 +1,35 @@
 # 高德空间智能商业决策哨兵
 
-高德空间智能商业决策哨兵是一个本地优先的交互式三维地球应用，将城市天气、汇率、气候风险工具、多智能体研判与 SDG 13（气候行动）指标背景放在同一界面中。当前应用根目录就是本文件所在目录；本文是项目唯一入口。
+一个产品、两种模式：`/` 是选址工作台，`/demo` 是三维地球演示。两者共用 `app/src/domain/site` 的同一套判定，同一个演示任务在两种模式下必须给出同一个结论。旧 2026-12-05 单页归档在 `/legacy`，只作回滚对照。
 
 应用用于信息展示、演示与研究辅助，不提供实时预警或生产级服务保障。天气、灾害和卫星图层取决于上游数据可用性；冻结样例保留原始采集时间，不应作为当前观测或真实决策依据。
 
-## 核心能力
+## 当前入口
+
+| 路径 | 内容 | 打开方式 |
+|---|---|---|
+| `/` | 302 → `/workbench/` | `node serve.mjs` 后访问 `http://127.0.0.1:8787/` |
+| `/workbench/` | 选址工作台：任务列表、候选判定、证据链、高德 3D 地图、报告 | 同上；需先 `npm run workbench:build` |
+| `/demo` | 演示模式：三维地球、8 城信标、长沙三选一展签、地图证据 | 同上 |
+| `/legacy` | 2026-12-05 旧单页只读归档 | 同上，不建议日常使用 |
+
+```powershell
+npm install
+npm --prefix app run build      # 构建工作台与演示到 workbench/
+npm start                       # http://127.0.0.1:8787/
+npm run offline:build           # 单文件演示离线包，file:// 双击可开
+```
+
+当前能力：
+
+- **工作台**：长沙咖啡/茶饮两个路由、1–3 候选、硬门槛（竞争 14 店）与证据缺失判定、六段报告；判定时钟统一走 `evaluateTask`。
+- **演示**：Canvas 纹理地球 + 8 城信标；长沙三选一聚合信标可点选，右侧展签给出 `go / supplement / drop`；高德地图作为证据视图在线加载。
+- **跨视图一致**：演示任务用 `asOf` 固定 `2026-12-03`，工作台与演示页结论由 `demo-parity.spec` 硬校验；模拟 2026-12-20 仍为 `go / supplement / drop`。
+- **离线包**：`work/build-offline.mjs` 只把演示模式内联成单 HTML，`file://` 零外联；离线时不加载在线地图，页面如实提示。
+
+验收命令见下文“验证与构建”。旧页的历史能力与配置保留在归档章节，不再作为当前产品承诺。
+
+## 旧页核心能力（归档，2026-12-05）
 
 - **三维地球与日地视角**：展示 193 个首都的名称与经纬度，并为北京、东京、新加坡、巴黎、伦敦、纽约、里约、悉尼提供城市展签、天气和汇率。支持地球自转、缩放、城市定位、太阳与公转轨道演示。
 - **中国全境板块**：与「精选八城」「全球首都」并列的第三板块，覆盖 34 个省级行政中心（23 省省会、5 自治区首府、4 直辖市、香港、澳门），沿用同一套城市展签、天气、汇率与信标机制，支持按大区筛选与搜索。城市清单只有一份内联数据（`data-china-cities`），离线样例逐城冻结可回放。
@@ -15,7 +40,7 @@
 - **多语言与可访问性**：支持阿拉伯文、中文、英文、法文、俄文、西班牙文；阿拉伯文自动启用 RTL。支持键盘操作、状态播报、减少动效偏好和风险的颜色／形状／文字三重编码。
 - **结果留存与导出**：研判档案、信标风险标记和简报保存在本机浏览器，可复制、下载或打印简报；上帝视角的图层与视角状态可生成 `#ge_share=` 分享链接复原。
 
-## 主版本与单 HTML 预览版
+## 历史主版本与旧离线预览（归档）
 
 | 项目 | 主版本 | 单 HTML 预览版 |
 |---|---|---|
@@ -32,7 +57,7 @@
 
 主版本无 LLM 密钥或上游调用失败时，会明确降级到本地规则规划器。预览版经 HTTP 连接主版本时，LLM 行为由真实服务器及其密钥配置决定，不能据此断定预览版始终使用本地规划。
 
-## 三种视图
+## 旧页的三种视图（归档）
 
 | 视图 | 开关 / 入口 | 依赖 | 默认 | 边界 |
 |---|---|---|---|---|
@@ -54,39 +79,36 @@
 
 ## 快速开始
 
-要求 Node.js 22 LTS（最低 20.19；Vite 8 与工作台依赖均按此基线）。主版本需先执行 `npm install` 安装开发工具（当前为高德地图 GUI），然后运行 `npm start`。浏览器运行时仍以本地 `vendor/` 为主；单 HTML 预览版不需要 Node 或 npm 安装。
+要求 Node.js 22 LTS（最低 20.19；Vite 8 与工作台依赖均按此基线）。首次运行先 `npm install`，再构建工作台，最后启动服务器。
 
 ```bash
-# 在主版本根目录执行
+# 在项目根目录执行
 npm install
-npm start
-
-# 可选：服务端代理使用冻结样例
-node serve.mjs --offline
-
-# 检查当前服务模式
-curl http://localhost:8787/api/health
+npm --prefix app run build      # 产物到 workbench/（工作台 + 演示双入口）
+npm start                       # http://127.0.0.1:8787/
+# 或 npm run workbench:build
 ```
 
-Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`；两者均支持 `--offline`。服务器只监听 `127.0.0.1`，默认端口为 `8787`，可通过 `PORT` 覆盖。
+Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。服务器只监听 `127.0.0.1`，默认端口 8787，可用 `PORT` 覆盖。
 
-单 HTML 预览版无需 Node，直接打开：
+打开后：
 
-```text
-offline-preview/高德空间智能商业决策哨兵-离线预览.html
+- `http://127.0.0.1:8787/` → 工作台；
+- `http://127.0.0.1:8787/demo` → 演示模式；
+- `http://127.0.0.1:8787/legacy` → 旧页只读归档。
+
+单文件演示离线包：
+
+```powershell
+npm run offline:build
+# 产物：offline-preview/高德空间智能商业决策哨兵-演示离线版.html
 ```
 
-经 HTTP 打开预览版时，使用：
-
-```text
-http://localhost:8787/offline-preview/高德空间智能商业决策哨兵-离线预览.html
-```
-
-离线边界：`--offline` 或 `GE_OFFLINE=1` 只保证服务端代理不访问上游；页面 `?offline=1` 只影响本页 `/api/*` 请求。上帝视角中的浏览器直连图层仍可能外联。只有以 `file://` 打开的单 HTML 预览版保证零 HTTP/HTTPS 外联。
+双击 `file://` 打开即可，零外联；离线时不加载在线地图，页面会提示用 `node serve.mjs` 查看。历史旧页离线包 `offline-preview/高德空间智能商业决策哨兵-离线预览.html` 仅作归档，不再作为主交付。
 
 ### 选址工作台（`/workbench/`）
 
-商业化 MVP 的第一垂直切片是独立 Vue 3 岛屿，不进入单文件 `index.html`。它覆盖长沙咖啡/茶饮、员工店/商场店两类路由、1–3 候选、硬门槛判定、证据链、高德 3D 地图与固定 6 段报告。
+商业化 MVP 的第一垂直切片是当前主入口，Vue 3 + Vite 构建到 `workbench/`。覆盖长沙咖啡/茶饮、员工店/商场店两类路由、1–3 候选、硬门槛判定、证据链、高德 3D 地图与固定 6 段报告。`/demo` 演示页与它共用域层判定。
 
 ```bash
 npm --prefix app run build   # 构建到 workbench/
@@ -98,7 +120,7 @@ npm start                    # 打开 http://127.0.0.1:8787/workbench/
 验收命令：
 
 ```bash
-npm run check:workbench        # 64 项工作台测试 + 页面/JSAPI/密钥门禁（14 项）
+npm run check:workbench        # 117 项单测 + 页面/JSAPI/密钥门禁（22 项）
 npm run check:workbench:live   # Edge 无头浏览器 + 真实高德/气候采集（需先启动服务）
 ```
 
@@ -182,13 +204,13 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 
 ```text
 .
-├── index.html                         主版本前端，业务 CSS/JS 与数据内联
+├── legacy/index-2026-12-05.html       旧页只读归档（/legacy）
 ├── serve.mjs                          本地静态服务、API 代理、健康检查与样例重放
 ├── start.bat / start.sh               跨平台启动脚本
 ├── package.json                       scripts、Node 版本与高德 GUI 开发依赖
 ├── .env.example                       环境变量空值示例
 ├── .gitignore                         本地状态、环境与日志忽略规则
-├── offline-preview/                   单 HTML 预览版生成目录（含目录说明 README）
+├── offline-preview/                   单文件离线包：演示离线版（新）+ 旧页预览（历史）
 ├── app/                               选址工作台 Vue 3 源码（独立 Vite 工程）
 ├── workbench/                         工作台构建产物，由 serve.mjs 托管到 /workbench/
 ├── submission/                        参赛提交材料：方案文档、录屏脚本、符合性声明草稿
@@ -219,18 +241,19 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 ```bash
 npm start                 # node serve.mjs
 npm run start:offline     # node serve.mjs --offline
-npm run validate          # check-locales + check-html
+npm run validate          # check-locales + check-build（工作台/演示产物）
 npm run locales:check     # 六语键、占位符、引用与生成漂移
 npm run locales:build     # 确定性生成 resources.generated.js
 npm run check:i18n        # i18n 单元测试
 npm run check:vendor      # 本地依赖 SHA-256 与孤儿文件检查
-npm run check:offline     # 离线与预览运行时检查
+npm run check:offline     # 旧页离线运行与 154 断言（历史资产）
+npm run check:offline:demo # 新演示单文件离线包（file:// 实测）
 npm run check:backend     # 后端确定性回归
 npm run check:climate     # 不访问上游的气候单元检查
 npm run check:llm         # 不调用真实密钥的 LLM 单元检查
 npm run check:business    # 商业模型纯计算单测（五维加权 / 木桶韧性 / 应急预案）
 npm run workbench:build   # 构建选址工作台到 workbench/
-npm run workbench:test    # 工作台 64 项单元/组件/流程测试
+npm run workbench:test    # 工作台 117 项单元/组件/流程测试
 npm run check:workbench   # 工作台测试 + 页面/JSAPI/密钥门禁
 npm run check:workbench:live # 真实高德/气候数据的浏览器验收
 npm run build:preview     # 检查六语资源并重建单 HTML 预览产物

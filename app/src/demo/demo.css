@@ -136,6 +136,16 @@ body,
   flex: 1;
 }
 
+/* 离线包没有在线地图，不让 280px 的空面板撑出整块留白 */
+.map-pane--offline {
+  min-height: 0;
+}
+
+.map-pane--offline > * {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
 .stage-pane > * {
   flex: 1;
 }

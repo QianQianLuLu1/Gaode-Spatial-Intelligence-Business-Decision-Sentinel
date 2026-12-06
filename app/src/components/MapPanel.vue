@@ -18,6 +18,7 @@ const container = ref<HTMLElement | null>(null)
 const config = ref<AmapJsapiConfig>(readMapConfig())
 const status = ref<'loading' | 'ready' | 'disabled' | 'error'>('loading')
 const message = ref('')
+const offline = ref(false)
 const legend = ref<LegendItem[]>([])
 let handle: MapHandle | null = null
 
@@ -59,6 +60,14 @@ function redraw() {
 }
 
 async function setup() {
+  /* 离线单文件没有服务端与高德 JSAPI 网络，如实提示，不发请求也不伪装成加载失败。 */
+  if (typeof location !== 'undefined' && location.protocol === 'file:') {
+    offline.value = true
+    status.value = 'disabled'
+    message.value = '离线包不含在线地图；运行 node serve.mjs 后打开 /demo 查看 3D 地图'
+    redraw()
+    return
+  }
   if (!config.value.enabled) {
     status.value = 'disabled'
     message.value = '未注入 JSAPI 配置，当前为坐标列表模式'
@@ -102,7 +111,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="map-panel" :class="{ compact }">
+  <section class="map-panel" :class="{ compact, offline }">
     <header>
       <h3>地图证据视图</h3>
       <span class="status-chip" :data-status="status">
@@ -147,6 +156,15 @@ onBeforeUnmount(() => {
 
 .map-panel.compact {
   min-height: 300px;
+}
+
+/* 离线包没有在线地图：收起空的地图舞台，只留诚实提示与坐标列表 */
+.map-panel.offline {
+  min-height: 0;
+}
+
+.map-panel.offline .map-stage {
+  display: none;
 }
 
 header {

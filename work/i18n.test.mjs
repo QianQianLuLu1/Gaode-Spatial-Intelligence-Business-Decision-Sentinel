@@ -4,10 +4,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { buildCountryCodes, generateResources, GENERATED_REL, LANGUAGES, loadLocales, placeholders, readChinaCities, validateIndexReferences, validateLocales } from './locales-core.mjs';
+import { buildCountryCodes, generateResources, GENERATED_REL, LANGUAGES, loadLocales, placeholders, readChinaCities, readIndexHtml, validateIndexReferences, validateLocales } from './locales-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const html = readIndexHtml(ROOT);
 const umd = readFileSync(path.join(ROOT, 'vendor/i18next/27.2.7/i18next.min.js'), 'utf8');
 const bundle = readFileSync(path.join(ROOT, GENERATED_REL), 'utf8');
 const bootstrap = html.match(/<script id="i18n-bootstrap">([\s\S]*?)<\/script>/)?.[1];

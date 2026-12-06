@@ -256,7 +256,7 @@ function archive() {
       </section>
 
       <section class="map-col">
-        <MapPanel :candidates="task.candidates" :selected-id="activeId" :verdicts="verdicts" />
+        <MapPanel compact :candidates="task.candidates" :selected-id="activeId" :verdicts="verdicts" />
       </section>
     </div>
 
@@ -432,5 +432,34 @@ function archive() {
   gap: 4px;
   font-size: 12px;
   color: var(--muted);
+}
+
+/* 窄屏按单列排：先任务头与操作，再步骤、证据、地图，避免三列硬挤 */
+@media (max-width: 1000px) {
+  .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .head-actions {
+    flex-wrap: wrap;
+  }
+
+  .work-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rail-col {
+    order: 2;
+  }
+
+  .main-col {
+    order: 1;
+  }
+
+  .map-col {
+    order: 3;
+  }
 }
 </style>

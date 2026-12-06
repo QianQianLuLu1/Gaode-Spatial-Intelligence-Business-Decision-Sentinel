@@ -1,9 +1,6 @@
-/* 开发工具：抽取 index.html 内联 <script> 逐块 node --check，并校验 serve.mjs / work 脚本 /
-   supabase/functions/climate/core.mjs / supabase/functions/llm/core.mjs 语法；
-   另做文档路径引用不变量检查：AGENTS.md 与 .qoder/commands/*.md 中提及的仓库路径必须真实存在；
-   以及 markup 不变量（在线 validator.w3.org 受审批策略限制不可 POST 的本地替代层，
-   保真基准 = 磁盘 Nu v26.10.2 输出 w3c-result.json：0 error + 已知 warning 类集合）。
-   用法：node work/check-html.mjs   （exit 0 = 全部通过；npm run validate 即本脚本） */
+/* 历史校验：旧页 2026-12-05 已归档到 legacy/。本脚本只供旧页存档复核，
+   当前主入口的构建产物校验改由 work/check-build.mjs 承担（npm run validate）。
+   用法：node work/check-html.mjs   （exit 0 = 全部通过） */
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +9,9 @@ import { spawnSync } from 'node:child_process';
 
 /* fileURLToPath 推导而非 import.meta.dirname：后者需 Node ≥ 20.11，validate 直连本脚本须兼容 Node 18+ */
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const ROOT_INDEX = join(ROOT, 'index.html');
+const LEGACY_INDEX = join(ROOT, 'legacy', 'index-2026-12-05.html');
+const html = readFileSync(existsSync(ROOT_INDEX) ? ROOT_INDEX : LEGACY_INDEX, 'utf8');
 const tmp = mkdtempSync(join(tmpdir(), 'gecheck-'));
 let bad = 0;
 
@@ -50,7 +49,7 @@ rmSync(tmp, { recursive: true, force: true });
    抽取范围限定为带根前缀（work/ supabase/ .qoder/）与裸根文件名（index.html serve.mjs
    AGENTS.md package.json）；清理注记里的裸历史文件名（如 land2js.mjs）与 <占位符> 天然不在范围，
    避免对有意保留的历史说明产生误报。 */
-const DOC_PREFIX_RE = /(?:work|supabase|src|\.qoder)\/[A-Za-z0-9_@*.\-/]+/g;
+const DOC_PREFIX_RE = /(?:work|supabase|src|app|\.qoder)\/[A-Za-z0-9_@*.\-/]+/g;
 const DOC_ROOTFILE_RE = /(?<![\w./-])(?:index\.html|serve\.mjs|AGENTS\.md|package\.json)(?![\w-])/g;
 const URL_RE = /https?:\/\/[^\s`'"<>）)]+/g;
 
