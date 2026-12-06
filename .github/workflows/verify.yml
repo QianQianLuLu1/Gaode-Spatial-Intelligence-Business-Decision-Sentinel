@@ -1,0 +1,47 @@
+name: verify
+
+# 最小 CI：只跑当前产品链路的确定性门禁，不跑需要 Key / 外网的 live 门禁。
+# 未接入的 live 门禁见 docs/验收/环境依赖门禁-2026-12-06.md。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+
+      - name: 安装根依赖
+        run: npm ci
+
+      - name: 安装工作台依赖
+        run: npm --prefix app ci
+
+      - name: 构建工作台（产物 workbench/）
+        run: npm --prefix app run build
+
+      - name: 校验构建产物 / 演示数据 / 文档索引
+        run: npm run validate
+
+      - name: 工作台单测
+        run: npm --prefix app run test -- --run
+
+      # check:offline:demo 用 playwright-core（不含浏览器下载器），必须先显式装 Chromium。
+      # 若该步在 CI 上持续失败，先看 pageerror 输出，再决定跳过并在此注明原因；
+      # 不允许静默删除本步。
+      - name: 安装 Chromium
+        run: npx playwright@1.65.2 install chromium --with-deps
+
+      - name: 演示离线包 file:// 实测
+        run: npm run check:offline:demo
