@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { collectLive, classifyMallDistance } from '@/services/collect'
 import { evaluateSite } from '@/domain/site/evaluate-site'
+import { saveAmapKeys } from '@/services/keys'
 import type { CandidateSite } from '@/domain/site/types'
 
 const NOW = new Date('2026-12-05T00:00:00.000Z')
@@ -22,78 +23,91 @@ function poi(name: string, location: [number, number]) {
   return { name, location: `${location[0]},${location[1]}` }
 }
 
+const OPEN_METEO_FORECAST = {
+  latitude: BASE_LAT,
+  longitude: BASE_LNG,
+  utc_offset_seconds: 480,
+  current: { temperature_2m: 31, apparent_temperature: 33, weather_code: 0, time: '2026-12-05T12:00' },
+  daily: { time: ['2026-12-05'], temperature_2m_max: [31], temperature_2m_min: [20] },
+}
+
+const OPEN_METEO_FLOOD = {
+  latitude: BASE_LAT,
+  longitude: BASE_LNG,
+  daily: {
+    time: ['2026-12-05', '2026-12-06'],
+    river_discharge: [8, 12.5],
+    river_discharge_median: [7, 10],
+  },
+}
+
+/** 无后端口径：直调 restapi.amap.com（GET + query），响应为上游原始形状。 */
 function installFetch(options: { mallOffset?: number; mallFail?: boolean; mallNoLocation?: boolean } = {}) {
   const mallOffset = options.mallOffset ?? 120
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input)
-    const args = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
-    if (url.includes('/api/climate/heat')) {
-      return json({
-        ok: true,
-        risk_level: 'low',
-        assessment_status: 'rated',
-        as_of: '2026-12-05T00:00:00.000Z',
-        evidence: { value: 31, unit: '℃' },
-      })
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input))
+    const params = url.searchParams
+    if (url.hostname === 'api.open-meteo.com') {
+      return json(OPEN_METEO_FORECAST)
     }
-    if (url.includes('/api/climate/flood')) {
-      return json({
-        ok: true,
-        risk_level: null,
-        assessment_status: 'insufficient',
-        as_of: '2026-12-05T00:00:00.000Z',
-        evidence: { value: 12.5, unit: 'm³/s', date: '2026-12-06', median: 10 },
-      })
+    if (url.hostname === 'flood-api.open-meteo.com') {
+      return json(OPEN_METEO_FLOOD)
     }
-    if (url.includes('/api/amap/maps_geo')) {
-      const address = String(args.address || '')
+    if (url.hostname !== 'restapi.amap.com') {
+      return json({ status: '0', info: 'not_found', infocode: '404' }, 404)
+    }
+    if (url.pathname === '/v3/geocode/geo') {
+      const address = params.get('address') ?? ''
       if (options.mallFail && address.includes('长沙IFS')) {
-        return json({ ok: false, error: 'amap_unreachable' }, 502)
+        return json({ status: '0', info: 'amap_unreachable', infocode: '502' }, 502)
       }
       const location = address.includes('地铁') ? [BASE_LNG + 0.003, BASE_LAT] : [BASE_LNG, BASE_LAT]
       return json({
-        ok: true,
-        data_mode: 'realtime',
-        fetched_at: '2026-12-05T00:00:00.000Z',
-        data: { results: [{ location: `${location[0]},${location[1]}`, district: '芙蓉区' }] },
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        geocodes: [{ formatted_address: address, location: `${location[0]},${location[1]}`, district: '芙蓉区' }],
       })
     }
-    if (url.includes('/api/amap/maps_around_search')) {
-      const keywords = String(args.keywords || '')
+    if (url.pathname === '/v3/place/around') {
+      const keywords = params.get('keywords') ?? ''
       if (keywords === '地铁站') {
         return json({
-          ok: true,
-          data_mode: 'realtime',
-          data: { pois: [poi('地铁站0', [BASE_LNG + 0.003, BASE_LAT])] },
+          status: '1',
+          info: 'OK',
+          infocode: '10000',
+          pois: [poi('地铁站0', [BASE_LNG + 0.003, BASE_LAT])],
         })
       }
       if (keywords === '长沙IFS' || keywords === '商场') {
-        if (options.mallFail) return json({ ok: false, error: 'amap_unreachable' }, 502)
+        if (options.mallFail) return json({ status: '0', info: 'amap_unreachable', infocode: '502' }, 502)
         const mall = poi('长沙IFS', [BASE_LNG, latOffset(mallOffset)])
         return json({
-          ok: true,
-          data_mode: 'realtime',
-          data: {
-            pois: keywords === '商场'
+          status: '1',
+          info: 'OK',
+          infocode: '10000',
+          pois:
+            keywords === '商场'
               ? [options.mallNoLocation ? { name: '长沙IFS' } : mall, poi('其他商场', [BASE_LNG, latOffset(900)])]
               : [mall],
-          },
         })
       }
       return json({
-        ok: true,
-        data_mode: 'realtime',
-        data: { pois: Array.from({ length: 6 }, (_, index) => poi(`咖啡${index}`, [BASE_LNG, BASE_LAT])) },
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        pois: Array.from({ length: 6 }, (_, index) => poi(`咖啡${index}`, [BASE_LNG, BASE_LAT])),
       })
     }
-    if (url.includes('/api/amap/maps_direction_walking')) {
+    if (url.pathname === '/v3/direction/walking') {
       return json({
-        ok: true,
-        data_mode: 'realtime',
-        data: { route: { paths: [{ distance: 420, duration: 360 }] } },
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        route: { paths: [{ distance: '420', duration: '360' }] },
       })
     }
-    return json({ ok: false, error: 'not_found' }, 404)
+    return json({ status: '0', info: 'not_found', infocode: '404' }, 404)
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -116,7 +130,15 @@ function mallCandidate(overrides: Partial<CandidateSite> = {}): CandidateSite {
   }
 }
 
-afterEach(() => vi.unstubAllGlobals())
+beforeEach(() => {
+  localStorage.clear()
+  saveAmapKeys({ jsapiKey: 'test-jsapi', securityJsCode: 'test-sec', webServiceKey: 'test-rest' })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
 
 describe('mall_inline 采集', () => {
   it('商场任务生成 8 步；父级与楼层齐全时可判 go', async () => {
@@ -125,7 +147,9 @@ describe('mall_inline 采集', () => {
     const result = await collectLive(base, 'mall_inline', 'coffee', { now: NOW })
 
     expect(result.steps).toHaveLength(8)
-    expect(result.calls).toBe(8)
+    /* 方案 B：商场店 11 次 = 地理编码、枢纽 around、枢纽地理编码、父级商场地理编码、
+       同类 around、步行、医院 around、驾车、高温、天气、洪涝（mall_inline 无商圈步骤，不查行政区边界）。 */
+    expect(result.calls).toBe(11)
     expect(result.steps.some((step) => step.id === 'trade_area')).toBe(false)
     expect(result.steps.find((step) => step.id === 'mall_parent')?.status).toBe('pass')
     expect(result.steps.find((step) => step.id === 'floor_entrance')?.status).toBe('pass')
@@ -147,24 +171,24 @@ describe('mall_inline 采集', () => {
     expect(mall?.evidence[0].proxy).toBe(true)
     expect(mall?.summary).toContain('代理')
 
-    const mallCall = fetchMock.mock.calls.find(([input, init]) => {
-      if (!String(input).includes('maps_around_search')) return false
-      const args = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
-      return args.keywords === '商场'
+    /* 直调口径：参数在 URL query，不再有 POST body。 */
+    const mallCall = fetchMock.mock.calls.find(([input]) => {
+      const url = new URL(String(input))
+      return url.hostname === 'restapi.amap.com' && url.pathname === '/v3/place/around' && url.searchParams.get('keywords') === '商场'
     })
-    const args = mallCall?.[1]?.body ? (JSON.parse(String(mallCall[1].body)) as Record<string, unknown>) : {}
-    expect(args.location).toBe(`${BASE_LNG},${BASE_LAT}`)
+    expect(mallCall).toBeTruthy()
+    expect(new URL(String(mallCall?.[0])).searchParams.get('location')).toBe(`${BASE_LNG},${BASE_LAT}`)
 
     const evaluation = evaluateSite({ ...base, steps: result.steps }, NOW)
     expect(evaluation.confidence).not.toBe('high')
   })
 
-  it('商场 around 无坐标时补一次地理编码，9 次调用不超 10 次预算', async () => {
+  it('商场 around 无坐标时补一次地理编码，12 次调用不超 14 次预算', async () => {
     installFetch({ mallOffset: 200, mallNoLocation: true })
     const base = mallCandidate({ mallName: '' })
     const result = await collectLive(base, 'mall_inline', 'coffee', { now: NOW })
 
-    expect(result.calls).toBe(9)
+    expect(result.calls).toBe(12)
     expect(result.budgetExceeded).toBe(false)
     expect(result.steps.find((step) => step.id === 'mall_parent')?.status).toBe('warn')
   })

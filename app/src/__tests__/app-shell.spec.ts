@@ -37,7 +37,8 @@ describe('app shell mode switch', () => {
 
     const demo = wrapper.find('a.mode-pill')
     expect(demo.text()).toBe('演示')
-    expect(demo.attributes('href')).toBe('/demo')
+    /* 静态部署口径：相对链接 demo.html，serve.mjs 与 GitHub Pages 均可解析。 */
+    expect(demo.attributes('href')).toBe('demo.html')
     expect(demo.attributes('target')).toBe('_blank')
     expect(demo.attributes('rel')).toContain('noopener')
   })

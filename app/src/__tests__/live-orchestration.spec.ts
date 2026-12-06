@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { collectLive } from '@/services/collect'
 import { evaluateSite } from '@/domain/site/evaluate-site'
+import { saveAmapKeys } from '@/services/keys'
 import type { CandidateSite } from '@/domain/site/types'
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
@@ -10,69 +11,119 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   })
 }
 
-function installFetch(mode: 'realtime' | 'cached' | 'fail' = 'realtime', floodMode: 'ok' | 'fail' = 'ok') {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input)
-    const args = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
-    if (url.includes('/api/climate/heat')) {
-      return json(
-        {
-          ok: true,
-          risk_level: 'low',
-          assessment_status: 'rated',
-          as_of: '2026-12-05T00:00:00.000Z',
-          evidence: { value: 31, unit: '℃' },
-        },
-        200,
-        { 'x-ge-data-mode': 'live' },
-      )
+/** Open-Meteo Forecast 原始形状：31℃ 无风险 → low。 */
+const OPEN_METEO_FORECAST = {
+  latitude: 28.19,
+  longitude: 112.99,
+  utc_offset_seconds: 480,
+  current: { temperature_2m: 31, apparent_temperature: 33, weather_code: 0, time: '2026-12-05T12:00' },
+  daily: { time: ['2026-12-05'], temperature_2m_max: [31], temperature_2m_min: [20] },
+}
+
+/** Open-Meteo Flood 原始形状：峰值 12.5 m³/s，恒未分级。 */
+const OPEN_METEO_FLOOD = {
+  latitude: 28.19,
+  longitude: 112.99,
+  daily: {
+    time: ['2026-12-05', '2026-12-06'],
+    river_discharge: [8, 12.5],
+    river_discharge_median: [7, 10],
+  },
+}
+
+/**
+ * 无后端口径：浏览器直调 restapi.amap.com 与 open-meteo.com。
+ * 参数在 URL query（GET），响应是上游原始形状，归一化在前端完成。
+ */
+function installFetch(mode: 'realtime' | 'fail' = 'realtime', floodMode: 'ok' | 'fail' = 'ok') {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input))
+    const params = url.searchParams
+    if (url.hostname === 'api.open-meteo.com') {
+      return json(OPEN_METEO_FORECAST)
     }
-    if (url.includes('/api/climate/flood')) {
-      if (floodMode === 'fail') return json({ ok: false, error: 'upstream_unreachable' }, 502)
-      return json(
-        {
-          ok: true,
-          risk_level: null,
-          assessment_status: 'insufficient',
-          as_of: '2026-12-05T00:00:00.000Z',
-          evidence: { value: 12.5, unit: 'm³/s', date: '2026-12-06', median: 10 },
-        },
-        200,
-        { 'x-ge-data-mode': 'live' },
-      )
+    if (url.hostname === 'flood-api.open-meteo.com') {
+      if (floodMode === 'fail') return json({ error: 'upstream' }, 502)
+      return json(OPEN_METEO_FLOOD)
     }
-    if (mode === 'fail' && url.includes('/api/amap/maps_geo')) {
-      return json({ ok: false, error: 'amap_unreachable', data_mode: 'unreachable' }, 502)
+    if (url.hostname !== 'restapi.amap.com') {
+      return json({ status: '0', info: 'not_found', infocode: '404' }, 404)
     }
-    if (url.includes('/api/amap/maps_geo')) {
-      const address = String(args.address || '')
+    if (mode === 'fail' && url.pathname === '/v3/geocode/geo') {
+      return json({ status: '0', info: 'amap_unreachable', infocode: '502' }, 502)
+    }
+    if (url.pathname === '/v3/geocode/geo') {
+      const address = params.get('address') ?? ''
       const location = address.includes('芙蓉广场') ? '112.984666,28.194886' : '112.987363,28.194129'
       return json({
-        ok: true,
-        data_mode: mode,
-        fetched_at: '2026-12-05T00:00:00.000Z',
-        data: { results: [{ location, district: '芙蓉区' }] },
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        geocodes: [{ formatted_address: address, location, district: '芙蓉区' }],
       })
     }
-    if (url.includes('/api/amap/maps_around_search')) {
-      const keywords = String(args.keywords || '')
-      const count = keywords === '地铁站' ? 1 : keywords === '商场' ? 3 : 6
+    if (url.pathname === '/v3/place/around') {
+      const keywords = params.get('keywords') ?? ''
+      const count = keywords === '地铁站' ? 1 : keywords === '商场' ? 3 : keywords === '医院' ? 1 : 6
       return json({
-        ok: true,
-        data_mode: mode,
-        fetched_at: '2026-12-05T00:00:00.000Z',
-        data: { pois: Array.from({ length: count }, (_, index) => ({ name: `${keywords}${index}` })) },
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        pois: Array.from({ length: count }, (_, index) => ({
+          name: `${keywords}${index}`,
+          location: '112.987363,28.194129',
+        })),
       })
     }
-    if (url.includes('/api/amap/maps_direction_walking')) {
+    if (url.pathname === '/v3/direction/walking') {
       return json({
-        ok: true,
-        data_mode: mode,
-        fetched_at: '2026-12-05T00:00:00.000Z',
-        data: { route: { paths: [{ distance: 420, duration: 360 }] } },
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        route: { paths: [{ distance: '420', duration: '360' }] },
       })
     }
-    return json({ ok: false, error: 'not_found', data_mode: 'unreachable' }, 404)
+    if (url.pathname === '/v3/direction/driving') {
+      return json({
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        route: {
+          paths: [
+            {
+              distance: '1819',
+              duration: '720',
+              steps: [{ polyline: '112.987363,28.194129;112.990000,28.195000;112.995000,28.200000' }],
+            },
+          ],
+        },
+      })
+    }
+    if (url.pathname === '/v3/weather/weatherInfo') {
+      return json({
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        lives: [{ province: '湖南', city: '长沙市', weather: '晴', temperature: '26', reporttime: '2026-12-05 14:00:00' }],
+      })
+    }
+    if (url.pathname === '/v3/config/district') {
+      return json({
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        districts: [
+          {
+            adcode: '430102',
+            name: '芙蓉区',
+            center: '112.988,28.193',
+            level: 'district',
+            polyline: '112.97,28.18;112.99,28.18;112.99,28.21;112.97,28.21;112.97,28.18',
+          },
+        ],
+      })
+    }
+    return json({ status: '0', info: 'not_found', infocode: '404' }, 404)
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -92,7 +143,15 @@ const base: CandidateSite = {
   steps: [],
 }
 
-afterEach(() => vi.unstubAllGlobals())
+beforeEach(() => {
+  localStorage.clear()
+  saveAmapKeys({ jsapiKey: 'test-jsapi', securityJsCode: 'test-sec', webServiceKey: 'test-rest' })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
 
 describe('collectLive', () => {
   it('六步成功时生成全实时证据并可判 go', async () => {
@@ -101,30 +160,47 @@ describe('collectLive', () => {
       now: new Date('2026-12-05T00:00:00.000Z'),
     })
     expect(fetchMock).toHaveBeenCalled()
-    expect(result.calls).toBe(8)
+    /* 方案 B：街边店 12 次 = 地理编码、枢纽 around、枢纽地理编码、行政区边界、商场密度、
+       同类 around、步行、医院 around、驾车、高温、天气、洪涝。 */
+    expect(result.calls).toBe(12)
     expect(result.budgetExceeded).toBe(false)
     expect(result.steps.find((step) => step.id === 'anchor')?.status).toBe('pass')
     expect(result.steps.find((step) => step.id === 'access')?.status).toBe('pass')
+    /* 行政区真实边界：商圈步骤首条证据带 Polygon 几何，地图画真实边界而非代理圆。 */
+    const trade = result.steps.find((step) => step.id === 'trade_area')
+    expect(trade?.evidence[0].tool).toBe('maps_district_search')
+    expect(trade?.evidence[0].geometry?.type).toBe('Polygon')
+    expect(trade?.evidence[0].label).toContain('芙蓉区')
+    /* 应急驾车：可达步骤附加 maps_direction_driving 证据，带 LineString 几何，不改步行结论。 */
+    const access = result.steps.find((step) => step.id === 'access')
+    const driving = access?.evidence.find((item) => item.tool === 'maps_direction_driving')
+    expect(driving).toBeDefined()
+    expect(driving?.geometry?.type).toBe('LineString')
+    expect(driving?.label).toContain('应急驾车')
     const climate = result.steps.find((step) => step.id === 'climate')
     expect(climate?.status).toBe('pass')
     expect(climate?.summary).toContain('洪涝预报峰值')
     expect(climate?.summary).toContain('未分级')
-    expect(climate?.evidence.map((item) => item.tool)).toEqual(['climate/heat', 'climate/flood'])
-    expect(climate?.evidence[1].label).toContain('未分级')
+    /* 气候证据序列：高温（Open-Meteo）→ 高德天气实况（交叉验证）→ 洪涝（未分级）。 */
+    expect(climate?.evidence.map((item) => item.tool)).toEqual(['climate/heat', 'maps_weather', 'climate/flood'])
+    expect(climate?.evidence[1].label).toContain('高德天气实况')
+    expect(climate?.evidence[2].label).toContain('未分级')
     const evidenceModes = result.steps.flatMap((step) => step.evidence.map((ev) => ev.dataMode))
+    /* REST 直调没有服务端缓存层：成功一律 realtime，不存在 cached 态。 */
     expect(evidenceModes.every((mode) => mode === 'realtime')).toBe(true)
     const evaluation = evaluateSite({ ...base, steps: result.steps })
     expect(evaluation.verdict).toBe('go')
     expect(evaluation.confidence).toBe('high')
   })
 
-  it('缓存模式原样写入 cached', async () => {
-    installFetch('cached')
+  it('直调成功恒 realtime：所有高德证据不带 cached/frozen-sample', async () => {
+    installFetch('realtime')
     const result = await collectLive(base, 'street_new', 'coffee')
     const amapEvidence = result.steps
       .filter((step) => step.id !== 'climate')
       .flatMap((step) => step.evidence)
-    expect(amapEvidence.every((ev) => ev.dataMode === 'cached')).toBe(true)
+    expect(amapEvidence.length).toBeGreaterThan(0)
+    expect(amapEvidence.every((ev) => ev.dataMode === 'realtime')).toBe(true)
   })
 
   it('锚点失败时转补证，不伪造坐标', async () => {
@@ -143,9 +219,28 @@ describe('collectLive', () => {
     const result = await collectLive(base, 'street_new', 'coffee')
     const climate = result.steps.find((step) => step.id === 'climate')
     expect(climate?.status).toBe('pass')
-    expect(climate?.evidence.map((item) => item.tool)).toEqual(['climate/heat'])
+    expect(climate?.evidence.map((item) => item.tool)).toEqual(['climate/heat', 'maps_weather'])
     expect(result.notes.join(' ')).toContain('洪涝')
     expect(result.notes.join(' ')).toContain('502')
+  })
+
+  it('行政区边界失败时降级代理圆，只记缺口不阻塞判定', async () => {
+    /* 先装好常规 mock，再用外层包装拦截 /v3/config/district 返回 502，其余端点透传。 */
+    const inner = installFetch('realtime')
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.pathname === '/v3/config/district') {
+        return json({ status: '0', info: 'district_unreachable', infocode: '502' }, 502)
+      }
+      return inner(input)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await collectLive(base, 'street_new', 'coffee')
+    const trade = result.steps.find((step) => step.id === 'trade_area')
+    /* 边界失败：商圈步骤仍按商场密度判定，证据只剩密度代理（proxy=true），缺口进 notes。 */
+    expect(trade?.status).toBe('pass')
+    expect(trade?.evidence.every((item) => item.tool !== 'maps_district_search')).toBe(true)
+    expect(result.notes.join(' ')).toContain('行政区边界')
   })
 
   it('预算用尽时停止并标记，不继续发请求', async () => {
@@ -154,5 +249,18 @@ describe('collectLive', () => {
     expect(result.calls).toBe(2)
     expect(result.budgetExceeded).toBe(true)
     expect(result.notes.join(' ')).toContain('预算')
+  })
+
+  it('未配置 Web 服务 Key 时采集转补证，不发高德请求', async () => {
+    localStorage.clear()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await collectLive(base, 'street_new', 'coffee')
+    const amapCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes('restapi.amap.com'))
+    expect(amapCalls).toHaveLength(0)
+    const anchor = result.steps.find((step) => step.id === 'anchor')
+    expect(anchor?.status).toBe('unknown')
+    const evaluation = evaluateSite({ ...base, steps: result.steps })
+    expect(evaluation.verdict).toBe('supplement')
   })
 })

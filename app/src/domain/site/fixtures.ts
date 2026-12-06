@@ -1,7 +1,7 @@
 import { DEMO_AS_OF } from './constants'
 import { hashPayload } from './evidence'
 import { routeTask } from './route-task'
-import type { CandidateSite, Evidence, EvidenceGeometry, SiteTask, StepId, StepResult } from './types'
+import type { CandidateSite, Evidence, EvidenceGeometry, EvidencePoi, SiteTask, StepId, StepResult } from './types'
 
 const SOURCE = '高德 MCP 实测样例'
 const SOURCE_EN = 'AMap MCP measured sample'
@@ -17,6 +17,7 @@ function evidence(
   geometry?: EvidenceGeometry,
   proxy = false,
   labelEn = '',
+  pois?: EvidencePoi[],
 ): Evidence {
   return {
     id,
@@ -30,10 +31,16 @@ function evidence(
     dataMode: 'frozen-sample',
     proxy,
     geometry,
+    pois,
     payloadHash: hashPayload(payload),
     note: NOTE,
     noteEn: NOTE_EN,
   }
+}
+
+/** 演示 POI 摘要：坐标为长沙真实商圈的近似点位（GCJ-02），仅用于业态图表与热力图演示。 */
+function poi(name: string, type: string, lng: number, lat: number): EvidencePoi {
+  return { name, type, lngLat: [lng, lat] }
 }
 
 function withStep(
@@ -65,7 +72,9 @@ function siteA(): CandidateSite {
         type: 'Point',
         coordinates: [112.987363, 28.194129],
       }, false, 'Wuyi Square coordinates'),
-      evidence('ev-a-hub', 'anchor', 'maps_around_search', '芙蓉广场地铁站 320 m', { distance: 320 }, undefined, false, 'Furong Square subway station, 320 m'),
+      evidence('ev-a-hub', 'anchor', 'maps_around_search', '芙蓉广场地铁站 320 m', { distance: 320 }, undefined, false, 'Furong Square subway station, 320 m', [
+        poi('芙蓉广场地铁站', '交通设施服务;地铁站点', 112.9847, 28.1949),
+      ]),
     ],
     'Geocoded to Wuyi Square; subway station within 800 m',
   )
@@ -75,7 +84,11 @@ function siteA(): CandidateSite {
     'pass',
     '1,000 m 内 3 个商场，最近 180 m',
     [
-      evidence('ev-a-mall', 'trade_area', 'maps_around_search', '商场 3 个（密度代理）', { count: 3 }, undefined, true, '3 malls (density proxy)'),
+      evidence('ev-a-mall', 'trade_area', 'maps_around_search', '商场 3 个（密度代理）', { count: 3 }, undefined, true, '3 malls (density proxy)', [
+        poi('长沙IFS国金中心', '购物服务;商场;购物中心', 112.9855, 28.1918),
+        poi('平和堂百货', '购物服务;商场;百货商场', 112.9845, 28.1945),
+        poi('王府井百货', '购物服务;商场;百货商场', 112.9838, 28.1952),
+      ]),
       evidence('ev-a-mall-dist', 'trade_area', 'maps_around_search', '最近商场 180 m', { distance: 180 }, undefined, false, 'Nearest mall 180 m'),
     ],
     '3 malls within 1,000 m; nearest 180 m',
@@ -85,7 +98,14 @@ function siteA(): CandidateSite {
     'competition',
     'pass',
     '1,000 m 内同类门店 6 家，低于阈值 12',
-    [evidence('ev-a-comp', 'competition', 'maps_around_search', '咖啡门店 6 家', { count: 6 }, undefined, false, 'Coffee stores: 6')],
+    [evidence('ev-a-comp', 'competition', 'maps_around_search', '咖啡门店 6 家', { count: 6 }, undefined, false, 'Coffee stores: 6', [
+      poi('星巴克（IFS店）', '餐饮服务;咖啡厅', 112.9858, 28.1922),
+      poi('瑞幸咖啡（黄兴路店）', '餐饮服务;咖啡厅', 112.9862, 28.1951),
+      poi('太平街咖啡', '餐饮服务;咖啡厅', 112.9821, 28.1932),
+      poi('Manner Coffee（五一店）', '餐饮服务;咖啡厅', 112.9849, 28.1938),
+      poi('库迪咖啡（平和堂店）', '餐饮服务;咖啡厅', 112.9846, 28.1944),
+      poi('漫咖啡（王府井店）', '餐饮服务;咖啡厅', 112.9840, 28.1949),
+    ])],
     '6 similar stores within 1,000 m, below threshold 12',
   )
   withStep(
@@ -152,7 +172,9 @@ function siteB(): CandidateSite {
     'pass',
     '1,000 m 内 1 个商场，最近 640 m',
     [
-      evidence('ev-b-mall', 'trade_area', 'maps_around_search', '商场 1 个（密度代理）', { count: 1 }, undefined, true, '1 mall (density proxy)'),
+      evidence('ev-b-mall', 'trade_area', 'maps_around_search', '商场 1 个（密度代理）', { count: 1 }, undefined, true, '1 mall (density proxy)', [
+        poi('洋湖时代里', '购物服务;商场;购物中心', 112.9182, 28.1351),
+      ]),
       evidence('ev-b-mall-dist', 'trade_area', 'maps_around_search', '最近商场 640 m', { distance: 640 }, undefined, false, 'Nearest mall 640 m'),
     ],
     '1 mall within 1,000 m; nearest 640 m',
@@ -213,7 +235,10 @@ function siteC(): CandidateSite {
     'trade_area',
     'pass',
     '1,000 m 内 2 个商场，最近 420 m',
-    [evidence('ev-c-mall', 'trade_area', 'maps_around_search', '商场 2 个（密度代理）', { count: 2 }, undefined, true, '2 malls (density proxy)')],
+    [evidence('ev-c-mall', 'trade_area', 'maps_around_search', '商场 2 个（密度代理）', { count: 2 }, undefined, true, '2 malls (density proxy)', [
+      poi('步步高梅溪新天地', '购物服务;商场;购物中心', 112.8952, 28.1912),
+      poi('金茂览秀城', '购物服务;商场;购物中心', 112.8912, 28.1902),
+    ])],
     '2 malls within 1,000 m; nearest 420 m',
   )
   withStep(
@@ -221,7 +246,22 @@ function siteC(): CandidateSite {
     'competition',
     'fail',
     '1,000 m 内同类门店 14 家，超过阈值 12',
-    [evidence('ev-c-comp', 'competition', 'maps_around_search', '咖啡门店 14 家', { count: 14 }, undefined, false, 'Coffee stores: 14')],
+    [evidence('ev-c-comp', 'competition', 'maps_around_search', '咖啡门店 14 家', { count: 14 }, undefined, false, 'Coffee stores: 14', [
+      poi('星巴克（梅溪湖店）', '餐饮服务;咖啡厅', 112.8955, 28.1915),
+      poi('瑞幸咖啡（步步高店）', '餐饮服务;咖啡厅', 112.8948, 28.1908),
+      poi('Manner Coffee（览秀城店）', '餐饮服务;咖啡厅', 112.8915, 28.1905),
+      poi('库迪咖啡（梅溪湖店）', '餐饮服务;咖啡厅', 112.8932, 28.1932),
+      poi('挪瓦咖啡（环湖路店）', '餐饮服务;咖啡厅', 112.8968, 28.1942),
+      poi('幸运咖（梅溪湖东店）', '餐饮服务;咖啡厅', 112.8992, 28.1925),
+      poi('星巴克（金茂店）', '餐饮服务;咖啡厅', 112.8908, 28.1898),
+      poi('瑞幸咖啡（环湖店）', '餐饮服务;咖啡厅', 112.8975, 28.1958),
+      poi('两岸咖啡（梅溪湖店）', '餐饮服务;咖啡厅', 112.8925, 28.1948),
+      poi('漫咖啡（梅溪湖店）', '餐饮服务;咖啡厅', 112.8942, 28.1962),
+      poi('Tim Hortons（梅溪湖店）', '餐饮服务;咖啡厅', 112.8962, 28.1895),
+      poi('皮爷咖啡（览秀城店）', '餐饮服务;咖啡厅', 112.8905, 28.1912),
+      poi('M Stand（梅溪湖店）', '餐饮服务;咖啡厅', 112.8938, 28.1888),
+      poi('咖啡之翼（梅溪湖店）', '餐饮服务;咖啡厅', 112.8985, 28.1902),
+    ])],
     '14 similar stores within 1,000 m, above threshold 12',
   )
   withStep(
@@ -314,6 +354,8 @@ export function normalizeDemoLocale(task: SiteTask): SiteTask {
                 sourceEn: ev.sourceEn || sourceEv.sourceEn,
                 labelEn: ev.labelEn || sourceEv.labelEn,
                 noteEn: ev.noteEn || sourceEv.noteEn,
+                /* 旧演示任务缺 POI 摘要：按证据 id 从最新 fixtures 补齐，供业态图表与热力图使用。 */
+                pois: ev.pois || sourceEv.pois,
               }
             }),
           }

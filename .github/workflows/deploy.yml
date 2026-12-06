@@ -1,0 +1,66 @@
+name: Deploy static app to GitHub Pages
+
+# 无后端静态部署：GE_STATIC=1 相对 base 构建，产物挂 GitHub Pages 任意子路径。
+# 工作台入口 /，演示模式 /demo.html；高德 Key 由使用者在页面设置页自填（localStorage）。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install app dependencies
+        run: npm ci
+        working-directory: app
+
+      - name: Typecheck
+        run: npx vue-tsc --noEmit
+        working-directory: app
+
+      - name: Unit tests
+        run: npx vitest run
+        working-directory: app
+
+      - name: Build static bundle
+        run: npx vite build
+        env:
+          GE_STATIC: '1'
+        working-directory: app
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: workbench
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

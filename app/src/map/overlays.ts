@@ -3,7 +3,14 @@ import { TRADE_AREA } from '@/domain/site/constants'
 import { pick, verdictShort } from '@/domain/site/labels'
 import { translate } from '@/i18n/translate'
 import type { MapHandle } from './map'
-import { buildLegend, pointGeometries, polygonGeometry, validLngLat, type LegendItem } from './legend'
+import {
+  buildLegend,
+  lineGeometriesByTool,
+  pointGeometries,
+  polygonGeometry,
+  validLngLat,
+  type LegendItem,
+} from './legend'
 
 const COLORS: Record<Verdict, string> = {
   go: '#1f8f5f',
@@ -21,6 +28,7 @@ export interface OverlayCounts {
   circle: number
   polyline: number
   polygon: number
+  emergency: number
 }
 
 export interface OverlayRenderResult {
@@ -43,7 +51,7 @@ export function renderOverlays(
 ): OverlayRenderResult {
   const { map, AMap } = handle
   const legend = buildLegend(items, locale)
-  const counts: OverlayCounts = { marker: 0, circle: 0, polyline: 0, polygon: 0 }
+  const counts: OverlayCounts = { marker: 0, circle: 0, polyline: 0, polygon: 0, emergency: 0 }
   map.clearMap()
 
   for (const item of items) {
@@ -145,6 +153,25 @@ export function renderOverlays(
         counts.polyline += 1
       } catch {
         markReason('access', 'OVERLAY_ERROR')
+      }
+    }
+
+    /* 应急驾车线：固定红色虚线，与步行线（结论色实线）在视觉上区分；无几何记缺口不猜坐标。 */
+    for (const emergencyPath of lineGeometriesByTool(candidate, 'access', 'maps_direction_driving')) {
+      try {
+        const emergencyLine = new AMap.Polyline({
+          path: emergencyPath,
+          strokeColor: '#b9473f',
+          strokeWeight: selected ? 4 : 3,
+          strokeOpacity: 0.9,
+          strokeStyle: 'dashed',
+          showDir: true,
+        })
+        emergencyLine.setMap(map)
+        counts.emergency += 1
+      } catch {
+        markReason('emergency', 'OVERLAY_ERROR')
+        break
       }
     }
   }

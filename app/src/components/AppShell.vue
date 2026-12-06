@@ -43,7 +43,7 @@ const inWorkbench = computed(() => String(route.name || '').startsWith('workbenc
           <span class="mode-pill active" aria-current="page">{{ t('app.work') }}</span>
           <a
             class="mode-pill"
-            href="/demo"
+            href="demo.html"
             target="_blank"
             rel="noopener"
             :title="t('app.openDemo')"

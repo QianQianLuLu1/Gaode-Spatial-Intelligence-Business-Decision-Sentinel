@@ -13,6 +13,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     AppShell: typeof import('./components/AppShell.vue')['default']
     BudgetBar: typeof import('./components/BudgetBar.vue')['default']
+    ComparePanel: typeof import('./components/ComparePanel.vue')['default']
     ElAlert: typeof import('element-plus/es')['ElAlert']
     ElButton: typeof import('element-plus/es')['ElButton']
     ElConfigProvider: typeof import('element-plus/es')['ElConfigProvider']
@@ -32,6 +33,7 @@ declare module 'vue' {
     SettingsDialog: typeof import('./components/SettingsDialog.vue')['default']
     StepRail: typeof import('./components/StepRail.vue')['default']
     TaskForm: typeof import('./components/TaskForm.vue')['default']
+    TradeMixChart: typeof import('./components/TradeMixChart.vue')['default']
     VerdictCard: typeof import('./components/VerdictCard.vue')['default']
   }
 }

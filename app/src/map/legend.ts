@@ -7,7 +7,7 @@ export type LegendReason = 'NO_GEOMETRY' | 'PROXY_CIRCLE' | 'INVALID_COORD' | 'O
 
 export interface LegendItem {
   id: string
-  kind: 'candidate' | 'competition' | 'trade_area' | 'access'
+  kind: 'candidate' | 'competition' | 'trade_area' | 'access' | 'emergency' | 'heat'
   label: string
   source: string
   sourceEn?: string
@@ -22,11 +22,12 @@ export interface LegendSource {
   candidate: CandidateSite
 }
 
-const ORDER: Array<'candidate' | 'trade_area' | 'competition' | 'access'> = [
+const ORDER: Array<'candidate' | 'trade_area' | 'competition' | 'access' | 'emergency'> = [
   'candidate',
   'trade_area',
   'competition',
   'access',
+  'emergency',
 ]
 
 function stepOf(candidate: CandidateSite, id: StepId): StepResult | null {
@@ -73,6 +74,25 @@ export function polygonGeometry(candidate: CandidateSite, id: StepId): Array<[nu
     if (points.length >= 3) return points
   }
   return null
+}
+
+/** 从某一步的证据里按工具名收集 LineString 坐标；无几何返回空数组，不抛。 */
+export function lineGeometriesByTool(
+  candidate: CandidateSite,
+  id: StepId,
+  tool: string,
+): Array<Array<[number, number]>> {
+  const step = stepOf(candidate, id)
+  if (!step) return []
+  const lines: Array<Array<[number, number]>> = []
+  for (const item of step.evidence) {
+    if (item.tool !== tool || item.geometry?.type !== 'LineString') continue
+    const points = (item.geometry.coordinates as unknown[])
+      .map(validLngLat)
+      .filter((p): p is [number, number] => p !== null)
+    if (points.length >= 2) lines.push(points)
+  }
+  return lines
 }
 
 function base(
@@ -146,7 +166,41 @@ export function buildLegend(
         accessLine ? null : 'NO_GEOMETRY',
       ),
     )
+    /* 应急驾车线：证据带 maps_direction_driving 的 LineString 才算画了，否则如实记缺口。 */
+    const emergencyLines = lineGeometriesByTool(candidate, 'access', 'maps_direction_driving')
+    const emergencyEvidence = accessStep?.evidence.find((item) => item.tool === 'maps_direction_driving') || null
+    legend.push({
+      id: `emergency:${candidate.id}`,
+      kind: 'emergency',
+      label: emergencyEvidence
+        ? pick(emergencyEvidence.label, emergencyEvidence.labelEn, locale)
+        : translate(locale, 'map.emergency'),
+      source: emergencyEvidence?.source || translate('zh', 'map.sourceMissing'),
+      sourceEn: emergencyEvidence?.sourceEn || translate('en', 'map.sourceMissing'),
+      asOf: emergencyEvidence?.asOf || null,
+      dataMode: emergencyEvidence?.dataMode || 'unreachable',
+      proxy: emergencyEvidence?.proxy === true,
+      reason: emergencyLines.length > 0 ? null : 'NO_GEOMETRY',
+    })
   }
+  /* 热力图（全局一项）：POI 密度分布，数据源为全部候选证据的 POI 摘要；无点如实记 NO_GEOMETRY。 */
+  const heatPois = items.flatMap(({ candidate }) =>
+    candidate.steps.flatMap((step) => step.evidence.flatMap((ev) => ev.pois ?? [])),
+  )
+  const heatEvidence = items
+    .flatMap(({ candidate }) => candidate.steps.flatMap((step) => step.evidence))
+    .find((ev) => ev.pois && ev.pois.length > 0)
+  legend.push({
+    id: 'heat:all',
+    kind: 'heat',
+    label: translate(locale, 'map.heat', { count: heatPois.length }),
+    source: heatEvidence?.source || translate('zh', 'map.sourceMissing'),
+    sourceEn: heatEvidence?.sourceEn || translate('en', 'map.sourceMissing'),
+    asOf: heatEvidence?.asOf || null,
+    dataMode: heatEvidence?.dataMode || 'unreachable',
+    proxy: false,
+    reason: heatPois.length > 0 ? null : 'NO_GEOMETRY',
+  })
   return legend
 }
 

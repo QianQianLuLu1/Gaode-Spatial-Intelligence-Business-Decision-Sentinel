@@ -1,21 +1,37 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useLocale } from '@/i18n/useLocale'
 import type { Locale } from '@/i18n'
+import { clearAmapKeys, keysStatus, loadAmapKeys, saveAmapKeys, type AmapKeys } from '@/services/keys'
 
 const dialog = ref<HTMLDialogElement | null>(null)
 const { locale, setLocale, t } = useLocale()
 
+/* ── 高德密钥：本机 localStorage，保存后提示刷新以重建地图实例 ── */
+const keysForm = ref<AmapKeys>({ ...loadAmapKeys() })
+const keysState = computed(() => keysStatus(keysForm.value))
+
+function choose(next: Locale): void {
+  setLocale(next)
+}
+
+function saveKeys(): void {
+  saveAmapKeys(keysForm.value)
+  keysForm.value = { ...loadAmapKeys() }
+}
+
+function clearKeys(): void {
+  clearAmapKeys()
+  keysForm.value = { jsapiKey: '', securityJsCode: '', webServiceKey: '' }
+}
+
 function open(): void {
+  keysForm.value = { ...loadAmapKeys() }
   if (dialog.value && !dialog.value.open) dialog.value.showModal()
 }
 
 function close(): void {
   dialog.value?.close()
-}
-
-function choose(next: Locale): void {
-  setLocale(next)
 }
 
 defineExpose({ open, close })
@@ -53,7 +69,52 @@ defineExpose({ open, close })
         </label>
       </fieldset>
 
+      <fieldset>
+        <legend>{{ t('settings.keysTitle') }}</legend>
+        <label class="key-field">
+          <span class="key-label">{{ t('settings.jsapiKey') }}</span>
+          <input
+            v-model="keysForm.jsapiKey"
+            type="password"
+            class="key-input"
+            autocomplete="off"
+            spellcheck="false"
+            :placeholder="t('settings.jsapiKey')"
+          />
+        </label>
+        <label class="key-field">
+          <span class="key-label">{{ t('settings.securityJsCode') }}</span>
+          <input
+            v-model="keysForm.securityJsCode"
+            type="password"
+            class="key-input"
+            autocomplete="off"
+            spellcheck="false"
+            :placeholder="t('settings.securityJsCode')"
+          />
+        </label>
+        <label class="key-field">
+          <span class="key-label">{{ t('settings.webServiceKey') }}</span>
+          <input
+            v-model="keysForm.webServiceKey"
+            type="password"
+            class="key-input"
+            autocomplete="off"
+            spellcheck="false"
+            :placeholder="t('settings.webServiceKey')"
+          />
+        </label>
+        <div class="keys-actions">
+          <button type="button" class="done" @click="saveKeys">{{ t('settings.keysSave') }}</button>
+          <button type="button" class="ghost" @click="clearKeys">{{ t('settings.keysClear') }}</button>
+          <span class="keys-state" :class="keysState.complete ? 'ok' : 'warn'">
+            {{ keysState.complete ? t('settings.keysComplete') : t('settings.keysIncomplete') }}
+          </span>
+        </div>
+      </fieldset>
+
       <p class="note">{{ t('settings.note') }}</p>
+      <p class="note">{{ t('settings.keysNote') }}</p>
 
       <footer>
         <button type="submit" class="done">{{ t('settings.close') }}</button>
@@ -64,7 +125,7 @@ defineExpose({ open, close })
 
 <style scoped>
 .settings-dialog {
-  width: min(420px, calc(100vw - 32px));
+  width: min(480px, calc(100vw - 32px));
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -145,6 +206,68 @@ legend {
 
 .option input {
   accent-color: var(--accent);
+}
+
+.key-field {
+  display: grid;
+  gap: 4px;
+}
+
+.key-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.key-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.key-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: var(--accent);
+}
+
+.keys-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.keys-state {
+  font-size: 11px;
+}
+
+.keys-state.ok {
+  color: #2f7a3d;
+}
+
+.keys-state.warn {
+  color: #a05a1f;
+}
+
+.ghost {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ghost:hover {
+  color: var(--ink);
+  border-color: var(--accent);
 }
 
 .note {

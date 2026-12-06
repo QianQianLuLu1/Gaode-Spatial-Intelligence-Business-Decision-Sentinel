@@ -5,11 +5,14 @@ import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 /* GE_OFFLINE=1 只给单文件离线包用：单入口 + 相对 base + 单一 JS 块，
-   避免 file:// 下相对模块导入被 CORS 拒绝。默认构建完全不受影响。 */
+   避免 file:// 下相对模块导入被 CORS 拒绝。默认构建完全不受影响。
+   GE_STATIC=1 给静态托管用（GitHub Pages / Vercel 等）：相对 base，
+   产物可挂在任意子路径；本地 serve.mjs 托管仍用默认 /workbench/。 */
 const OFFLINE = process.env.GE_OFFLINE === '1'
+const STATIC = process.env.GE_STATIC === '1'
 
 export default defineConfig({
-  base: OFFLINE ? './' : '/workbench/',
+  base: OFFLINE || STATIC ? './' : '/workbench/',
   plugins: [
     vue(),
     Components({
@@ -58,6 +61,8 @@ export default defineConfig({
     server: { deps: { inline: ['element-plus'] } },
     globals: true,
     include: ['src/**/*.spec.ts'],
+    /* jsdom 无 canvas：给 ECharts/zrender 提供 2D 上下文 stub，见 vitest.setup.ts。 */
+    setupFiles: ['vitest.setup.ts'],
     restoreMocks: true,
     pool: 'threads',
     maxWorkers: 2,

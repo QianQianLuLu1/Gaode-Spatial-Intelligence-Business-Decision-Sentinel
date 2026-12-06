@@ -7,6 +7,7 @@ import { readMapConfig, type AmapJsapiConfig } from '@/map/config'
 import { createMap, type MapHandle } from '@/map/map'
 import { renderOverlays } from '@/map/overlays'
 import { buildLegend, type LegendItem, type LegendReason } from '@/map/legend'
+import { createHeatController, heatPointsOf, type HeatController } from '@/map/heat'
 
 const props = defineProps<{
   candidates: CandidateSite[]
@@ -22,7 +23,31 @@ const status = ref<'loading' | 'ready' | 'disabled' | 'error'>('loading')
 const message = ref(t('map.loading'))
 const offline = ref(false)
 const legend = ref<LegendItem[]>([])
+const fullscreen = ref(false)
+/* Loca 热力层：默认开；Loca 未加载成功时开关置灰并如实提示，不影响地图本体。 */
+const heatVisible = ref(true)
+const heatAvailable = ref(false)
 let handle: MapHandle | null = null
+let heat: HeatController | null = null
+
+function toggleHeat(): void {
+  heatVisible.value = !heatVisible.value
+  heat?.setVisible(heatVisible.value)
+}
+
+/* 全屏切换：fixed 铺满视口；ESC 退出；退出/进入后触发 resize 让高德画布自适应。 */
+function toggleFullscreen(): void {
+  fullscreen.value = !fullscreen.value
+  window.setTimeout(() => handle?.resize(), 60)
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && fullscreen.value) fullscreen.value = false
+  window.setTimeout(() => handle?.resize(), 60)
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 function reasonText(reason: LegendReason): string {
   if (!reason) return ''
@@ -59,6 +84,9 @@ function redraw() {
   if (!handle) return
   renderOverlays(handle, items, props.selectedId, locale.value)
   legend.value = buildLegend(legendItems, locale.value)
+  /* Loca 热力层独立于 clearMap：每次重绘后同步数据与可见性。 */
+  heat?.update(heatPointsOf(props.candidates))
+  heat?.setVisible(heatVisible.value)
 }
 
 async function setup() {
@@ -82,6 +110,9 @@ async function setup() {
     const center = props.candidates[0]?.lngLat ?? [112.987363, 28.194129]
     handle = await createMap(container.value, config.value, center)
     status.value = 'ready'
+    /* Loca 热力层：加载失败返回 null，开关置灰并如实提示，不阻塞地图。 */
+    heat = createHeatController(handle.map)
+    heatAvailable.value = heat !== null
     redraw()
   } catch (err) {
     status.value = 'error'
@@ -112,18 +143,42 @@ watch(locale, () => {
 })
 
 onBeforeUnmount(() => {
+  heat?.destroy()
+  heat = null
   handle?.destroy()
   handle = null
 })
 </script>
 
 <template>
-  <section class="map-panel" :class="{ compact, offline }">
+  <section class="map-panel" :class="{ compact, offline, fullscreen }">
     <header>
       <h3>{{ t('map.title') }}</h3>
-      <span class="status-chip" :data-status="status">
-        {{ status === 'ready' ? t('map.statusReady') : status === 'disabled' ? t('map.statusDisabled') : status === 'error' ? t('map.statusError') : t('map.statusLoading') }}
-      </span>
+      <div class="head-tools">
+        <span class="status-chip" :data-status="status">
+          {{ status === 'ready' ? t('map.statusReady') : status === 'disabled' ? t('map.statusDisabled') : status === 'error' ? t('map.statusError') : t('map.statusLoading') }}
+        </span>
+        <button
+          v-if="status === 'ready'"
+          type="button"
+          class="fullscreen-btn"
+          :class="{ 'heat-off': !heatVisible }"
+          :disabled="!heatAvailable"
+          :title="heatAvailable ? (heatVisible ? t('map.heatHide') : t('map.heatShow')) : t('map.heatUnavailable')"
+          @click="toggleHeat"
+        >
+          {{ heatAvailable ? (heatVisible ? t('map.heatOn') : t('map.heatOff')) : t('map.heatUnavailable') }}
+        </button>
+        <button
+          v-if="status === 'ready'"
+          type="button"
+          class="fullscreen-btn"
+          :title="fullscreen ? t('map.exitFullscreen') : t('map.fullscreen')"
+          @click="toggleFullscreen"
+        >
+          {{ fullscreen ? t('map.exitFullscreen') : t('map.fullscreen') }}
+        </button>
+      </div>
     </header>
 
     <div v-if="status === 'disabled' || status === 'error'" class="map-placeholder">
@@ -168,6 +223,49 @@ onBeforeUnmount(() => {
 /* 离线包没有在线地图：收起空的地图舞台，只留诚实提示与坐标列表 */
 .map-panel.offline {
   min-height: 0;
+}
+
+/* 全屏证据视图：fixed 铺满视口，图例随之放大；ESC 或按钮退出 */
+.map-panel.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  min-height: 0;
+  border-radius: 0;
+  border: 0;
+}
+
+.map-panel.fullscreen .map-canvas,
+.map-panel.fullscreen .map-stage {
+  min-height: 0;
+  flex: 1;
+}
+
+.map-panel.fullscreen .map-legend {
+  max-width: min(40%, 360px);
+  font-size: 12px;
+}
+
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fullscreen-btn {
+  padding: 1px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.fullscreen-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .map-panel.offline .map-stage {

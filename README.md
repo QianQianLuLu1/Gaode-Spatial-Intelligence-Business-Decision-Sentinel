@@ -8,10 +8,12 @@
 
 | 路径 | 内容 | 打开方式 |
 |---|---|---|
-| `/` | 302 → `/workbench/` | `node serve.mjs` 后访问 `http://127.0.0.1:8787/` |
+| `/` | 302 → `/workbench/` | `node serve.mjs` 后访问 `http://127.0.0.1:8787/`；或静态部署（见下） |
 | `/workbench/` | 选址工作台：任务列表、候选判定、证据链、高德 3D 地图、报告 | 同上；需先 `npm run workbench:build` |
 | `/demo` | 演示模式：三维地球、8 城信标、长沙三选一展签、地图证据 | 同上 |
 | `/legacy` | 2026-12-05 旧单页只读归档 | 同上，不建议日常使用 |
+
+**无后端静态部署（当前推荐）**：工作台与演示页不依赖任何服务器，`GE_STATIC=1` 构建后可托管到 GitHub Pages / Vercel 等任意静态主机；`.github/workflows/deploy.yml` 在 push `main` 时自动构建并发布。高德 Key 由使用者在页面「设置 → 高德密钥」填入（仅存本机 localStorage），未配置时如实降级、不带数据。
 
 ```powershell
 npm install
@@ -126,18 +128,18 @@ npm run check:workbench:live   # Edge 无头浏览器 + 真实高德/气候采�
 
 ### 高德 Key 的申请与配置（必须人工完成）
 
-三个 Key 只能由使用者本人在高德开放平台控制台申请，**申请与配额审批都不在本仓库内完成**，代码也不代为注册：
+三个 Key 只能由使用者本人在高德开放平台控制台申请，**申请与配额审批都不在本仓库内完成**，代码也不代为注册。无后端架构下，Key 在页面顶栏「设置 → 高德密钥」填入，只存本机浏览器 localStorage（键 `sentinel.amap-keys.v1`），不进源码、不进构建产物、不写文档或截图：
 
-| 环境变量 | 用途 | 配置位置 |
+| Key | 用途 | 配置位置 |
 |---|---|---|
-| `AMAP_MCP_WEB_SERVICE_KEY` | 高德 MCP（服务端 `/api/amap/*`） | `.env`（本地，已被忽略）或部署平台环境变量 |
-| `AMAP_JSAPI_KEY` | JS API 2.0 Web 端 Key（浏览器可见，属公开标识） | 同上 |
-| `AMAP_SECURITY_JS_CODE` | JS API 安全密钥（2021-12-02 后申请的 Key 必配） | 仅服务端，永不下发前端 |
-| `AMAP_KEY` / `AMAP_SECURITY_KEY` | `amap-gui` 容器（CLI / GUI 本地验证） | 本机 Shell 环境或 `.env` |
+| JSAPI Key（Web 端） | JS API 2.0 地图渲染（浏览器可见，属公开标识） | 页面设置页 → localStorage |
+| JSAPI 安全密钥 | 2021-12-02 后申请的 Key 必配；无后端下经 `securityJsCode` 前端配置（高德官方纯前端通道） | 同上 |
+| Web 服务 Key | REST 采集（地理编码、周边检索、步行路径），随请求暴露给浏览器 | 同上；请配额白名单 + 演示后重置 |
+| `AMAP_KEY` / `AMAP_SECURITY_KEY` | `amap-gui` 容器（CLI / GUI 本地验证，可选） | 本机 Shell 环境或 `.env` |
 
-复制 `.env.example` 为 `.env` 后填入真实值；`.env` 已被 `.gitignore` 忽略，**不得提交、不得写进文档或截图**。未配置时 `/api/health` 会如实显示未配置，`/api/amap/*` 返回 `unreachable`，3D 视图不加载在线底图——这些都按缺省状态记录，不做占位值。
+未配置 Key 时采集与地图如实降级：REST 调用返回 `unreachable` 且不带数据，3D 视图不加载在线底图，页面按缺省状态记录，不做占位值。**安全边界**：Web 服务 Key 与安全密钥在纯前端架构下必然随请求暴露给浏览器，属无后端方案的固有代价；缓解措施为控制台配额上限、Referer 白名单与演示结束后立即重置。旧 `serve.mjs` 代理通道（`/_AMapService/*` 安全密钥不出前端）保留兼容，本地代理模式下仍可用。
 
-高德地图/出行经服务端代理接入（`/api/amap/*`）：Key 只走环境变量，工具白名单固定 15 项，返回统一带四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`）。未配置 Key、Key 平台不匹配或上游不可达时如实返回 `unreachable` 且不带数据，不伪造观测。离线一律重放 `data/samples/amap/` 冻结样例。设置面板里的 6 个 `earth.amap_*` 开关只存在于旧页 `legacy/index-2026-12-05.html`，当前工作台与演示页不读取它们。详见 [AGENTS.md](AGENTS.md) 与 [DATA_SOURCES.md](DATA_SOURCES.md) 第九节。
+高德空间事实经浏览器直调 Web 服务 REST API 进入工具链（`restapi.amap.com/v3`：地理编码、周边检索、步行路径），工具名保留 MCP 口径（`maps_geo`、`maps_around_search`、`maps_direction_walking`）并在前端归一化响应形状；返回统一带四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`），REST 直调成功一律 `realtime`。未配置 Key、Key 平台不匹配或上游不可达时如实返回 `unreachable` 且不带数据，不伪造观测。旧服务端 MCP 代理（`/api/amap/*`，15 项白名单）保留在 `serve.mjs` 兼容通道，静态部署不依赖它。设置面板里的 6 个 `earth.amap_*` 开关只存在于旧页 `legacy/index-2026-12-05.html`，当前工作台与演示页不读取它们。详见 [AGENTS.md](AGENTS.md) 与 [DATA_SOURCES.md](DATA_SOURCES.md) 第九节。
 
 高德开发工具为可选能力，`amap-gui` 只用于本地容器验证，不是浏览器运行时依赖：
 

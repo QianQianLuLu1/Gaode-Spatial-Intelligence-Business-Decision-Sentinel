@@ -19,6 +19,8 @@ import VerdictCard from '@/components/VerdictCard.vue'
 import EvidenceDrawer from '@/components/EvidenceDrawer.vue'
 import MapPanel from '@/components/MapPanel.vue'
 import BudgetBar from '@/components/BudgetBar.vue'
+import ComparePanel from '@/components/ComparePanel.vue'
+import TradeMixChart from '@/components/TradeMixChart.vue'
 
 const props = defineProps<{ id: string }>()
 const store = useTaskStore()
@@ -66,6 +68,13 @@ const batchTone = computed(() => {
   if (kind === 'batch_invalid') return 'drop'
   return 'warn'
 })
+
+/* 千舆证据卡三个槽位（辅助证据位）：问题文本与 submission/千舆证据卡.md 同源；状态如实「待采集」。 */
+const qianyuSlots = computed(() => [
+  { id: 1, question: t('workbench.qianyuQ1') },
+  { id: 2, question: t('workbench.qianyuQ2') },
+  { id: 3, question: t('workbench.qianyuQ3') },
+])
 const statusTone = computed(() => {
   if (!task.value) return 'tag-neutral'
   if (task.value.status === 'decided') return 'tag-go'
@@ -255,6 +264,8 @@ function archive() {
       <section class="main-col">
         <VerdictCard :candidate="activeCandidate" :evaluation="evaluation" />
 
+        <ComparePanel :candidates="task.candidates" :evaluations="store.evaluations" />
+
         <article v-if="selectedStep" class="step-card card">
           <header>
             <h4>
@@ -271,6 +282,8 @@ function archive() {
           </p>
         </article>
 
+        <TradeMixChart :candidate="activeCandidate" />
+
         <article class="notes card">
           <h4>{{ t('workbench.collectionNotes') }}</h4>
           <p class="hint">
@@ -280,6 +293,19 @@ function archive() {
               total: task.candidates.length * SITE_BUDGET,
             }) }}
           </p>
+        </article>
+
+        <!-- 千舆证据卡（辅助证据位）：人工分析、非 API 集成；素材未采集前如实显示「待采集」，不用示例占位。 -->
+        <article class="qianyu card no-print">
+          <h4>{{ t('workbench.qianyuTitle') }}</h4>
+          <p class="hint">{{ t('workbench.qianyuDisclaimer') }}</p>
+          <ul>
+            <li v-for="slot in qianyuSlots" :key="slot.id">
+              <span class="tag tag-neutral">{{ t('workbench.qianyuSlot', { n: slot.id }) }}</span>
+              <span class="qianyu-question">{{ slot.question }}</span>
+              <span class="tag tag-warn">{{ t('workbench.qianyuPending') }}</span>
+            </li>
+          </ul>
         </article>
       </section>
 
@@ -397,9 +423,32 @@ function archive() {
 
 .rail-col h4,
 .step-card h4,
-.notes h4 {
+.notes h4,
+.qianyu h4 {
   font-size: 13px;
   margin-bottom: 8px;
+}
+
+/* 千舆证据卡（辅助证据位）：槽位逐条列出，状态如实；不进打印（人工素材不在报告内） */
+.qianyu ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qianyu li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.qianyu-question {
+  flex: 1;
+  color: var(--ink);
 }
 
 .main-col {

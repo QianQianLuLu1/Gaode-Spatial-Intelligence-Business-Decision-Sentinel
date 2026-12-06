@@ -25,6 +25,18 @@ export interface EvidenceGeometry {
   coordinates: unknown
 }
 
+/**
+ * 周边检索返回的 POI 摘要：业态图表与热力图的唯一数据源。
+ * 只存展示与统计所需字段（名称/高德分类/GCJ-02 坐标），不存原始响应；
+ * 数量与判定口径一致（poiCount 即 pois.length，受单页 20 条上限约束）。
+ */
+export interface EvidencePoi {
+  name: string
+  /** 高德分类串，如「餐饮服务;咖啡厅;星巴克」，一级分类取分号前段。 */
+  type: string
+  lngLat: [number, number]
+}
+
 export interface Evidence {
   id: string
   stepId: StepId
@@ -37,6 +49,8 @@ export interface Evidence {
   dataMode: DataMode
   proxy: boolean
   geometry?: EvidenceGeometry
+  /** 周边检索命中的 POI 摘要（≤20 条，单页上限）；无命中或缺坐标时缺省。 */
+  pois?: EvidencePoi[]
   payloadHash: string
   note?: string
   noteEn?: string

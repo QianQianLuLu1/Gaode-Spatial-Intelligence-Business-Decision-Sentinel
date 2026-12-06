@@ -77,28 +77,30 @@ function print() {
 }
 
 const exporting = ref(false)
+const sheetRef = ref<HTMLElement | null>(null)
 
-/** 服务端 PDF：只提交报告模型，不提交 HTML；许可由服务端二次校验，前端禁用只是体验。 */
+/**
+ * 客户端 PDF（html2pdf.js，动态 import 避免主包膨胀）：
+ * 无后端架构下不再有服务端 403 门禁，许可边界改由水印承载——
+ * 许可未验时报告强制演示水印（watermarkRequired），导出件不可冒充交付件。
+ */
 async function exportPdf() {
   if (!report.value || exporting.value) return
+  const element = sheetRef.value
+  if (!element) return
   exporting.value = true
   try {
-    const res = await fetch('/api/report/pdf', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ report: report.value, commercial: true }),
-    })
-    if (!res.ok) {
-      const detail = await res.json().catch(() => null)
-      throw new Error(detail && detail.reason ? detail.reason : t('report.pdfHttp', { status: res.status }))
-    }
-    const blob = await res.blob()
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${report.value.taskName}-${report.value.reportVersion}.pdf`
-    link.click()
-    URL.revokeObjectURL(url)
+    const { default: html2pdf } = await import('html2pdf.js')
+    await html2pdf()
+      .set({
+        margin: [12, 12, 12, 12],
+        filename: `${report.value.taskName}-${report.value.reportVersion}.pdf`,
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      })
+      .from(element)
+      .save()
     ElMessage.success(t('report.pdfDone'))
   } catch (err) {
     ElMessage.error(err instanceof Error ? err.message : t('report.pdfFailed'))
@@ -117,13 +119,13 @@ async function exportPdf() {
         <el-button @click="print">{{ t('report.print') }}</el-button>
         <el-tooltip :disabled="canCommercialExport" :content="t('report.exportLocked')">
           <span>
-            <el-button type="primary" :disabled="!canCommercialExport" @click="exportPdf">{{ t('report.export') }}</el-button>
+            <el-button type="primary" :loading="exporting" @click="exportPdf">{{ t('report.export') }}</el-button>
           </span>
         </el-tooltip>
       </div>
     </div>
 
-    <article class="sheet">
+    <article ref="sheetRef" class="sheet">
       <div v-if="report.demoWatermark" class="watermark">{{ t('report.watermarkText') }}</div>
 
       <header class="report-head">

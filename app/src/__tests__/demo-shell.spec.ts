@@ -37,7 +37,8 @@ describe('demo shell', () => {
 
     expect(wrapper.find('.demo-shell').exists()).toBe(true)
     expect(wrapper.find('.mode-tag').text()).toBe('演示')
-    expect(wrapper.find('.work-link').attributes('href')).toBe('/')
+    /* 静态部署口径：相对链接 index.html，serve.mjs 与 GitHub Pages 均可解析。 */
+    expect(wrapper.find('.work-link').attributes('href')).toBe('index.html')
     expect(wrapper.find('h1').text()).toBe('演示标题')
   })
 

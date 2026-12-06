@@ -4,22 +4,24 @@ Vue 3 + Vite 的工作台，是当前主入口（`/` → `/workbench/`）；演�
 
 ## 运行
 
-前置：Node 22+，项目根 `.env` 已配置：
+**无后端架构**：不依赖任何服务器、数据库或云函数，可纯静态部署。高德数据经浏览器直调 Web 服务 REST API（restapi.amap.com），气候数据直连 Open-Meteo；三类高德 Key 由使用者在页面「设置」中自行填入，只存本机 localStorage。
 
-- `AMAP_MCP_WEB_SERVICE_KEY`（Web 服务，服务端调用 MCP）
-- `AMAP_JSAPI_KEY`（Web 端 JS API 2.0）
-- `AMAP_SECURITY_JS_CODE`（安全密钥，只在服务端注入 `serviceHost`）
+前置：Node 22+。Key 在页面顶栏「设置 → 高德密钥」填入（仅存本机浏览器）：
+
+- `JSAPI Key`（Web 端，地图渲染）
+- `JSAPI 安全密钥`（2021-12-02 后申请的 Key 必配；无后端下经 `securityJsCode` 前端配置）
+- `Web 服务 Key`（REST 采集：地理编码、周边检索、步行路径）
 
 ```powershell
-# 构建工作台
+# 本地开发
+npm --prefix app run dev          # Vite 开发服务器（5173）
+
+# 静态构建 + 任意静态托管（GitHub Pages / Vercel / 本地静态服务）
+$env:GE_STATIC='1'; npm --prefix app run build   # 产物 workbench/，相对 base，可挂任意子路径
+
+# 或用仓库自带 serve.mjs 托管（保留 /api 代理兼容，非必需）
 npm --prefix app run build
-
-# 启动主站（默认 8787；端口被占用时换端口）
-node serve.mjs
-# $env:PORT=8788; node serve.mjs
-
-# 打开
-http://127.0.0.1:8787/workbench/
+node serve.mjs                    # http://127.0.0.1:8787/workbench/
 ```
 
 页面使用 hash 路由：`#/`（任务列表，`#/tasks` 仅旧书签跳转）、`#/workbench/:id`、`#/report/:id`。顶栏「实时采集 / 演示数据」切换数据模式。
@@ -61,15 +63,16 @@ src/__tests__/       131 项测试
 
 - 单点预算 10 次调用：街边店 8 次（地理编码、地铁 around、枢纽地理编码、商场 around、同类 around、步行、高温、洪涝）；商场店父级商场走地理编码，同为 8 次；未填商场名时 around + 地理编码为 9 次，仍在 10 次上限内。
 - Element Plus 组件与样式按需引入（`unplugin-vue-components` + `ElementPlusResolver`），不再加载全量 `dist/index.css`；`ElMessage` 单独引入样式，中文 locale 由 `el-config-provider` 提供。
-- 高德 `maps_around_search` 单页最多 20 条：命中 20 时标注「≥20（高德单页返回上限）」，不把截断值当精确值。
+- 高德 `place/around` 单页最多 20 条：命中 20 时标注「≥20（高德单页返回上限）」，不把截断值当精确值。
 - 任一步失败转 `unknown` 并在「采集说明/证据抽屉」列缺口，不写 0、不写空数组。
-- 自建令牌桶 24 突发 / 每分钟补 60，只防本机连点，不代表高德官方配额；上游 429 会以显式错误返回。
-- JS API Key 会出现在页面运行期配置中（Web 端密钥本是公开标识）；安全密钥只经 `serviceHost`，不落页面。
-- 地图依赖 WebGL；无 WebGL 或 Key 白名单未放行时降级为坐标列表，不阻塞判定。
+- REST 直调成功一律 `realtime`：无服务端缓存层，不存在 `cached` 态；失败按 `unreachable` 如实标注。
+- 三类 Key 只存本机 localStorage（`sentinel.amap-keys.v1`），不进源码、不进构建产物；Web 服务 Key 随请求暴露给浏览器属无后端方案的固有代价，请配额白名单 + 演示后重置。
+- 地图依赖 WebGL；无 WebGL、Key 未填或安全密钥缺失时降级为坐标列表，不阻塞判定。
+- 报告 PDF 由浏览器端 html2pdf.js 生成（动态加载，仅导出时取用）；许可未验时报告强制演示水印，导出件不可冒充交付件。
 
 ## 安全提醒
 
-演示结束后请在控制台重置 `AMAP_SECURITY_JS_CODE`，并按实际域名/Referer 收紧 JS API Key 与 Web 服务 Key 的白名单。`.env` 不入库、不进日志、不写进报告。
+演示结束后请在高德控制台重置 Web 服务 Key 与安全密钥，并按实际域名/Referer 收紧 JS API Key 白名单。Key 只存本机浏览器，不入库、不进日志、不写进报告。
 
 ## 验收记录
 

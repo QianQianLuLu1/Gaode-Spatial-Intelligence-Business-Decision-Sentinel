@@ -77,8 +77,12 @@ export const COST_LIMITS = {
 export const MALL_LIMITS = { mallName: 60, floor: 20, entrance: 30 } as const
 export const MALL_DISTANCE = { pass: 300, warn: 1_000, searchRadius: 3_000 } as const
 export const UNROUTED_LIMITS = { maxItems: 5, maxLength: 120 } as const
-/** 单点 10 次：街边/商场正常 8 次，未填商场名最坏 9 次，留 1 次余量。 */
-export const SITE_BUDGET = 10
+/**
+ * 单点 14 次（方案 B 演示增强）：街边店正常 12 次（地理编码、枢纽 around、枢纽地理编码、
+ * 行政区边界、商场密度、同类 around、步行、医院 around、驾车、高温、天气、洪涝），
+ * 商场店 11 次（无商圈步骤，多父级商场地理编码），未填商场名最坏 12 次，留 2 次余量。
+ */
+export const SITE_BUDGET = 14
 
 /**
  * 竞争口径：1,000 m 内同类门店数。阈值为实验值（n=3 样本），
@@ -90,11 +94,17 @@ export const COMPETITION = {
   thresholds: { coffee: 12, tea: 10 } as Record<Category, number>,
 } as const
 
-/** 商圈口径：`biz_area` 多边形未打通（W2b 探针），先用 1,000 m 代理圆，必须标 proxy。 */
+/** 商圈口径：优先行政区真实边界（maps_district_search），取不到时降级 1,000 m 代理圆，必须标 proxy。 */
 export const TRADE_AREA = { radius: 1_000, proxy: true } as const
 
 /** 可达口径：地铁/枢纽检索半径 800 m。 */
 export const ACCESS = { hubRadius: 800 } as const
+
+/**
+ * 应急驾车口径：候选点周边 5,000 m 内最近医院，驾车路线只作应急证据，
+ * 不改变可达步骤状态（可达仍由步行决定），失败按 unreachable 记缺口。
+ */
+export const EMERGENCY = { hospitalRadius: 5_000 } as const
 
 export const CONFIDENCE_RULES = {
   minCoverage: 0.8,

@@ -1,6 +1,6 @@
 import { routeTask } from '@/domain/site/route-task'
 import { validateCost } from '@/domain/site/cost'
-import { ACCESS, COMPETITION, MALL_DISTANCE, SITE_BUDGET, TRADE_AREA } from '@/domain/site/constants'
+import { ACCESS, COMPETITION, EMERGENCY, MALL_DISTANCE, SITE_BUDGET, TRADE_AREA } from '@/domain/site/constants'
 import { evaluateSite } from '@/domain/site/evaluate-site'
 import { hashPayload } from '@/domain/site/evidence'
 import { translate } from '@/i18n/translate'
@@ -10,6 +10,7 @@ import type {
   Category,
   DataMode,
   Evidence,
+  EvidencePoi,
   StepId,
   StepResult,
   TaskType,
@@ -95,6 +96,30 @@ function poiCount(data: unknown): number | null {
   return Array.isArray(pois) ? pois.length : null
 }
 
+/**
+ * 周边检索 → POI 摘要（业态图表与热力图数据源）。
+ * 只取 name/type/location 三字段；缺坐标的条目如实丢弃，无有效条目返回 undefined。
+ * 数量与 poiCount 同源（pois.length），不另发请求。
+ */
+function poiSummaries(data: unknown): EvidencePoi[] | undefined {
+  if (!data || typeof data !== 'object') return undefined
+  const pois = (data as { pois?: unknown }).pois
+  if (!Array.isArray(pois) || pois.length === 0) return undefined
+  const out: EvidencePoi[] = []
+  for (const poi of pois) {
+    if (!poi || typeof poi !== 'object') continue
+    const record = poi as { name?: unknown; type?: unknown; location?: unknown }
+    const location = coordOf(record.location)
+    if (!location) continue
+    out.push({
+      name: typeof record.name === 'string' ? record.name : '',
+      type: typeof record.type === 'string' ? record.type : '',
+      lngLat: location,
+    })
+  }
+  return out.length > 0 ? out : undefined
+}
+
 function routeMetrics(data: unknown): { distance: number; duration: number } | null {
   if (!data || typeof data !== 'object') return null
   const route = (data as { route?: unknown }).route
@@ -116,6 +141,71 @@ function geoPoint(data: unknown): { location: [number, number]; district: string
   const location = coordOf(first.location)
   if (!location) return null
   return { location, district: typeof first.district === 'string' ? first.district : null }
+}
+
+/** 高德 polyline 字符串："lng,lat;lng,lat;…"；解析为坐标数组，坏段跳过。 */
+function polylinePoints(value: unknown): Array<[number, number]> {
+  if (typeof value !== 'string' || !value) return []
+  const points: Array<[number, number]> = []
+  for (const segment of value.split(';')) {
+    const point = coordOf(segment)
+    if (point) points.push(point)
+  }
+  return points
+}
+
+/** 行政区边界：districts[0].polyline 的第一个环（≥3 点才算面），取不到返回 null。 */
+function districtBoundary(data: unknown): { name: string; ring: Array<[number, number]>; adcode: string } | null {
+  if (!data || typeof data !== 'object') return null
+  const districts = (data as { districts?: unknown }).districts
+  if (!Array.isArray(districts) || districts.length === 0) return null
+  const first = districts[0] as { name?: unknown; adcode?: unknown; polyline?: unknown }
+  const name = typeof first.name === 'string' ? first.name : ''
+  const adcode = typeof first.adcode === 'string' ? first.adcode : ''
+  /* polyline 多环用 | 分隔；商圈视图只取第一个环，其余环如实丢弃并记 note。 */
+  const raw = typeof first.polyline === 'string' ? first.polyline : ''
+  const firstRing = raw.split('|')[0] ?? ''
+  const ring = polylinePoints(firstRing)
+  if (ring.length < 3) return null
+  return { name, ring, adcode }
+}
+
+/** 高德天气实况：lives[0] 的 weather/temperature/reporttime，取不到返回 null。 */
+function weatherLive(data: unknown): { weather: string; temperature: string; reporttime: string } | null {
+  if (!data || typeof data !== 'object') return null
+  const lives = (data as { lives?: unknown }).lives
+  if (!Array.isArray(lives) || lives.length === 0) return null
+  const first = lives[0] as { weather?: unknown; temperature?: unknown; reporttime?: unknown }
+  if (typeof first.weather !== 'string' || typeof first.temperature !== 'string') return null
+  return {
+    weather: first.weather,
+    temperature: first.temperature,
+    reporttime: typeof first.reporttime === 'string' ? first.reporttime : '',
+  }
+}
+
+/** 驾车路线几何：route.paths[0].steps[].polyline 逐段拼接为 LineString 坐标。 */
+function drivingPath(data: unknown): Array<[number, number]> | null {
+  const metrics = routeMetrics(data)
+  if (!metrics) return null
+  if (!data || typeof data !== 'object') return null
+  const route = (data as { route?: unknown }).route
+  if (!route || typeof route !== 'object') return null
+  const paths = (route as { paths?: unknown }).paths
+  if (!Array.isArray(paths) || paths.length === 0) return null
+  const steps = (paths[0] as { steps?: unknown }).steps
+  if (!Array.isArray(steps)) return null
+  const points: Array<[number, number]> = []
+  for (const step of steps) {
+    const polyline = (step as { polyline?: unknown }).polyline
+    const parsed = polylinePoints(polyline)
+    /* 相邻 step 首尾相接，去重避免 LineString 重复点。 */
+    for (const point of parsed) {
+      const last = points[points.length - 1]
+      if (!last || last[0] !== point[0] || last[1] !== point[1]) points.push(point)
+    }
+  }
+  return points.length >= 2 ? points : null
 }
 
 function setStep(
@@ -183,6 +273,7 @@ export async function collectLive(
     geometry?: Evidence['geometry'],
     proxy = false,
     asOf?: string | null,
+    pois?: EvidencePoi[],
   ): Evidence {
     return {
       id: `${base.id}-${stepId}-${calls}`,
@@ -196,6 +287,7 @@ export async function collectLive(
       dataMode: result.dataMode,
       proxy,
       geometry,
+      pois,
       payloadHash: hashPayload(result.raw),
     }
   }
@@ -212,6 +304,8 @@ export async function collectLive(
 
   /* ── 锚点：地理编码 + 800 m 内地铁/公交枢纽 ── */
   let hub: Hub | null = null
+  /* 锚点命中的行政区（如「芙蓉区」），供商圈步骤查询真实边界；失败保持 null。 */
+  let anchorDistrict: string | null = null
   try {
     const location = `${base.lngLat[0]},${base.lngLat[1]}`
     const geo = await call('maps_geo', { address: `${base.address || base.name}`, city: '长沙' })
@@ -226,6 +320,7 @@ export async function collectLive(
       const offset = haversine(base.lngLat, point.location)
       const district = point.district || translate('zh', 'domain.collect.districtFallback')
       const districtEn = point.district || translate('en', 'domain.collect.districtFallback')
+      anchorDistrict = point.district
       const anchorEvidence = [
         evidenceOf(
           'anchor',
@@ -253,6 +348,10 @@ export async function collectLive(
               en: translate('en', 'domain.collect.hubEvidence', { name: poi.nameEn }),
             },
             metro,
+            undefined,
+            false,
+            undefined,
+            poiSummaries(metro.data),
           ),
         )
       }
@@ -408,13 +507,44 @@ export async function collectLive(
     }
   }
 
-  /* ── 街边店商圈：1,000 m 内商场密度（代理） ── */
+  /* ── 街边店商圈：行政区真实边界（优先）+ 1,000 m 内商场密度（代理） ── */
   if (steps.some((step) => step.id === 'trade_area')) {
+    /* 方案 B：锚点命中的行政区查真实边界，成功则地图画 Polygon；失败/无返回降级代理圆，不阻塞判定。 */
+    let boundaryEvidence: Evidence | null = null
+    if (anchorDistrict) {
+      try {
+        const districtResult = await call('maps_district_search', { keywords: anchorDistrict })
+        const boundary = districtBoundary(districtResult.data)
+        if (boundary) {
+          boundaryEvidence = evidenceOf(
+            'trade_area',
+            'maps_district_search',
+            {
+              zh: translate('zh', 'domain.collect.districtEvidence', { district: boundary.name }),
+              en: translate('en', 'domain.collect.districtEvidence', { district: boundary.name }),
+            },
+            districtResult,
+            { type: 'Polygon', coordinates: [boundary.ring] },
+          )
+        } else {
+          note(
+            translate('zh', 'domain.collect.districtEmpty', { name: base.name, district: anchorDistrict }),
+            translate('en', 'domain.collect.districtEmpty', { name: base.nameEn || base.name, district: anchorDistrict }),
+          )
+        }
+      } catch (err) {
+        const reason = reasonOf(err, bi('domain.collect.failSearch'))
+        note(
+          translate('zh', 'domain.collect.districtNote', { name: base.name, reason: reason.zh }),
+          translate('en', 'domain.collect.districtNote', { name: base.nameEn || base.name, reason: reason.en }),
+        )
+      }
+    }
     try {
       const malls = await call('maps_around_search', { keywords: '商场', location, radius: String(TRADE_AREA.radius) })
       const count = poiCount(malls.data)
       if (count === null) {
-        setStep(steps, 'trade_area', 'unknown', bi('domain.collect.tradeNoReturn'))
+        setStep(steps, 'trade_area', 'unknown', bi('domain.collect.tradeNoReturn'), boundaryEvidence ? [boundaryEvidence] : [])
       } else {
         setStep(
           steps,
@@ -422,6 +552,7 @@ export async function collectLive(
           count > 0 ? 'pass' : 'warn',
           count > 0 ? bi('domain.collect.tradeCount', { count }) : bi('domain.collect.tradeZero'),
           [
+            ...(boundaryEvidence ? [boundaryEvidence] : []),
             evidenceOf(
               'trade_area',
               'maps_around_search',
@@ -429,6 +560,8 @@ export async function collectLive(
               malls,
               undefined,
               true,
+              undefined,
+              poiSummaries(malls.data),
             ),
           ],
         )
@@ -438,7 +571,7 @@ export async function collectLive(
       setStep(steps, 'trade_area', 'unknown', {
         zh: translate('zh', 'domain.collect.tradeFail', { reason: reason.zh }),
         en: translate('en', 'domain.collect.tradeFail', { reason: reason.en }),
-      })
+      }, boundaryEvidence ? [boundaryEvidence] : [])
       note(
         translate('zh', 'domain.collect.tradeNote', { name: base.name, reason: reason.zh }),
         translate('en', 'domain.collect.tradeNote', { name: base.nameEn || base.name, reason: reason.en }),
@@ -485,6 +618,10 @@ export async function collectLive(
               en: translate('en', 'domain.collect.competitionEvidence', { keyword: keywordEn, count: countTextEn }),
             },
             competition,
+            undefined,
+            false,
+            undefined,
+            poiSummaries(competition.data),
           ),
         ],
       )
@@ -560,6 +697,63 @@ export async function collectLive(
     }
   }
 
+  /* ── 应急驾车：候选点 → 最近医院（附加证据，不改变可达状态；可达仍由步行决定） ── */
+  try {
+    const hospitals = await call('maps_around_search', {
+      keywords: '医院',
+      location,
+      radius: String(EMERGENCY.hospitalRadius),
+    })
+    const hospital = firstPoi(hospitals.data)
+    if (!hospital || !hospital.location) {
+      note(
+        translate('zh', 'domain.collect.emergencyNoHospital', { name: base.name }),
+        translate('en', 'domain.collect.emergencyNoHospital', { name: base.nameEn || base.name }),
+      )
+    } else {
+      const driving = await call('maps_direction_driving', {
+        origin: location,
+        destination: `${hospital.location[0]},${hospital.location[1]}`,
+      })
+      const metrics = routeMetrics(driving.data)
+      const path = drivingPath(driving.data)
+      if (!metrics) {
+        note(
+          translate('zh', 'domain.collect.emergencyNoRoute', { name: base.name, hospital: hospital.name }),
+          translate('en', 'domain.collect.emergencyNoRoute', { name: base.nameEn || base.name, hospital: hospital.nameEn }),
+        )
+      } else {
+        const minutes = Math.round(metrics.duration / 60)
+        const emergency = evidenceOf(
+          'access',
+          'maps_direction_driving',
+          {
+            zh: translate('zh', 'domain.collect.emergencyEvidence', {
+              distance: metrics.distance,
+              minutes,
+              hospital: hospital.name,
+            }),
+            en: translate('en', 'domain.collect.emergencyEvidence', {
+              distance: metrics.distance,
+              minutes,
+              hospital: hospital.nameEn,
+            }),
+          },
+          driving,
+          path ? { type: 'LineString', coordinates: path } : undefined,
+        )
+        const accessStep = steps.find((item) => item.id === 'access')
+        if (accessStep) accessStep.evidence.push(emergency)
+      }
+    }
+  } catch (err) {
+    const reason = reasonOf(err, bi('domain.collect.failRoute'))
+    note(
+      translate('zh', 'domain.collect.emergencyNote', { name: base.name, reason: reason.zh }),
+      translate('en', 'domain.collect.emergencyNote', { name: base.nameEn || base.name, reason: reason.en }),
+    )
+  }
+
   /* ── 气候：高温风险 + 洪涝暴露（洪涝不评级） ── */
   try {
     if (calls >= budget) {
@@ -590,6 +784,41 @@ export async function collectLive(
       dataMode: heat.dataMode,
       proxy: false,
       payloadHash: hashPayload(heat.raw),
+    }
+
+    /* 方案 B：高德天气实况作交叉验证附加证据，不改变高温评级状态；失败只记缺口。 */
+    let weatherEvidence: Evidence | null = null
+    try {
+      const weather = await call('maps_weather', { city: '长沙' })
+      const live = weatherLive(weather.data)
+      if (live) {
+        weatherEvidence = evidenceOf(
+          'climate',
+          'maps_weather',
+          {
+            zh: translate('zh', 'domain.collect.weatherEvidence', {
+              weather: live.weather,
+              temperature: live.temperature,
+            }),
+            en: translate('en', 'domain.collect.weatherEvidence', {
+              weather: live.weather,
+              temperature: live.temperature,
+            }),
+          },
+          weather,
+        )
+      } else {
+        note(
+          translate('zh', 'domain.collect.weatherEmpty', { name: base.name }),
+          translate('en', 'domain.collect.weatherEmpty', { name: base.nameEn || base.name }),
+        )
+      }
+    } catch (err) {
+      const reason = reasonOf(err, bi('domain.collect.failSearch'))
+      note(
+        translate('zh', 'domain.collect.weatherNote', { name: base.name, reason: reason.zh }),
+        translate('en', 'domain.collect.weatherNote', { name: base.nameEn || base.name, reason: reason.en }),
+      )
     }
 
     let floodEvidence: Evidence | null = null
@@ -667,7 +896,9 @@ export async function collectLive(
               flood: floodText.en,
             }),
           },
-      status === 'unknown' ? [] : [heatEvidence, ...(floodEvidence ? [floodEvidence] : [])],
+      status === 'unknown'
+        ? []
+        : [heatEvidence, ...(weatherEvidence ? [weatherEvidence] : []), ...(floodEvidence ? [floodEvidence] : [])],
     )
   } catch (err) {
     const reason = err instanceof ClimateError ? { zh: err.message, en: err.message } : bi('domain.collect.climateReason')

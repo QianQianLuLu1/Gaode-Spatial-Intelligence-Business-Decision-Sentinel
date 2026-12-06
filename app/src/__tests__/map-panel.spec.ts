@@ -47,12 +47,16 @@ describe('地图面板图例', () => {
     })
     await flushPromises()
     const items = wrapper.findAll('.map-legend li')
-    expect(items).toHaveLength(4)
+    /* 图例固定六层：候选、商圈、竞争、可达、应急驾车、热力图；应急与热力无证据时如实记缺口。 */
+    expect(items).toHaveLength(6)
     const text = wrapper.find('.map-legend').text()
     expect(text).toContain('高德 MCP')
     expect(text).toContain('实时')
     expect(text).toContain('无几何，未画')
     expect(text).toContain('代理圆 1 km')
+    expect(text).toContain('应急驾车线')
+    /* 热力图例：无 POI 摘要时如实显示 0 点与缺口，不补数据。 */
+    expect(text).toContain('热力图（0 点）')
     expect(wrapper.text()).toContain('坐标列表模式')
   })
 })

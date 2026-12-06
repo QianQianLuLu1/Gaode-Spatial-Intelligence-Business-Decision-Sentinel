@@ -1,7 +1,12 @@
+import { loadAmapKeys } from '@/services/keys'
+
 export interface AmapJsapiConfig {
   enabled: boolean
   version: string
   key: string | null
+  /** 无后端方案：安全密钥经 securityJsCode 前端配置（高德官方为纯前端场景提供的通道）。 */
+  securityJsCode: string | null
+  /** 旧服务端代理通道（serve.mjs 注入时保留兼容）；静态部署下为 null。 */
   serviceHost: string | null
   styleProxy: string | null
   offline: boolean
@@ -10,7 +15,7 @@ export interface AmapJsapiConfig {
 declare global {
   interface Window {
     __GE_AMAP_JSAPI__?: AmapJsapiConfig
-    _AMapSecurityConfig?: { serviceHost?: string }
+    _AMapSecurityConfig?: { serviceHost?: string; securityJsCode?: string }
   }
 }
 
@@ -18,21 +23,40 @@ const DISABLED: AmapJsapiConfig = {
   enabled: false,
   version: '2.0',
   key: null,
+  securityJsCode: null,
   serviceHost: null,
   styleProxy: null,
   offline: false,
 }
 
-/** 只读 serve.mjs 运行期注入的配置；缺失即视为未启用，不自行拼 Key。 */
+/**
+ * 配置来源优先级：
+ * 1. serve.mjs 运行期注入的 window.__GE_AMAP_JSAPI__（保留兼容，本地代理模式仍可用）；
+ * 2. 无注入时（静态部署）回退到设置页存入 localStorage 的用户 Key。
+ * 两条通道都缺失即视为未启用，不自行拼 Key。
+ */
 export function readMapConfig(): AmapJsapiConfig {
   const raw = window.__GE_AMAP_JSAPI__
-  if (!raw || typeof raw !== 'object') return { ...DISABLED }
+  if (raw && typeof raw === 'object' && typeof raw.key === 'string' && raw.key.length > 0) {
+    return {
+      enabled: raw.enabled === true,
+      version: typeof raw.version === 'string' ? raw.version : '2.0',
+      key: raw.key,
+      securityJsCode: typeof raw.securityJsCode === 'string' ? raw.securityJsCode : null,
+      serviceHost: typeof raw.serviceHost === 'string' ? raw.serviceHost : null,
+      styleProxy: typeof raw.styleProxy === 'string' ? raw.styleProxy : null,
+      offline: raw.offline === true,
+    }
+  }
+  const keys = loadAmapKeys()
+  if (!keys.jsapiKey) return { ...DISABLED }
   return {
-    enabled: raw.enabled === true && typeof raw.key === 'string' && raw.key.length > 0,
-    version: typeof raw.version === 'string' ? raw.version : '2.0',
-    key: typeof raw.key === 'string' ? raw.key : null,
-    serviceHost: typeof raw.serviceHost === 'string' ? raw.serviceHost : null,
-    styleProxy: typeof raw.styleProxy === 'string' ? raw.styleProxy : null,
-    offline: raw.offline === true,
+    enabled: true,
+    version: '2.0',
+    key: keys.jsapiKey,
+    securityJsCode: keys.securityJsCode || null,
+    serviceHost: null,
+    styleProxy: null,
+    offline: false,
   }
 }

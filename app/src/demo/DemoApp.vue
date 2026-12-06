@@ -117,7 +117,7 @@ onBeforeUnmount(() => {
         <button type="button" class="theme-toggle" :aria-label="t('settings.open')" @click="settings?.open()">
           {{ t('app.settings') }}
         </button>
-        <a class="work-link" href="/">{{ t('demo.backWork') }}</a>
+        <a class="work-link" href="index.html">{{ t('demo.backWork') }}</a>
       </div>
     </header>
 

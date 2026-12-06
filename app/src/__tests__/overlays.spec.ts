@@ -39,7 +39,7 @@ function candidate(steps: StepResult[], lngLat: [number, number] = [112.98, 28.1
 }
 
 function fakeHandle() {
-  const counts = { marker: 0, circle: 0, polyline: 0, polygon: 0 }
+  const counts = { marker: 0, circle: 0, polyline: 0, polygon: 0, emergency: 0 }
   class Base {
     setMap() { return this }
   }
@@ -94,8 +94,35 @@ describe('覆盖物渲染', () => {
     const item: OverlayItem = { candidate: c, verdict: 'drop' }
     const result = renderOverlays(handle, [item], null)
     expect(counts).toMatchObject({ marker: 1, circle: 1, polyline: 0, polygon: 0 })
-    expect(result.legend).toHaveLength(4)
+    /* 图例固定六层：候选、商圈、竞争、可达、应急驾车、热力图；应急与热力无证据时如实记 NO_GEOMETRY。 */
+    expect(result.legend).toHaveLength(6)
+    expect(result.legend.find((item2) => item2.kind === 'emergency')!.reason).toBe('NO_GEOMETRY')
+    /* 热力图例为全局一项：无 POI 摘要时记 NO_GEOMETRY，不补点。 */
+    const heat = result.legend.find((item2) => item2.kind === 'heat')!
+    expect(heat.id).toBe('heat:all')
+    expect(heat.reason).toBe('NO_GEOMETRY')
     expect(result.counts.polygon).toBe(0)
+  })
+
+  it('应急驾车证据带 LineString 时画红色虚线并进图例', () => {
+    const { handle, counts } = fakeHandle()
+    const c = candidate([
+      step('access', [
+        ev('access', { tool: 'maps_direction_walking', geometry: { type: 'LineString', coordinates: [[112.98, 28.19], [112.99, 28.19]] } }),
+        ev('access', {
+          id: 'drive-1',
+          tool: 'maps_direction_driving',
+          label: '应急驾车 1,819 m / 12 min 到长沙和谐医院',
+          geometry: { type: 'LineString', coordinates: [[112.98, 28.19], [112.985, 28.19], [112.99, 28.2]] },
+        }),
+      ]),
+    ])
+    const result = renderOverlays(handle, [{ candidate: c, verdict: 'go' }], 'c1')
+    expect(counts.polyline).toBe(2)
+    expect(result.counts.emergency).toBe(1)
+    const emergency = result.legend.find((item2) => item2.kind === 'emergency')!
+    expect(emergency.reason).toBeNull()
+    expect(emergency.label).toContain('应急驾车')
   })
 
   it('竞品点有坐标就画，商圈有面就画多边形', () => {

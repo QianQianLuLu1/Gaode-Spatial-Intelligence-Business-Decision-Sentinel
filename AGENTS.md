@@ -92,6 +92,8 @@
 
 ### 高德通道（`/api/amap/*`）
 
+> **2026-12-06 起当前前端已改为无后端直调**：`app/src/services/amap.ts` 浏览器直调 `restapi.amap.com/v3`（geocode/geo、place/around、direction/walking），工具名沿用 MCP 口径并在前端归一化响应；Web 服务 Key 由设置页存 localStorage（`sentinel.amap-keys.v1`）。以下 `/api/amap/*` 描述保留为 `serve.mjs` 兼容通道的口径，静态部署不依赖它。
+
 - **两套口径并存，不得混写**：气候契约是 `data_mode = live | sample | snapshot`（见 `supabase/functions/climate/core.mjs`）；高德通道单独使用四态 `realtime | cached | frozen-sample | unreachable`，只出现在 `/api/amap/*` 响应头 `x-amap-data-mode` 与 body 的 `data_mode`，以及 `/api/health` 的 `amap.mode`。
 - `realtime` = 本次上游调用成功；`cached` = TTL 内或 stale 窗口内回退旧值；`frozen-sample` = 离线/预览模式重放 `data/samples/amap/` 中「工具名 + 规范化参数」精确匹配的样例；`unreachable` = Key 缺失、端点被拒、超时、网络失败且无缓存、样例缺失、限流。
 - `unreachable` 响应**没有** `data` 字段，也不会给出 0 分或“无风险”结论；调用方必须按失败处理，不得用 `?? 0` 兜底。
