@@ -22,7 +22,7 @@ npm run offline:build           # 单文件演示离线包，file:// 双击可�
 
 当前能力：
 
-- **工作台**：长沙咖啡/茶饮两个路由、1–3 候选、硬门槛（竞争 14 店）与证据缺失判定、六段报告；判定时钟统一走 `evaluateTask`。
+- **工作台**：长沙咖啡/茶饮两个路由、1–3 候选、硬门槛（1,000 m 内同类门店：咖啡 12 家 / 茶饮 10 家）与证据缺失判定、六段报告；判定时钟统一走 `evaluateTask`。
 - **演示**：Canvas 纹理地球 + 8 城信标；长沙三选一聚合信标可点选，右侧展签给出 `go / supplement / drop`；高德地图作为证据视图在线加载。
 - **跨视图一致**：演示任务用 `asOf` 固定 `2026-12-03`，工作台与演示页结论由 `demo-parity.spec` 硬校验；模拟 2026-12-20 仍为 `go / supplement / drop`。
 - **离线包**：`work/build-offline.mjs` 只把演示模式内联成单 HTML，`file://` 零外联；离线时不加载在线地图，页面如实提示。
@@ -137,11 +137,11 @@ npm run check:workbench:live   # Edge 无头浏览器 + 真实高德/气候采�
 
 复制 `.env.example` 为 `.env` 后填入真实值；`.env` 已被 `.gitignore` 忽略，**不得提交、不得写进文档或截图**。未配置时 `/api/health` 会如实显示未配置，`/api/amap/*` 返回 `unreachable`，3D 视图不加载在线底图——这些都按缺省状态记录，不做占位值。
 
-高德地图/出行经服务端代理接入（`/api/amap/*`）：Key 只走环境变量，工具白名单固定 15 项，返回统一带四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`）。未配置 Key、Key 平台不匹配或上游不可达时如实返回 `unreachable` 且不带数据，不伪造观测。设置面板里的 6 个 `earth.amap_*` 开关默认全关，`file://` 预览下强制置灰；离线一律重放 `data/samples/amap/` 冻结样例。详见 [AGENTS.md](AGENTS.md) 与 [DATA_SOURCES.md](DATA_SOURCES.md) 第九节。
+高德地图/出行经服务端代理接入（`/api/amap/*`）：Key 只走环境变量，工具白名单固定 15 项，返回统一带四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`）。未配置 Key、Key 平台不匹配或上游不可达时如实返回 `unreachable` 且不带数据，不伪造观测。离线一律重放 `data/samples/amap/` 冻结样例。设置面板里的 6 个 `earth.amap_*` 开关只存在于旧页 `legacy/index-2026-12-05.html`，当前工作台与演示页不读取它们。详见 [AGENTS.md](AGENTS.md) 与 [DATA_SOURCES.md](DATA_SOURCES.md) 第九节。
 
 高德开发工具为可选能力，`amap-gui` 只用于本地容器验证，不是浏览器运行时依赖：
 
-**高德 3D 商业视图（2026-12-01）**：除 Three.js 主地球与 Cesium 上帝视角外，新增并列的第三种视图，基于高德 JS API 2.0（`viewMode:'3D'`）。开关为 `earth.amap_jsapi_3d`（默认关）与 `earth.amap_glcustom`（GLCustomLayer 叠加，默认关）。JSAPI 的 Web端 Key 由 `serve.mjs` 在响应主版本页面时运行期注入，安全密钥只在服务端拼进 `/_AMapService/*` 的 `jscode`，前端永不可见（详见 [SECURITY.md](SECURITY.md) 第七节）。可切换标准 / 卫星 / 路网 / 3D 楼块 / 实时路况 / 点位密度热力图层；城市坐标一律经 `coord.mjs` 转 GCJ-02 后进入。视图激活时整屏接管，主舞台 HUD 与城市展签面板让位（退出走视图内按钮）；GLCustomLayer 因面板让位需在进入 3D 前预设。`--offline`、`GE_OFFLINE=1`、`?offline=1` 不加载在线底图；`file://` 单文件预览版不注入配置、不内联加载器，开关置灰禁用。底图归因「© 高德地图（AutoNavi）」，审图号未核实（见 [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md) 第九节）。
+**高德 3D 商业视图（2026-12-01，旧页归档能力）**：除 Three.js 主地球与 Cesium 上帝视角外，新增并列的第三种视图，基于高德 JS API 2.0（`viewMode:'3D'`）。开关为 `earth.amap_jsapi_3d`（默认关）与 `earth.amap_glcustom`（GLCustomLayer 叠加，默认关）。JSAPI 的 Web端 Key 由 `serve.mjs` 在响应主版本页面时运行期注入，安全密钥只在服务端拼进 `/_AMapService/*` 的 `jscode`，前端永不可见（详见 [SECURITY.md](SECURITY.md) 第七节）。可切换标准 / 卫星 / 路网 / 3D 楼块 / 实时路况 / 点位密度热力图层；城市坐标一律经 `coord.mjs` 转 GCJ-02 后进入。视图激活时整屏接管，主舞台 HUD 与城市展签面板让位（退出走视图内按钮）；GLCustomLayer 因面板让位需在进入 3D 前预设。`--offline`、`GE_OFFLINE=1`、`?offline=1` 不加载在线底图；`file://` 单文件预览版不注入配置、不内联加载器，开关置灰禁用。底图归因「© 高德地图（AutoNavi）」，审图号未核实（见 [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md) 第九节）。
 
 ```bash
 npm run amap:cli    # 查看 amap-gui 官方帮助
@@ -163,7 +163,9 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 | 操作录屏（≤5 分钟，mp4/mov） | 脚本 v3 就绪，**录屏待实拍** | [submission/录屏脚本.md](submission/录屏脚本.md) |
 | 符合性声明 | 内容为填写版，**待按官方模板签署**；签署后此处指向签署版 | [submission/符合性声明-填写版-2026-12-05.md](submission/符合性声明-填写版-2026-12-05.md) |
 
-## 渲染与兼容性
+## 旧页渲染与兼容性（归档）
+
+> 以下渲染链只存在于 `legacy/index-2026-12-05.html`。当前 `/` 工作台与 `/demo` 演示页不使用 WebGPU 渲染器，也不做这套降级。
 
 主版本渲染器按以下顺序尝试：
 
@@ -175,9 +177,11 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 
 建议使用 Chrome / Edge ≥ 111、Firefox ≥ 115 或 Safari ≥ 17。上帝视角另需 WebGL2；实验性语音问答另需 WebRTC 与麦克风权限，当前注册 21 个语音工具。桌面宽度 ≥ 1024px 时采用全屏星空舞台与右侧悬浮面板，窄屏使用上下布局。
 
-## 设置与本地存储
+## 旧页设置与本地存储（归档）
 
-设置面板提供以下当前选项：
+> 本节仅对 `legacy/index-2026-12-05.html` 生效。当前工作台与演示页的设置只有中/英切换（`app/src/components/SettingsDialog.vue`），不读写 `earth.*` 存储键。
+
+设置面板提供以下旧页选项：
 
 | 设置 | 可选值 |
 |---|---|
@@ -213,8 +217,8 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 ├── offline-preview/                   单文件离线包：演示离线版（新）+ 旧页预览（历史）
 ├── app/                               选址工作台 Vue 3 源码（独立 Vite 工程）
 ├── workbench/                         工作台构建产物，由 serve.mjs 托管到 /workbench/
-├── submission/                        参赛提交材料：方案文档、录屏脚本、符合性声明草稿
-├── docs/                              项目文档：商业决策、市场调研、验收记录
+├── submission/                        参赛提交材料：方案文档、录屏脚本、符合性声明
+├── docs/                              项目文档：商业决策、市场调研、产品、参赛与文档索引
 ├── vendor/                            本地第三方运行时与供应链基线
 ├── src/locales/                       六语 JSON 与 resources.generated.js
 ├── data/climate/                      SDG 指标快照
@@ -320,4 +324,4 @@ node work/pack.mjs --dry-run
 - [submission/录屏脚本.md](submission/录屏脚本.md)：操作录屏分镜与台词。
 - [submission/符合性声明-填写版-2026-12-05.md](submission/符合性声明-填写版-2026-12-05.md)：符合性声明事实源（待按官方模板签署，签署后指向签署版）。
 
-阶段交付报告与验收记录统一放在 `docs/验收/`，证据目录仍保留在仓库外 `GUI验收证据/`；需要复核时以对应检查命令的实际输出为准。
+过程性的计划、验收记录与会话看板不入库（见 [AGENTS.md](AGENTS.md)「验证范围」末条）；需要复核时以对应检查命令的实际输出与 git tag 为准。

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 选址工作台备份：任务数据、工作台构建产物、验收记录与许可状态文件。
+# 选址工作台备份：任务数据、工作台构建产物与许可状态文件。
 # 密钥单独落 0600，不跟业务包混在一起，避免 tar 包被随手拷走时一起泄露。
 #
 # 用法：
@@ -21,9 +21,9 @@ if [[ ! -d "$APP_ROOT" ]]; then
   exit 2
 fi
 
-# 只备「丢了要重做」的东西：任务导出、构建产物、文档；代码本身在 git 里
+# 只备「丢了要重做」的东西：任务导出与构建产物；代码与文档本身在 git 里
 ITEMS=()
-for item in data workbench docs/验收; do
+for item in data workbench; do
   [[ -e "$APP_ROOT/$item" ]] && ITEMS+=("$item")
 done
 

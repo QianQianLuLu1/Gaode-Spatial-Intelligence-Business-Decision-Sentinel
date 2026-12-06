@@ -37,7 +37,7 @@ sudo -u amap npm --prefix app ci && sudo -u amap npm --prefix app run build   # 
 GE_LICENSE_STATUS=unverified     # verified / demo / unverified；未验时商用导出被 403 拦住
 AMAP_MCP_WEB_SERVICE_KEY=...     # 服务端专用，不下发浏览器
 AMAP_JSAPI_KEY=...               # Web 端（JSAPI）Key
-AMAP_JSAPI_SECURITY_CODE=...     # 安全密钥，只给 /_AMapService 代理用
+AMAP_SECURITY_JS_CODE=...        # 安全密钥，只给 /_AMapService 代理用（serve.mjs 只读此名）
 PORT=8787
 ```
 
@@ -96,7 +96,7 @@ curl -s localhost:8787/api/health >/dev/null && echo restored
 
 ```bash
 curl -s https://你的域名/api/license                      # 状态与预期一致
-node work/check-workbench.mjs --base=https://你的域名      # 15 项页面门禁
+node work/check-workbench.mjs --base=https://你的域名      # 页面门禁（脚本 22 条，以输出为准）
 curl -s -X POST https://你的域名/api/report/pdf \
   -H 'Content-Type: application/json' \
   --data '{"report":{"taskName":"验收样例","sections":[{"title":"结论","paragraphs":["中文不缺字测试"]}],"dataModeSummary":{"realtime":1}}}' \

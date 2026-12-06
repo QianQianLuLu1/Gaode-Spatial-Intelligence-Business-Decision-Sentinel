@@ -22,7 +22,7 @@ node serve.mjs
 http://127.0.0.1:8787/workbench/
 ```
 
-页面使用 hash 路由：`#/tasks`、`#/workbench/:id`、`#/report/:id`。顶栏「实时采集 / 演示数据」切换数据模式。
+页面使用 hash 路由：`#/`（任务列表，`#/tasks` 仅旧书签跳转）、`#/workbench/:id`、`#/report/:id`。顶栏「实时采集 / 演示数据」切换数据模式。
 
 ## 常用命令
 
@@ -80,5 +80,5 @@ src/__tests__/       131 项测试
 - 报告导出：`POST /api/report/pdf` 只收报告模型，固定模板 + CSP；许可未验时强制水印、商用导出 403。
 - 真实数据：3/3 候选出现「实时」证据；A 8 次、B 6 次、C 8 次调用；洪涝证据逐点出现并标注未分级；地图 3D 已加载；报告 6/6 段。
 - 商场代理路径：不填父级商场时真实采集 9 次，父级商场转「有条件」，8 步无待补证。
-- W4 验收：12 条 11 通过 / 1 部分通过（"采集中"瞬态）；UI 脚本 `work/check-w4-ui.mjs` 19/19；三点实采 `work/check-w4-samples.mjs` 20 次调用 0 失败（0 可谈 / 1 补证 / 2 放弃），见 `docs/验收/选址工作台W4验收-2026-12-06.md`。
+- W4 验收：12 条 11 通过 / 1 部分通过（"采集中"瞬态）；UI 脚本 `work/check-w4-ui.mjs` 19/19；三点实采 `work/check-w4-samples.mjs` 20 次调用 0 失败（0 可谈 / 1 补证 / 2 放弃），复跑两条命令即可复核。
 - 既有回归：`validate`、`check:offline`（154 断言）、`check:business`（10）、`check:backend`（23）、`check:climate`（31）全绿。

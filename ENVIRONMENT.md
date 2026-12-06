@@ -172,7 +172,7 @@ npm run check:vendor
 node work/fetch-vendor.mjs --check
 ```
 
-六语权威资源位于 `src/locales/`，`resources.generated.js` 由 `npm run locales:build` 确定性生成，不手工编辑。
+`src/locales/` 是旧页六语资源（归档），`resources.generated.js` 由 `npm run legacy:locales:build` 确定性生成，不手工编辑；当前 `/` 与 `/demo` 的双语文案在 `app/src/i18n/`。
 
 ## 7. 数据目录与产物
 
