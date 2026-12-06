@@ -1,16 +1,34 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import type { CandidateSite, Verdict } from '@/domain/site/types'
 import type { DemoCity, DemoGeoJSON } from '../types'
 import { demoPalette } from './palette'
 import { createWorldTexture } from './texture'
+import { clusterCenter, verdictColor } from './markers'
 
 const props = withDefaults(defineProps<{
   world: DemoGeoJSON
   cities: DemoCity[]
+  candidates?: CandidateSite[]
+  verdicts?: Record<string, Verdict>
+  taskId?: string
+  selectedId?: string | null
+  selectedKind?: 'city' | 'task' | 'site' | null
   mode?: 'dark' | 'light'
-}>(), { mode: 'dark' })
+}>(), {
+  candidates: () => [],
+  verdicts: () => ({}),
+  taskId: '',
+  selectedId: null,
+  selectedKind: null,
+  mode: 'dark',
+})
+
+const emit = defineEmits<{
+  pick: [payload: { kind: 'city' | 'task'; id: string }]
+}>()
 
 const host = ref<HTMLElement | null>(null)
 const status = ref<'loading' | 'ready' | 'unsupported' | 'error'>('loading')
@@ -20,6 +38,7 @@ const R = 5.5
 const DIST_START = 22
 const DIST_MIN = 15
 const DIST_MAX = 50
+const CLICK_SLOP = 6
 
 let renderer: THREE.WebGLRenderer | null = null
 let scene: THREE.Scene | null = null
@@ -29,6 +48,14 @@ let observer: ResizeObserver | null = null
 let frame = 0
 let resumeTimer = 0
 let canvasEl: HTMLCanvasElement | null = null
+
+const raycaster = new THREE.Raycaster()
+const pointer = new THREE.Vector2()
+const pickables: THREE.Object3D[] = []
+const cityMeshes = new Map<string, THREE.Object3D>()
+let clusterGroup: THREE.Group | null = null
+let focusTarget: THREE.Vector3 | null = null
+let downPoint: { x: number; y: number } | null = null
 
 /* 与 SphereGeometry 的 UV 约定对齐：u=0 在 x=-r，u 沿 +z 增长。
    不能直接套旧页 latLonToVec3（那套是给自建球面网格用的，差 90°）。 */
@@ -55,6 +82,14 @@ function resize(): void {
 
 function animate(): void {
   if (!renderer || !scene || !camera) return
+  if (focusTarget) {
+    camera.position.lerp(focusTarget, 0.12)
+    if (camera.position.distanceTo(focusTarget) < 0.05) {
+      camera.position.copy(focusTarget)
+      focusTarget = null
+    }
+    camera.lookAt(0, 0, 0)
+  }
   controls?.update()
   renderer.render(scene, camera)
   frame = requestAnimationFrame(animate)
@@ -92,12 +127,65 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
+/* 拾取只认信标本体：拖拽超过 6 px 视为转球，不触发选择。 */
+function pickAt(clientX: number, clientY: number): { kind: 'city' | 'task'; id: string } | null {
+  if (!camera || !canvasEl) return null
+  const rect = canvasEl.getBoundingClientRect()
+  if (rect.width === 0 || rect.height === 0) return null
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1
+  raycaster.setFromCamera(pointer, camera)
+  const hit = raycaster.intersectObjects(pickables, false)[0]
+  const data = hit?.object.userData as { kind?: 'city' | 'task'; id?: string } | undefined
+  if (!data?.kind || typeof data.id !== 'string') return null
+  return { kind: data.kind, id: data.id }
+}
+
+function onPointerDown(event: PointerEvent): void {
+  downPoint = { x: event.clientX, y: event.clientY }
+}
+
+function onPointerUp(event: PointerEvent): void {
+  if (!downPoint) return
+  const moved = Math.hypot(event.clientX - downPoint.x, event.clientY - downPoint.y)
+  downPoint = null
+  if (moved > CLICK_SLOP) return
+  const hit = pickAt(event.clientX, event.clientY)
+  if (hit) emit('pick', hit)
+}
+
+function onPointerMove(event: PointerEvent): void {
+  if (!canvasEl || !renderer) return
+  canvasEl.style.cursor = pickAt(event.clientX, event.clientY) ? 'pointer' : 'grab'
+}
+
+function applySelection(): void {
+  for (const [id, mesh] of cityMeshes) {
+    mesh.scale.setScalar(props.selectedKind === 'city' && props.selectedId === id ? 1.6 : 1)
+  }
+  if (clusterGroup) {
+    clusterGroup.scale.setScalar(props.selectedKind === 'task' || props.selectedKind === 'site' ? 1.18 : 1)
+  }
+}
+
+/** 相机飞到指定经纬度；非法输入直接忽略，不产生 NaN 位置。 */
+function focus(lon: number, lat: number, distance = 18): void {
+  if (!camera || !controls) return
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return
+  const target = THREE.MathUtils.clamp(distance, DIST_MIN, DIST_MAX)
+  focusTarget = spherePoint(lon, lat, target)
+  controls.autoRotate = false
+}
+
 function dispose(): void {
   cancelAnimationFrame(frame)
   window.clearTimeout(resumeTimer)
   observer?.disconnect()
   observer = null
   host.value?.removeEventListener('keydown', onKeydown)
+  canvasEl?.removeEventListener('pointerdown', onPointerDown)
+  canvasEl?.removeEventListener('pointerup', onPointerUp)
+  canvasEl?.removeEventListener('pointermove', onPointerMove)
   controls?.dispose()
   controls = null
   if (scene) {
@@ -120,6 +208,11 @@ function dispose(): void {
   camera = null
   canvasEl?.remove()
   canvasEl = null
+  pickables.length = 0
+  cityMeshes.clear()
+  clusterGroup = null
+  focusTarget = null
+  downPoint = null
 }
 
 function setup(): void {
@@ -156,12 +249,64 @@ function setup(): void {
     )
     scene.add(globe)
 
-    const beaconGeo = new THREE.SphereGeometry(R * 0.014, 12, 10)
+    const beaconGeo = new THREE.SphereGeometry(R * 0.024, 12, 10)
     const beaconMat = new THREE.MeshBasicMaterial({ color: palette.beacon, toneMapped: false })
+    /* 视觉信标只有 5 px 半径，另加一个不可见的命中球，避免“看得见却点不中”。 */
+    const hitGeo = new THREE.SphereGeometry(R * 0.06, 8, 6)
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false })
     for (const city of props.cities) {
+      const position = spherePoint(city.lon, city.lat, R * 1.012)
       const dot = new THREE.Mesh(beaconGeo, beaconMat)
-      dot.position.copy(spherePoint(city.lon, city.lat, R * 1.012))
+      dot.position.copy(position)
+      dot.userData = { kind: 'city', id: city.id }
       scene.add(dot)
+      pickables.push(dot)
+      cityMeshes.set(city.id, dot)
+
+      const hit = new THREE.Mesh(hitGeo, hitMat)
+      hit.position.copy(position)
+      hit.userData = { kind: 'city', id: city.id }
+      scene.add(hit)
+      pickables.push(hit)
+    }
+
+    /* 三候选在球面尺度上不足 0.002 单位，合并为一个聚合信标：
+       核心球 + 三段判定色环（go / supplement / drop 各 120°），不伪装成三个可分辨点。 */
+    if (props.candidates.length > 0) {
+      const [lon, lat] = clusterCenter(props.candidates)
+      clusterGroup = new THREE.Group()
+      clusterGroup.position.copy(spherePoint(lon, lat, R * 1.014))
+      const normal = clusterGroup.position.clone().normalize()
+
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(R * 0.022, 14, 12),
+        new THREE.MeshBasicMaterial({ color: palette.beacon, toneMapped: false }),
+      )
+      core.userData = { kind: 'task', id: props.taskId }
+      clusterGroup.add(core)
+      pickables.push(core)
+
+      const hit = new THREE.Mesh(
+        new THREE.SphereGeometry(R * 0.08, 8, 6),
+        new THREE.MeshBasicMaterial({ visible: false }),
+      )
+      hit.userData = { kind: 'task', id: props.taskId }
+      clusterGroup.add(hit)
+      pickables.push(hit)
+
+      const count = props.candidates.length
+      for (let index = 0; index < count; index += 1) {
+        const arc = new THREE.Mesh(
+          new THREE.RingGeometry(R * 0.036, R * 0.046, 32, 1, (index * Math.PI * 2) / count, (Math.PI * 2) / count),
+          new THREE.MeshBasicMaterial({ color: verdictColor(props.verdicts[props.candidates[index].id]), toneMapped: false, side: THREE.DoubleSide }),
+        )
+        arc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal)
+        arc.userData = { kind: 'task', id: props.taskId }
+        clusterGroup.add(arc)
+        pickables.push(arc)
+      }
+
+      scene.add(clusterGroup)
     }
 
     controls = new OrbitControls(camera, canvas)
@@ -175,6 +320,7 @@ function setup(): void {
     controls.autoRotate = !prefersReducedMotion()
     controls.autoRotateSpeed = 0.5
     controls.addEventListener('start', () => {
+      focusTarget = null
       if (controls) controls.autoRotate = false
     })
     controls.addEventListener('end', scheduleResume)
@@ -182,7 +328,11 @@ function setup(): void {
     observer = new ResizeObserver(resize)
     observer.observe(host.value)
     host.value.addEventListener('keydown', onKeydown)
+    canvasEl.addEventListener('pointerdown', onPointerDown)
+    canvasEl.addEventListener('pointerup', onPointerUp)
+    canvasEl.addEventListener('pointermove', onPointerMove)
     resize()
+    applySelection()
 
     renderer.render(scene, camera)
     status.value = 'ready'
@@ -198,10 +348,16 @@ function setup(): void {
 onMounted(setup)
 onBeforeUnmount(dispose)
 
+defineExpose({ focus })
+
+watch(
+  () => [props.selectedId, props.selectedKind],
+  () => applySelection(),
+)
+
 watch(
   () => props.mode,
   () => {
-    /* 主题切换在 P2-B 做完整重建；P2-A 只保证 prop 变化不静默失效 */
     if (status.value === 'ready') {
       dispose()
       status.value = 'loading'
@@ -219,10 +375,10 @@ watch(
       class="globe-host"
       tabindex="0"
       role="img"
-      aria-label="可旋转、可缩放的三维地球；方向键旋转，加减号缩放"
+      aria-label="可旋转、可缩放的三维地球；点选城市或长沙三选一聚合信标查看结论"
     />
     <p id="globe-status" class="globe-status" :data-status="status">{{ message }}</p>
-    <p class="globe-hint">拖拽旋转 · 滚轮缩放 · 方向键 / +/- 键盘操作</p>
+    <p class="globe-hint">拖拽旋转 · 滚轮缩放 · 点信标查看结论 · 方向键 / +/- 键盘操作</p>
   </div>
 </template>
 

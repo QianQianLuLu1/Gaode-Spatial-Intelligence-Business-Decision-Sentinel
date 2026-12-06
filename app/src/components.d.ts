@@ -24,7 +24,6 @@ declare module 'vue' {
     ElRadioButton: typeof import('element-plus/es')['ElRadioButton']
     ElRadioGroup: typeof import('element-plus/es')['ElRadioGroup']
     ElSelect: typeof import('element-plus/es')['ElSelect']
-    ElTag: typeof import('element-plus/es')['ElTag']
     ElTooltip: typeof import('element-plus/es')['ElTooltip']
     EvidenceDrawer: typeof import('./components/EvidenceDrawer.vue')['default']
     MapPanel: typeof import('./components/MapPanel.vue')['default']

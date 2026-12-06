@@ -82,6 +82,31 @@ async function main() {
       return el ? { width: el.width, height: el.height } : null;
     });
     record(Boolean(canvas && canvas.width > 0 && canvas.height > 0), `地球 canvas 已渲染 — ${canvas ? `${canvas.width}×${canvas.height}` : '无 canvas'}`);
+
+    const cards = await page.$$eval('.candidate-card', (els) => els.map((el) => ({
+      id: el.getAttribute('data-site'),
+      name: el.querySelector('strong')?.textContent?.trim() ?? '',
+      verdict: el.querySelector('.verdict-chip')?.textContent?.trim() ?? '',
+    })));
+    record(cards.length === 3, `三张候选卡 — ${cards.length}`);
+    record(cards.map((item) => item.id).join(',') === 'site-a,site-b,site-c'
+      && cards.map((item) => item.name).join('|') === '五一广场 A 铺|洋湖 B 铺|梅溪湖 C 铺',
+      `候选卡顺序与名称 — ${cards.map((item) => item.name).join('、')}`);
+    record(cards.map((item) => item.verdict).join('|') === '可进入谈判|补证|放弃',
+      `判定标签来自 domain — ${cards.map((item) => item.verdict).join('、')}`);
+
+    await page.click('.candidate-card[data-site="site-c"]');
+    await page.waitForSelector('.verdict-detail[data-site="site-c"]', { timeout: 10_000 });
+    const detailText = (await page.$eval('.verdict-detail', (el) => el.textContent ?? '')).replace(/\s+/g, ' ');
+    record(detailText.includes('放弃') && detailText.includes('竞争'),
+      '点 C 铺展开判定依据（放弃 / 竞争）');
+    record(Boolean(await page.$('.map-panel')), '地图证据视图已嵌入');
+
+    await page.click('.theme-toggle');
+    await page.waitForSelector('#globe-status[data-status="ready"]', { timeout: 30_000 });
+    const light = await page.$eval('.globe-stage', (el) => el.classList.contains('mode-light'));
+    record(light, '地球底色切到浅色并重建完成');
+
     record(errors.length === 0, `页面无 JS 异常 — ${errors.slice(0, 2).join('；') || '0 条'}`);
   } finally {
     await browser.close();

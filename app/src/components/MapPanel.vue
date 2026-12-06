@@ -11,6 +11,7 @@ const props = defineProps<{
   candidates: CandidateSite[]
   selectedId: string | null
   verdicts: Record<string, Verdict>
+  compact?: boolean
 }>()
 
 const container = ref<HTMLElement | null>(null)
@@ -45,10 +46,16 @@ function redraw() {
     candidate,
     verdict: props.verdicts[candidate.id] ?? ('supplement' as Verdict),
   }))
-  legend.value = buildLegend(items)
+  /* 演示页的紧凑地图只解释当前选中点；12 条图例在 300 px 面板里会盖住地图。 */
+  const legendItems = props.compact
+    ? props.selectedId
+      ? items.filter((item) => item.candidate.id === props.selectedId)
+      : []
+    : items
+  legend.value = buildLegend(legendItems)
   if (!handle) return
-  const result = renderOverlays(handle, items, props.selectedId)
-  legend.value = result.legend
+  renderOverlays(handle, items, props.selectedId)
+  legend.value = buildLegend(legendItems)
 }
 
 async function setup() {
@@ -95,12 +102,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="map-panel">
+  <section class="map-panel" :class="{ compact }">
     <header>
       <h3>地图证据视图</h3>
-      <el-tag size="small" :type="status === 'ready' ? 'success' : status === 'error' ? 'danger' : 'warning'">
+      <span class="status-chip" :data-status="status">
         {{ status === 'ready' ? '3D 已加载' : status === 'disabled' ? '未启用' : status === 'error' ? '加载失败' : '加载中' }}
-      </el-tag>
+      </span>
     </header>
 
     <div v-if="status === 'disabled' || status === 'error'" class="map-placeholder">
@@ -115,6 +122,7 @@ onBeforeUnmount(() => {
 
     <div class="map-stage">
       <div ref="container" class="map-canvas" :class="{ hidden: status === 'disabled' || status === 'error' }" />
+      <p v-if="status === 'loading'" class="map-loading">地图加载中…</p>
       <ol v-if="legend.length" class="map-legend" aria-label="图例：来源、时间与数据模式">
         <li v-for="item in legend" :key="item.id" :data-kind="item.kind">
           <span class="legend-label">{{ item.label }}</span>
@@ -134,7 +142,11 @@ onBeforeUnmount(() => {
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
-  background: #f7f8f7;
+  background: var(--bg);
+}
+
+.map-panel.compact {
+  min-height: 300px;
 }
 
 header {
@@ -143,7 +155,7 @@ header {
   justify-content: space-between;
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
 }
 
 h3 {
@@ -152,9 +164,49 @@ h3 {
   font-weight: 600;
 }
 
+.status-chip {
+  padding: 1px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.status-chip[data-status='ready'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.status-chip[data-status='error'] {
+  background: var(--danger-soft);
+  border-color: var(--danger-soft);
+  color: var(--danger);
+}
+
+.status-chip[data-status='loading'],
+.status-chip[data-status='disabled'] {
+  background: var(--warn-soft);
+  border-color: var(--warn-soft);
+  color: var(--warn);
+}
+
 .map-canvas {
   flex: 1;
   min-height: 360px;
+}
+
+.map-panel.compact .map-canvas,
+.map-panel.compact .map-stage {
+  min-height: 240px;
+}
+
+.map-panel.compact .map-legend {
+  max-width: min(54%, 260px);
+  max-height: 148px;
+  overflow-y: auto;
+  pointer-events: auto;
+  font-size: 10px;
 }
 
 .map-stage {
@@ -208,6 +260,17 @@ h3 {
 
 .map-canvas.hidden {
   display: none;
+}
+
+.map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
 }
 
 .map-placeholder {

@@ -41,12 +41,19 @@ describe('demo shell', () => {
     expect(wrapper.find('h1').text()).toBe('演示标题')
   })
 
-  it('渲染 8 个演示城市，不写死判定数字', async () => {
+  it('渲染 8 个演示城市与 3 张候选卡，判定来自 domain 而非写死文案', async () => {
     const wrapper = mount(DemoApp, { global: { stubs } })
     await flushPromises()
 
     expect(wrapper.findAll('.city-list li')).toHaveLength(8)
-    expect(wrapper.text()).not.toContain('可进入谈判')
-    expect(wrapper.text()).not.toContain('建议放弃')
+    const cards = wrapper.findAll('.candidate-card')
+    expect(cards).toHaveLength(3)
+    expect(cards.map((card) => card.attributes('data-site'))).toEqual(['site-a', 'site-b', 'site-c'])
+    expect(cards.map((card) => card.find('.verdict-chip').text())).toEqual([
+      '可进入谈判',
+      '补证',
+      '放弃',
+    ])
+    expect(wrapper.text()).toContain('冻结样例')
   })
 })

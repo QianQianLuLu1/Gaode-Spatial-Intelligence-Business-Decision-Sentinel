@@ -55,6 +55,20 @@ try {
   record('/demo 是新演示页（Vue 挂载点 + 演示入口脚本，不是旧主页）',
     demo.text.includes('id="demo-app"') && demo.text.includes('/workbench/assets/demo-') && !demo.text.includes('id="data-cities"'));
 
+  const demoScriptPaths = [...new Set(
+    [...demo.text.matchAll(/(?:src|href)="([^"]*assets\/[^"]+\.js)"/g)].map((match) => match[1]),
+  )];
+  const demoScripts = await Promise.all(demoScriptPaths.map((path) => get(path)));
+  const demoSources = demoScripts.map((item) => item.text).join('\n');
+  record('演示入口脚本可加载且含长沙三选点',
+    demoScripts.length > 0 && demoScripts.every((item) => item.res.status === 200)
+      && demoSources.includes('长沙茶咖首店三选一')
+      && demoSources.includes('五一广场 A 铺'),
+    `${demoScriptPaths.length} 个脚本`);
+
+  record('演示页接入三档判定标签',
+    ['可进入谈判', '补证', '放弃'].every((label) => demoSources.includes(label)));
+
   const legacy = await get('/legacy');
   record('GET /legacy 可回滚旧页（含城市数据与 JSAPI）',
     legacy.res.status === 200 && legacy.text.includes('id="data-cities"') && legacy.text.includes('window.__GE_AMAP_JSAPI__'),
