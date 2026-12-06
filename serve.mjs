@@ -335,6 +335,38 @@ function amapJsapiHealth() {
   };
 }
 
+/* 页面运行期配置注入：只在需要 JSAPI 的两个入口用（工作台 /、演示模式 /demo）。 */
+function injectJsapiConfig(html) {
+  const head = '<meta charset="utf-8">';
+  return html.includes(head) ? html.replace(head, (m) => m + '\n' + amapJsapiConfigScript()) : html;
+}
+
+/* 演示模式：静态服务根 index.html（旧地球页）。固定文件路径，不拼接任何请求参数。 */
+async function serveDemoPage(res) {
+  const html = await readFile(join(ROOT, 'index.html'), 'utf8');
+  res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+  res.end(injectJsapiConfig(html));
+}
+
+/* 工作台页面：缺失构建产物时明确 503，不用旧主页冒充成功。 */
+async function serveWorkbenchPage(res) {
+  let html;
+  try {
+    html = await readFile(join(ROOT, 'workbench', 'index.html'), 'utf8');
+  } catch (err) {
+    if (err && err.code === 'ENOENT') {
+      if (!res.destroyed && !res.headersSent) {
+        res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      }
+      if (!res.destroyed && !res.writableEnded) res.end('workbench_not_built: run `npm run workbench:build` first\n');
+      return;
+    }
+    throw err;
+  }
+  res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+  res.end(injectJsapiConfig(html));
+}
+
 /* ── 高德 CLI / GUI 容器本地转发（2026-12-01）：/api/amap-gui/status|run ────────────
    只做「把标准化指令交给已运行的 amap-gui 容器并取回结果」，不启动/停止桌面进程：
    · 仅环回地址 + 同源 Origin + 每次启动生成的一次性令牌（注入 index.html 配置块）
@@ -1596,6 +1628,37 @@ async function handleRequest(req, res, url) {
       return;
     }
 
+    /* ── 单入口与双模式（2026-12-06）：/ → 工作台；/demo → 旧演示页；旧链接只做兼容跳转 ──
+       /workbench/ 保持 200，既有深链（#/tasks 等）与资源路径不受影响。 */
+    if (url.pathname === '/' || url.pathname === '/workbench') {
+      res.writeHead(302, { Location: '/workbench/', 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+    if (url.pathname === '/demo/') {
+      res.writeHead(301, { Location: '/demo' + url.search, 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+    if (url.pathname === '/demo/index.html') {
+      res.writeHead(301, { Location: '/demo' + url.search, 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+    if (url.pathname === '/index.html') {
+      res.writeHead(301, { Location: '/demo' + url.search, 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+    if (url.pathname === '/demo') {
+      await serveDemoPage(res);
+      return;
+    }
+    if (url.pathname === '/workbench/' || url.pathname === '/workbench/index.html') {
+      await serveWorkbenchPage(res);
+      return;
+    }
+
     let path = decodeURIComponent(url.pathname);
     if (path.endsWith('/')) path += 'index.html';
     const file = normalize(join(ROOT, path));
@@ -1605,13 +1668,10 @@ async function handleRequest(req, res, url) {
       return;
     }
     const data = await readFile(file);
-    /* 主版本与选址工作台页面：注入高德 JS API 配置块；离线预览版目录一律不注入 */
-    if ((path === '/index.html' || path === '/workbench/index.html') && extname(file).toLowerCase() === '.html') {
-      const html = data.toString('utf8');
-      const head = '<meta charset="utf-8">';
-      const out = html.includes(head) ? html.replace(head, (m) => m + '\n' + amapJsapiConfigScript()) : html;
+    /* 其余 HTML（如离线预览）不注入运行期配置：只有工作台与演示模式需要 JSAPI */
+    if (extname(file).toLowerCase() === '.html') {
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
-      res.end(out);
+      res.end(data.toString('utf8'));
       return;
     }
     res.writeHead(200, { 'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream' });

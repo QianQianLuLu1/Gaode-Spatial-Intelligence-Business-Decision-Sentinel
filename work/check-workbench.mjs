@@ -49,9 +49,16 @@ try {
     record('入口脚本非空', asset.text.length > 10_000, `${Math.round(asset.text.length / 1024)} KB`);
   }
 
+  const demo = await get('/demo');
+  record('GET /demo 返回 200', demo.res.status === 200, `HTTP ${demo.res.status}`);
+  record('/demo 注入 JSAPI 运行期配置', demo.text.includes('window.__GE_AMAP_JSAPI__'));
+
+  /* 单入口：/ 必须 302 到工作台，跟随重定向后落到 Vue 工作台而不是旧主页 */
+  const rootHop = await fetch(BASE + '/', { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+  record('GET / 302 到工作台', rootHop.status === 302 && rootHop.headers.get('location') === '/workbench/', `HTTP ${rootHop.status} → ${rootHop.headers.get('location')}`);
+  try { await rootHop.arrayBuffer(); } catch { /* 302 无体，取消失败不影响判定 */ }
   const root = await get('/');
-  record('主版本页面仍可访问', root.res.status === 200);
-  record('主版本仍注入 JSAPI 配置', root.text.includes('window.__GE_AMAP_JSAPI__'));
+  record('/ 跟随重定向后落到工作台', root.res.status === 200 && root.text.includes('<div id="app">') && !root.text.includes('id="data-cities"'), `HTTP ${root.res.status}`);
 } catch (err) {
   record('连接服务', false, err instanceof Error ? err.message : String(err));
 }
