@@ -241,9 +241,10 @@ GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20
 ```bash
 npm start                 # node serve.mjs
 npm run start:offline     # node serve.mjs --offline
-npm run validate          # check-build + check-demo-data（只跑当前产品链路）
+npm run validate          # check-build + check-demo-data + check-docs（只跑当前产品链路）
 npm run check:build       # 工作台/演示产物 16 项
 npm run check:demo-data   # 演示数据源与生成物 0 漂移
+npm run check:docs        # docs/文档索引.md 相对链接 0 断链
 npm run check:vendor      # 本地依赖 SHA-256 与孤儿文件检查
 npm run check:offline:demo # 演示单文件离线包（file:// 实测 12 项）
 npm run check:backend     # 后端确定性回归
@@ -279,7 +280,7 @@ node work/fetch-climate-data.mjs --check
 node --test work/check-pack.mjs
 ```
 
-`npm run validate` 等价于 `node work/check-build.mjs && node work/extract-demo-data.mjs --check`，只覆盖当前产品链路，不再调用旧页 6 语检查。`legacy:check:html` 会检查旧页内联脚本语法、markup 不变量，以及 `AGENTS.md` 和检查器发现的本机命令文档中的路径；它**不遍历全部 Markdown**，其他文档的链接与路径仍需单独核对。
+`npm run validate` 等价于 `node work/check-build.mjs && node work/extract-demo-data.mjs --check && node work/check-doc-index.mjs`，只覆盖当前产品链路与文档索引，不再调用旧页 6 语检查。`legacy:check:html` 会检查旧页内联脚本语法、markup 不变量，以及 `AGENTS.md` 和检查器发现的本机命令文档中的路径；它**不遍历全部 Markdown**，其他文档的链接与路径仍需单独核对。
 
 测试数量、文件数、产物大小等易漂移信息一律以相关命令的实际输出为准。浏览器调试入口包括 `?ge_debug`（暴露 `window.__GE` 与自检面 `window.__GE_TEST`）、`?ma_debug`（暴露 `window.__MA`，含 `selfTest()`）和 `window.__earthI18n.selfTest()`；静态检查不代表浏览器功能验收。
 

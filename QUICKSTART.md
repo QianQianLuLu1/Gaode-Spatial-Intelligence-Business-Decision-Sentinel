@@ -64,7 +64,7 @@ npm run offline:build
 ## 5. 常用检查
 
 ```bash
-npm run validate          # check-build + check-demo-data（当前链路）
+npm run validate          # check-build + check-demo-data + check-docs（当前链路）
 npm run check:build       # 16 项构建门禁
 npm run check:demo-data   # 176 要素 / 8 城，0 漂移
 npm run check:offline:demo # 离线包 12 项（file://）

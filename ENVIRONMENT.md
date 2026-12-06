@@ -199,9 +199,10 @@ node work/fetch-vendor.mjs --check
 `package.json` scripts 是当前权威：
 
 ```bash
-npm run validate          # check-build + check-demo-data（当前链路）
+npm run validate          # check-build + check-demo-data + check-docs（当前链路）
 npm run check:build       # 工作台/演示产物 16 项
 npm run check:demo-data   # 数据源与生成物 0 漂移
+npm run check:docs        # docs/文档索引.md 0 断链
 npm run check:offline:demo # 演示离线包 12 项（file://）
 npm run check:vendor      # 依赖基线
 npm run check:backend     # 后端回归

@@ -241,7 +241,7 @@ node work/legacy/sec-scenarios.mjs --port 8911      # 报告 21 分区 A/B/C/D +
 node work/legacy/motion-scenarios.mjs --port 8912   # 点击加载 / 最低时长 / 阶梯呈现 / 空·错态 / 弱网·减少动效·CLS
 ```
 
-- `npm run validate` 等于 `check-build + check-demo-data`，只覆盖当前产品链路，不是全量测试套件。
+- `npm run validate` 等于 `check-build + check-demo-data + check-docs`，只覆盖当前产品链路，不是全量测试套件。
 - `legacy:check:html` 的文档路径检查主要覆盖 `AGENTS.md` 与本机 Qoder 命令文档（若存在），不遍历全部 Markdown；`SECURITY.md`、`DATA_SOURCES.md` 等文档引用须另行人工核对。
 - `legacy:check:html` 还检查旧页内联与指定脚本语法及本地 markup 不变量，不等同于在线 W3C 校验或浏览器验收。
 - `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。`check:business` 只跑 `business-model.mjs` 的纯计算单测（无网络、无 DOM），属旧页历史口径。
