@@ -1,5 +1,7 @@
-import { CONFIDENCE_RULES, STEP_LABEL } from './constants'
+import { CONFIDENCE_RULES } from './constants'
 import { evidenceCoverage, newestAsOf, proxyRatio } from './evidence'
+import { joinSteps, pick } from './labels'
+import { translate } from '@/i18n/translate'
 import type { CandidateSite, Confidence, SiteEvaluation, StepId } from './types'
 
 function confidenceOf(candidate: CandidateSite, now: Date): {
@@ -39,10 +41,25 @@ export function evaluateSite(candidate: CandidateSite, now: Date = new Date()): 
   if (costMissing) missing.push('cost')
 
   const conditions: string[] = []
+  const conditionsEn: string[] = []
   for (const step of candidate.steps) {
-    if (step.status === 'warn') conditions.push(`${step.label}为有条件通过`)
+    if (step.status === 'warn') {
+      conditions.push(
+        translate('zh', 'domain.evaluate.condition', {
+          step: pick(step.label, step.labelEn, 'zh'),
+        }),
+      )
+      conditionsEn.push(
+        translate('en', 'domain.evaluate.condition', {
+          step: pick(step.label, step.labelEn, 'en'),
+        }),
+      )
+    }
   }
-  if (confidence === 'medium') conditions.push('置信度为中，报告需列明补证项')
+  if (confidence === 'medium') {
+    conditions.push(translate('zh', 'domain.evaluate.mediumConfidence'))
+    conditionsEn.push(translate('en', 'domain.evaluate.mediumConfidence'))
+  }
 
   if (blockers.length > 0) {
     return {
@@ -53,7 +70,9 @@ export function evaluateSite(candidate: CandidateSite, now: Date = new Date()): 
       blockers,
       missing,
       conditions,
-      headline: `放弃：${blockers.map((id) => STEP_LABEL[id]).join('、')}不通过`,
+      conditionsEn,
+      headline: translate('zh', 'domain.evaluate.dropHeadline', { steps: joinSteps(blockers, 'zh') }),
+      headlineEn: translate('en', 'domain.evaluate.dropHeadline', { steps: joinSteps(blockers, 'en') }),
     }
   }
 
@@ -66,7 +85,9 @@ export function evaluateSite(candidate: CandidateSite, now: Date = new Date()): 
       blockers: [],
       missing,
       conditions,
-      headline: `补证后再判：${missing.length} 项缺口`,
+      conditionsEn,
+      headline: translate('zh', 'domain.evaluate.supplementGaps', { count: missing.length }),
+      headlineEn: translate('en', 'domain.evaluate.supplementGaps', { count: missing.length }),
     }
   }
 
@@ -78,8 +99,10 @@ export function evaluateSite(candidate: CandidateSite, now: Date = new Date()): 
       proxyRatio: proxy,
       blockers: [],
       missing: [],
-      conditions: [...conditions, '置信度过低，先补数据再判断'],
-      headline: '补证后再判：置信度过低',
+      conditions: [...conditions, translate('zh', 'domain.evaluate.lowConfidence')],
+      conditionsEn: [...conditionsEn, translate('en', 'domain.evaluate.lowConfidence')],
+      headline: translate('zh', 'domain.evaluate.supplementLow'),
+      headlineEn: translate('en', 'domain.evaluate.supplementLow'),
     }
   }
 
@@ -91,6 +114,8 @@ export function evaluateSite(candidate: CandidateSite, now: Date = new Date()): 
     blockers: [],
     missing: [],
     conditions,
-    headline: conditions.length > 0 ? '可进入谈判（附条件）' : '可进入谈判',
+    conditionsEn,
+    headline: translate('zh', conditions.length > 0 ? 'domain.evaluate.goConditions' : 'domain.evaluate.go'),
+    headlineEn: translate('en', conditionsEn.length > 0 ? 'domain.evaluate.goConditions' : 'domain.evaluate.go'),
   }
 }

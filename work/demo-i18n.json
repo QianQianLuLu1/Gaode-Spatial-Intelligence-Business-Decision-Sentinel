@@ -1,0 +1,73 @@
+{
+  "exhibition": {
+    "titleEn": "AMap Spatial Commercial Decision Sentinel",
+    "subtitleEn": "Changsha three-site choice · site score / trade-area resilience / contingency playbook",
+    "introEn": "One spatial dataset, three business judgments: whether to open, whether the trade area can hold, and how to operate when disruption hits. Rotate the globe across Beijing, Tokyo, Singapore, Paris, London, New York, Rio de Janeiro and Sydney. The commercial agent reads public data and AMap at each site, then returns a site score, trade-area resilience and a contingency playbook, with sources, evidence and timestamps traceable line by line."
+  },
+  "cities": [
+    {
+      "id": "beijing",
+      "countryEn": "China",
+      "regionEn": "Asia",
+      "quoteEn": "A thousand-year capital on the central axis, measured in order and time.",
+      "descEn": "Beijing organizes its depth along a central axis, where the Forbidden City, the Temple of Heaven and courtyard lanes layer into a disciplined, inward-looking urban fabric. Grey brick and red walls breathe through the seasons, while the old bell and drum towers once set the rhythm of the whole city, balancing ceremonial order with everyday life.",
+      "curEn": "Chinese yuan"
+    },
+    {
+      "id": "tokyo",
+      "countryEn": "Japan",
+      "regionEn": "Asia",
+      "quoteEn": "Order within density; crowds and quiet share the same street.",
+      "descEn": "Tokyo keeps reorganizing itself around the ring-rail skeleton of the Kanto Plain, where low wooden houses and glass towers coexist. Narrow lanes, izakaya lights and shrine gates share a single street; extreme density is held in remarkable order, and the smallest seasonal shifts are folded into daily life.",
+      "curEn": "Japanese yen"
+    },
+    {
+      "id": "singapore",
+      "countryEn": "Singapore",
+      "regionEn": "Asia",
+      "quoteEn": "A garden city on the equator, restraint inside the tropics.",
+      "descEn": "Singapore answers heat and rain with public housing, five-foot ways and rain trees. Vertical greenery links new towns across the island, while multi-ethnic cultures sit beside markets and temples, making the city compact, humid and highly ordered.",
+      "curEn": "Singapore dollar"
+    },
+    {
+      "id": "paris",
+      "countryEn": "France",
+      "regionEn": "Europe",
+      "quoteEn": "Both banks of the Seine, unified by proportion.",
+      "descEn": "Paris grows along the Seine, its Haussmann blocks held together by continuous cornices and blue-grey zinc roofs. Building heights, shopfronts and boulevards follow precise proportions; monuments close the axes, and the city feels calm and luminous because it is unified.",
+      "curEn": "Euro"
+    },
+    {
+      "id": "london",
+      "countryEn": "United Kingdom",
+      "regionEn": "Europe",
+      "quoteEn": "Between river and park, a city layered slowly.",
+      "descEn": "London uses the Thames as a soft spine, with brick terraces, royal parks and old docks forming a complex urban grain. The city accumulated slowly over centuries; lanes keep traces of different eras, while parks and squares insert breathing space evenly into the fabric.",
+      "curEn": "Pound sterling"
+    },
+    {
+      "id": "newyork",
+      "countryEn": "United States",
+      "regionEn": "North America",
+      "quoteEn": "A city that grows upward on a grid.",
+      "descEn": "New York uses the Manhattan grid as its skeleton and pushes density vertically, with skyscrapers forming a skyline between street canyons. Central Park sits as a vast void at the center of the grid, while grade changes and foot traffic produce a continuous, intense urban rhythm.",
+      "curEn": "US dollar"
+    },
+    {
+      "id": "rio",
+      "countryEn": "Brazil",
+      "regionEn": "South America",
+      "quoteEn": "Between mountain and sea, the city follows the terrain.",
+      "descEn": "Rio de Janeiro is cut by granite peaks and bays; the city spreads along a narrow coastal plain and climbs steep slopes. Beaches, mountains and hillside communities sit close together, and the terrain deeply shapes the pace of life, producing a relaxed and ardent character.",
+      "curEn": "Brazilian real"
+    },
+    {
+      "id": "sydney",
+      "countryEn": "Australia",
+      "regionEn": "Oceania",
+      "quoteEn": "A bright southern city above the harbor.",
+      "descEn": "Sydney grows around Port Jackson, with harbor, headlands and bridges forming its basic frame. Sun and sea wind pass through open waterfront space; housing spreads across hills and coast, giving the city an airy brightness and a relaxed southern-hemisphere outlook.",
+      "curEn": "Australian dollar"
+    }
+  ]
+}

@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import MapPanel from '@/components/MapPanel.vue'
+import SettingsDialog from '@/components/SettingsDialog.vue'
 import GlobeStage from './globe/GlobeStage.vue'
 import { loadDemoData, type DemoData } from './data'
 import { confidenceText, demoTaskView, stepText, type DemoTaskView } from './site'
 import { focusFor, type DemoSelection } from './selection'
-import { VERDICT_LABEL } from '@/domain/site/constants'
+import { pick, verdictLabel } from '@/domain/site/labels'
+import { useLocale } from '@/i18n/useLocale'
 import type { CandidateSite, Verdict } from '@/domain/site/types'
 
+const { locale, t } = useLocale()
 const data = ref<DemoData | null>(null)
+const settings = ref<InstanceType<typeof SettingsDialog> | null>(null)
 const view = ref<DemoTaskView | null>(null)
 const loading = ref(true)
 const error = ref('')
@@ -28,6 +32,17 @@ const detail = computed(() => {
 const selectedCity = computed(() => {
   if (selected.value?.kind !== 'city' || !data.value) return null
   return data.value.cities.find((city) => city.id === selected.value?.id) ?? null
+})
+const exhibitionTitle = computed(() =>
+  pick(data.value?.exhibition.title, data.value?.exhibition.titleEn, locale.value) || t('demo.defaultTitle'),
+)
+const exhibitionSubtitle = computed(() =>
+  pick(data.value?.exhibition.subtitle, data.value?.exhibition.subtitleEn, locale.value) || t('demo.defaultSubtitle'),
+)
+const detailConditions = computed(() => {
+  if (!detail.value) return []
+  const ev = detail.value.evaluation
+  return locale.value === 'en' && ev.conditionsEn?.length ? ev.conditionsEn : ev.conditions
 })
 
 async function load(): Promise<void> {
@@ -85,10 +100,10 @@ onBeforeUnmount(() => {
       <div class="demo-brand">
         <span class="mark">Q</span>
         <div>
-          <strong>城市气候风险哨兵</strong>
-          <small>演示模式 · 三维地球</small>
+          <strong>{{ t('demo.brand') }}</strong>
+          <small>{{ t('demo.subtitle') }}</small>
         </div>
-        <span class="mode-tag">演示</span>
+        <span class="mode-tag">{{ t('demo.tag') }}</span>
       </div>
       <div class="topbar-actions">
         <button
@@ -97,15 +112,18 @@ onBeforeUnmount(() => {
           :aria-pressed="mode === 'light'"
           @click="mode = mode === 'dark' ? 'light' : 'dark'"
         >
-          {{ mode === 'dark' ? '地球底色：深' : '地球底色：浅' }}
+          {{ mode === 'dark' ? t('demo.themeDark') : t('demo.themeLight') }}
         </button>
-        <a class="work-link" href="/">← 工作模式</a>
+        <button type="button" class="theme-toggle" :aria-label="t('settings.open')" @click="settings?.open()">
+          {{ t('app.settings') }}
+        </button>
+        <a class="work-link" href="/">{{ t('demo.backWork') }}</a>
       </div>
     </header>
 
     <main class="demo-main">
       <div class="stage-stack">
-        <section class="stage-pane" aria-label="三维地球">
+        <section class="stage-pane" :aria-label="t('demo.globeAria')">
           <GlobeStage
             v-if="data && view"
             ref="globe"
@@ -119,14 +137,14 @@ onBeforeUnmount(() => {
             :mode="mode"
             @pick="onPick"
           />
-          <div v-else-if="loading" class="stage-placeholder">正在加载地球数据…</div>
+          <div v-else-if="loading" class="stage-placeholder">{{ t('demo.loading') }}</div>
           <div v-else class="stage-placeholder error">
             <p>{{ error }}</p>
-            <button type="button" @click="load">重试</button>
+            <button type="button" @click="load">{{ t('demo.retry') }}</button>
           </div>
         </section>
 
-        <section v-if="data && view" class="map-pane" :class="{ 'map-pane--offline': isOffline }" aria-label="长沙地图证据">
+        <section v-if="data && view" class="map-pane" :class="{ 'map-pane--offline': isOffline }" :aria-label="t('demo.mapAria')">
           <MapPanel
             compact
             :candidates="candidates"
@@ -136,15 +154,15 @@ onBeforeUnmount(() => {
         </section>
       </div>
 
-      <aside class="side-pane" aria-label="演示结论">
+      <aside class="side-pane" :aria-label="t('demo.conclusionAria')">
         <p class="eyebrow">DEMO MODE</p>
-        <h1>{{ data?.exhibition.title || '高德空间智能商业决策哨兵' }}</h1>
-        <p class="subtitle">{{ data?.exhibition.subtitle || '同一份空间数据，三种经营判断' }}</p>
+        <h1>{{ exhibitionTitle }}</h1>
+        <p class="subtitle">{{ exhibitionSubtitle }}</p>
 
         <div v-if="view" class="task-block">
-          <h2>{{ view.task.name }}</h2>
+          <h2>{{ pick(view.task.name, view.task.nameEn, locale) }}</h2>
           <p class="task-meta">
-            冻结样例 · 截至 12-03 · {{ view.task.candidates.length }} 个候选
+            {{ t('demo.frozen', { count: view.task.candidates.length }) }}
           </p>
 
           <ul class="candidate-list">
@@ -158,39 +176,52 @@ onBeforeUnmount(() => {
                 @click="pickCandidate(item)"
               >
                 <span class="card-top">
-                  <strong>{{ item.candidate.name }}</strong>
+                  <strong>{{ pick(item.candidate.name, item.candidate.nameEn, locale) }}</strong>
                   <span class="verdict-chip" :data-verdict="item.evaluation.verdict">
-                    {{ VERDICT_LABEL[item.evaluation.verdict] }}
+                    {{ verdictLabel(item.evaluation.verdict, locale) }}
                   </span>
                 </span>
-                <span class="candidate-headline">{{ item.evaluation.headline }}</span>
+                <span class="candidate-headline">{{ pick(item.evaluation.headline, item.evaluation.headlineEn, locale) }}</span>
                 <span class="candidate-meta">
-                  置信度 {{ confidenceText(item.evaluation.confidence) }} · 证据覆盖 {{ Math.round(item.evaluation.coverage * 100) }}%
+                  {{ t('demo.confidence', { level: confidenceText(item.evaluation.confidence, locale) }) }} ·
+                  {{ t('demo.coverage', { percent: Math.round(item.evaluation.coverage * 100) }) }}
                 </span>
               </button>
             </li>
           </ul>
 
           <section v-if="detail" class="verdict-detail" :data-site="detail.candidate.id">
-            <h3>{{ detail.candidate.name }} · {{ VERDICT_LABEL[detail.evaluation.verdict] }}</h3>
-            <p class="detail-headline">{{ detail.evaluation.headline }}</p>
+            <h3>
+              {{ pick(detail.candidate.name, detail.candidate.nameEn, locale) }} ·
+              {{ verdictLabel(detail.evaluation.verdict, locale) }}
+            </h3>
+            <p class="detail-headline">{{ pick(detail.evaluation.headline, detail.evaluation.headlineEn, locale) }}</p>
             <dl>
-              <dt>硬门槛</dt>
-              <dd>{{ stepText(detail.evaluation.blockers) }}</dd>
-              <dt>缺口</dt>
-              <dd>{{ stepText(detail.evaluation.missing) }}</dd>
-              <dt>附条件</dt>
-              <dd>{{ detail.evaluation.conditions.length ? detail.evaluation.conditions.join('；') : '无' }}</dd>
-              <dt>置信度</dt>
-              <dd>{{ confidenceText(detail.evaluation.confidence) }} · 代理占比 {{ Math.round(detail.evaluation.proxyRatio * 100) }}%</dd>
+              <dt>{{ t('demo.hardGate') }}</dt>
+              <dd>{{ stepText(detail.evaluation.blockers, locale) }}</dd>
+              <dt>{{ t('demo.gaps') }}</dt>
+              <dd>{{ stepText(detail.evaluation.missing, locale) }}</dd>
+              <dt>{{ t('demo.conditions') }}</dt>
+              <dd>{{ detailConditions.length ? detailConditions.join(t('domain.semicolon')) : t('demo.none') }}</dd>
+              <dt>{{ t('verdict.confidence') }}</dt>
+              <dd>
+                {{ t('demo.proxy', {
+                  level: confidenceText(detail.evaluation.confidence, locale),
+                  percent: Math.round(detail.evaluation.proxyRatio * 100),
+                }) }}
+              </dd>
             </dl>
-            <p class="detail-source">数字来自同一套 <code>demoTask()</code> / <code>evaluateSite</code>，不在这里另写一份。</p>
+            <p class="detail-source">{{ t('demo.detailSource') }}</p>
           </section>
-          <p v-else class="detail-empty">点候选卡查看判定依据；地球上的长沙聚合信标用于定位三选点。</p>
+          <p v-else class="detail-empty">{{ t('demo.detailEmpty') }}</p>
         </div>
 
         <div class="city-block">
-          <p class="block-title">8 城演示信标<span v-if="selectedCity"> · 已选 {{ selectedCity.zh }}</span></p>
+          <p class="block-title">
+            {{ t('demo.cities') }}<span v-if="selectedCity">{{ t('demo.selectedCity', {
+              city: pick(selectedCity.zh, selectedCity.en, locale),
+            }) }}</span>
+          </p>
           <ul v-if="data" class="city-list">
             <li v-for="city in data.cities" :key="city.id">
               <button
@@ -201,20 +232,19 @@ onBeforeUnmount(() => {
                 @click="select({ kind: 'city', id: city.id })"
               >
                 <span>
-                  <span class="city-name">{{ city.zh }}</span>
-                  <span class="city-en">{{ city.en }}</span>
+                  <span class="city-name">{{ pick(city.zh, city.en, locale) }}</span>
+                  <span class="city-en">{{ locale === 'zh' ? city.en : '' }}</span>
                 </span>
-                <span class="city-region">{{ city.region }}</span>
+                <span class="city-region">{{ pick(city.region, city.regionEn, locale) }}</span>
               </button>
             </li>
           </ul>
         </div>
 
-        <p class="note">
-          地图为 1 km 代理圆口径（<code>TRADE_AREA.proxy</code>），不是商圈多边形；演示数据为冻结样例，不是实时结论。
-        </p>
-        <p class="note">拖拽旋转、滚轮缩放、点信标查看结论；Esc 取消选中。</p>
+        <p class="note">{{ t('demo.noteProxy') }}</p>
+        <p class="note">{{ t('demo.noteControls') }}</p>
       </aside>
     </main>
+    <SettingsDialog ref="settings" />
   </div>
 </template>

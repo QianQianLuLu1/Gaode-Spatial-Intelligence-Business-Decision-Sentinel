@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { DATA_MODE_LABEL } from '@/domain/site/constants'
+import { dataModeLabel, pick } from '@/domain/site/labels'
+import { useLocale } from '@/i18n/useLocale'
 import type { CandidateSite, StepResult } from '@/domain/site/types'
 
 const props = defineProps<{
@@ -10,6 +11,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
+const { locale, t } = useLocale()
 
 const visible = computed({
   get: () => props.modelValue,
@@ -23,29 +25,33 @@ function geometryText(geometry: unknown): string {
 </script>
 
 <template>
-  <el-drawer v-model="visible" size="520px" :title="step ? `${candidate?.name} · ${step.label}` : '证据'">
-    <div v-if="!step" class="empty">未选择步骤</div>
+  <el-drawer
+    v-model="visible"
+    size="520px"
+    :title="step ? `${pick(candidate?.name, candidate?.nameEn, locale)} · ${pick(step.label, step.labelEn, locale)}` : t('evidence.title')"
+  >
+    <div v-if="!step" class="empty">{{ t('evidence.noStep') }}</div>
     <div v-else-if="step.evidence.length === 0" class="empty">
-      <p>该步骤暂无有效证据。</p>
-      <p class="hint">{{ step.summary }}</p>
+      <p>{{ t('evidence.empty') }}</p>
+      <p class="hint">{{ pick(step.summary, step.summaryEn, locale) }}</p>
     </div>
     <div v-else class="evidence-list">
       <article v-for="ev in step.evidence" :key="ev.id" class="evidence">
         <header>
-          <strong>{{ ev.label }}</strong>
+          <strong>{{ pick(ev.label, ev.labelEn, locale) }}</strong>
           <span class="tag" :class="ev.dataMode === 'realtime' ? 'tag-go' : ev.dataMode === 'cached' ? 'tag-neutral' : 'tag-warn'">
-            {{ DATA_MODE_LABEL[ev.dataMode] }}
+            {{ dataModeLabel(ev.dataMode, locale) }}
           </span>
         </header>
         <dl>
-          <dt>来源</dt><dd>{{ ev.source }}</dd>
-          <dt>工具</dt><dd class="mono">{{ ev.tool }}</dd>
-          <dt>时间</dt><dd class="mono">{{ ev.asOf }}</dd>
-          <dt>代理</dt><dd>{{ ev.proxy ? '是（密度/推断）' : '否（直接观测）' }}</dd>
-          <dt>哈希</dt><dd class="mono">{{ ev.payloadHash }}</dd>
-          <dt>几何</dt><dd class="mono geometry">{{ geometryText(ev.geometry) }}</dd>
+          <dt>{{ t('evidence.source') }}</dt><dd>{{ pick(ev.source, ev.sourceEn, locale) }}</dd>
+          <dt>{{ t('evidence.tool') }}</dt><dd class="mono">{{ ev.tool }}</dd>
+          <dt>{{ t('evidence.time') }}</dt><dd class="mono">{{ ev.asOf }}</dd>
+          <dt>{{ t('evidence.proxy') }}</dt><dd>{{ ev.proxy ? t('evidence.proxyYes') : t('evidence.proxyNo') }}</dd>
+          <dt>{{ t('evidence.hash') }}</dt><dd class="mono">{{ ev.payloadHash }}</dd>
+          <dt>{{ t('evidence.geometry') }}</dt><dd class="mono geometry">{{ geometryText(ev.geometry) }}</dd>
         </dl>
-        <p v-if="ev.note" class="hint">{{ ev.note }}</p>
+        <p v-if="ev.note" class="hint">{{ pick(ev.note, ev.noteEn, locale) }}</p>
       </article>
     </div>
   </el-drawer>

@@ -2,7 +2,9 @@
 import { computed, ref } from 'vue'
 import { useTaskStore } from '@/stores/task'
 import { demoTask } from '@/domain/site/fixtures'
+import { categoryLabel, cityLabel, pick, taskTypeLabel } from '@/domain/site/labels'
 import { UNROUTED_LIMITS } from '@/domain/site/constants'
+import { useLocale } from '@/i18n/useLocale'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{
@@ -11,6 +13,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useTaskStore()
+const { locale, t } = useLocale()
 const visible = computed({
   get: () => props.modelValue,
   set: (value: boolean) => emit('update:modelValue', value),
@@ -31,7 +34,7 @@ interface Row {
 
 function row(index: number): Row {
   return {
-    name: `候选点 ${index + 1}`,
+    name: t('form.candidateDefault', { index: index + 1 }),
     address: '',
     lng: '112.987363',
     lat: '28.194129',
@@ -44,7 +47,7 @@ function row(index: number): Row {
   }
 }
 
-const taskName = ref('长沙茶咖首店三选一')
+const taskName = ref(t('form.demoTaskName'))
 const brand = ref('QianLu')
 const category = ref<'coffee' | 'tea'>('coffee')
 const taskType = ref<'street_new' | 'mall_inline'>('street_new')
@@ -76,8 +79,8 @@ function removeRow(index: number) {
 function fillChangsha() {
   const demo = demoTask()
   rows.value = demo.candidates.map((candidate) => ({
-    name: candidate.name,
-    address: candidate.address,
+    name: pick(candidate.name, candidate.nameEn, locale.value),
+    address: pick(candidate.address, candidate.addressEn, locale.value),
     lng: String(candidate.lngLat[0]),
     lat: String(candidate.lngLat[1]),
     rent: candidate.rent === null ? '' : String(candidate.rent),
@@ -87,7 +90,7 @@ function fillChangsha() {
     floor: candidate.floor,
     entrance: candidate.entrance,
   }))
-  taskName.value = demo.name
+  taskName.value = pick(demo.name, demo.nameEn, locale.value)
   brand.value = demo.brand
   category.value = demo.category
   taskType.value = demo.taskType
@@ -103,7 +106,7 @@ function num(value: string): number | null {
 function submit(draft = false) {
   error.value = ''
   if (!taskName.value.trim()) {
-    error.value = '任务名不能为空'
+    error.value = t('form.taskNameRequired')
     return
   }
   try {
@@ -114,7 +117,7 @@ function submit(draft = false) {
       taskType: taskType.value,
       brand: brand.value,
       candidates: rows.value.map((item, index) => ({
-        name: item.name.trim() || `候选点 ${index + 1}`,
+        name: item.name.trim() || t('form.candidateDefault', { index: index + 1 }),
         address: item.address.trim(),
         lng: Number(item.lng),
         lat: Number(item.lat),
@@ -131,12 +134,12 @@ function submit(draft = false) {
     emit('created', task.id)
     visible.value = false
   } catch (err) {
-    error.value = err instanceof Error ? err.message : '创建失败'
+    error.value = err instanceof Error ? err.message : t('form.createFailed')
   }
 }
 
 function reset() {
-  taskName.value = '长沙茶咖首店三选一'
+  taskName.value = t('form.demoTaskName')
   brand.value = 'QianLu'
   category.value = 'coffee'
   taskType.value = 'street_new'
@@ -147,83 +150,88 @@ function reset() {
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="新建选址任务" width="880px" @closed="reset">
+  <el-dialog
+    v-model="visible"
+    :title="t('form.title')"
+    width="min(880px, calc(100vw - 24px))"
+    @closed="reset"
+  >
     <div class="form-head">
-      <el-input v-model="taskName" placeholder="任务名" />
-      <el-input v-model="brand" placeholder="品牌" style="max-width: 180px" />
+      <el-input v-model="taskName" :placeholder="t('form.taskName')" />
+      <el-input v-model="brand" :placeholder="t('form.brand')" style="max-width: 180px" />
     </div>
 
     <div class="form-grid">
       <label>
-        城市
-        <el-input model-value="长沙" disabled />
+        {{ t('form.city') }}
+        <el-input :model-value="cityLabel('changsha', locale)" disabled />
       </label>
       <label>
-        品类
+        {{ t('form.category') }}
         <el-select v-model="category">
-          <el-option label="咖啡" value="coffee" />
-          <el-option label="茶饮" value="tea" />
+          <el-option :label="categoryLabel('coffee', locale)" value="coffee" />
+          <el-option :label="categoryLabel('tea', locale)" value="tea" />
         </el-select>
       </label>
       <label>
-        任务类型
+        {{ t('form.taskType') }}
         <el-select v-model="taskType">
-          <el-option label="街边新店" value="street_new" />
-          <el-option label="商场店" value="mall_inline" />
+          <el-option :label="taskTypeLabel('street_new', locale)" value="street_new" />
+          <el-option :label="taskTypeLabel('mall_inline', locale)" value="mall_inline" />
         </el-select>
       </label>
     </div>
 
     <div class="candidates-head">
-      <h4>候选点（1–3 个）</h4>
+      <h4>{{ t('form.candidates') }}</h4>
       <div>
-        <el-button size="small" @click="fillChangsha">载入长沙三点</el-button>
-        <el-button size="small" :disabled="rows.length >= 3" @click="addRow">添加候选</el-button>
+        <el-button size="small" @click="fillChangsha">{{ t('form.loadChangsha') }}</el-button>
+        <el-button size="small" :disabled="rows.length >= 3" @click="addRow">{{ t('form.addCandidate') }}</el-button>
       </div>
     </div>
 
     <div v-for="(item, index) in rows" :key="index" class="candidate-row">
       <div class="candidate-title">
         <span>#{{ index + 1 }}</span>
-        <el-button v-if="rows.length > 1" link type="danger" @click="removeRow(index)">移除</el-button>
+        <el-button v-if="rows.length > 1" link type="danger" @click="removeRow(index)">{{ t('form.remove') }}</el-button>
       </div>
       <div class="candidate-grid">
-        <el-input v-model="item.name" placeholder="候选点名" />
-        <el-input v-model="item.address" placeholder="地址（用于地理编码）" />
-        <el-input v-model="item.lng" placeholder="经度 GCJ-02" />
-        <el-input v-model="item.lat" placeholder="纬度 GCJ-02" />
-        <el-input v-model="item.rent" placeholder="租金 元/月" />
-        <el-input v-model="item.area" placeholder="面积 ㎡" />
-        <el-input v-model="item.leaseYears" placeholder="租期 年" />
+        <el-input v-model="item.name" :placeholder="t('form.candidateName')" />
+        <el-input v-model="item.address" :placeholder="t('form.address')" />
+        <el-input v-model="item.lng" :placeholder="t('form.lng')" />
+        <el-input v-model="item.lat" :placeholder="t('form.lat')" />
+        <el-input v-model="item.rent" :placeholder="t('form.rent')" />
+        <el-input v-model="item.area" :placeholder="t('form.area')" />
+        <el-input v-model="item.leaseYears" :placeholder="t('form.leaseYears')" />
       </div>
       <div v-if="taskType === 'mall_inline'" class="mall-grid">
-        <el-input v-model="item.mallName" maxlength="60" show-word-limit placeholder="父级商场（如 长沙IFS）" />
-        <el-input v-model="item.floor" maxlength="20" placeholder="楼层（如 L3）" />
-        <el-input v-model="item.entrance" maxlength="30" placeholder="入口（如 商场东门）" />
+        <el-input v-model="item.mallName" maxlength="60" show-word-limit :placeholder="t('form.mallName')" />
+        <el-input v-model="item.floor" maxlength="20" :placeholder="t('form.floor')" />
+        <el-input v-model="item.entrance" maxlength="30" :placeholder="t('form.entrance')" />
       </div>
     </div>
 
     <div class="unrouted-block">
       <div class="unrouted-head">
-        <h4>未纳入链路的输入（可选）</h4>
-        <span class="muted">{{ unroutedCount }}/{{ UNROUTED_LIMITS.maxItems }} 条</span>
+        <h4>{{ t('form.unrouted') }}</h4>
+        <span class="muted">{{ t('form.unroutedCount', { count: unroutedCount, max: UNROUTED_LIMITS.maxItems }) }}</span>
       </div>
       <el-input
         v-model="unroutedText"
         type="textarea"
         :rows="3"
-        :placeholder="`客户口头承诺、物业限制等，每行一条（≤${UNROUTED_LIMITS.maxItems} 条，每条≤${UNROUTED_LIMITS.maxLength} 字）`"
+        :placeholder="t('form.unroutedPlaceholder', { max: UNROUTED_LIMITS.maxItems, length: UNROUTED_LIMITS.maxLength })"
       />
-      <p class="hint">只写入报告第五段，不参与硬门槛判定，也不计入证据覆盖率。</p>
+      <p class="hint">{{ t('form.unroutedHint') }}</p>
     </div>
 
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" class="form-error" />
-    <p class="hint">坐标使用高德 GCJ-02；成本可留空，留空会进入「补证」，不会默认为 0。</p>
+    <p class="hint">{{ t('form.coordHint') }}</p>
 
     <template #footer>
-      <el-button @click="visible = false">取消</el-button>
-      <el-button @click="submit(true)">保存草稿</el-button>
-      <el-button type="primary" @click="submit(false)">创建任务</el-button>
+      <el-button @click="visible = false">{{ t('form.cancel') }}</el-button>
+      <el-button @click="submit(true)">{{ t('form.saveDraft') }}</el-button>
+      <el-button type="primary" @click="submit(false)">{{ t('form.create') }}</el-button>
     </template>
   </el-dialog>
 </template>
@@ -315,5 +323,34 @@ function reset() {
 
 .form-error {
   margin-top: 10px;
+}
+
+@media (max-width: 760px) {
+  .form-head {
+    flex-wrap: wrap;
+  }
+
+  .form-head .el-input:first-child {
+    flex-basis: 100%;
+  }
+
+  .form-head .el-input[style] {
+    max-width: 100% !important;
+  }
+
+  .form-grid,
+  .mall-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .candidates-head,
+  .unrouted-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .candidate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>

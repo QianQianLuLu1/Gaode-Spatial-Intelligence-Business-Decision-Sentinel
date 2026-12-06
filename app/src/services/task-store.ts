@@ -9,8 +9,10 @@ const evidenceSchema = z.object({
   id: z.string(),
   stepId: z.string(),
   source: z.string(),
+  sourceEn: z.string().optional(),
   tool: z.string(),
   label: z.string(),
+  labelEn: z.string().optional(),
   asOf: z.string().nullable(),
   dataMode: z.enum(['realtime', 'cached', 'frozen-sample', 'unreachable']),
   proxy: z.boolean(),
@@ -19,22 +21,28 @@ const evidenceSchema = z.object({
     .optional(),
   payloadHash: z.string(),
   note: z.string().optional(),
+  noteEn: z.string().optional(),
 })
 
 const stepSchema = z.object({
   id: z.string(),
   label: z.string(),
+  labelEn: z.string().optional(),
   gate: z.enum(['hard', 'soft']),
   status: z.enum(['pass', 'warn', 'fail', 'unknown', 'not_applicable', 'out_of_scope']),
   summary: z.string(),
+  summaryEn: z.string().optional(),
   evidence: z.array(evidenceSchema),
   blocker: z.string().optional(),
+  blockerEn: z.string().optional(),
 })
 
 const candidateSchema = z.object({
   id: z.string(),
   name: z.string(),
+  nameEn: z.string().optional(),
   address: z.string(),
+  addressEn: z.string().optional(),
   lngLat: z.tuple([z.number(), z.number()]),
   rent: z.number().nullable(),
   area: z.number().nullable(),
@@ -48,11 +56,13 @@ const candidateSchema = z.object({
 const taskSchema = z.object({
   id: z.string(),
   name: z.string(),
+  nameEn: z.string().optional(),
   city: z.enum(['changsha']),
   category: z.enum(['coffee', 'tea']),
   taskType: z.enum(['street_new', 'mall_inline']),
   brand: z.string(),
   createdAt: z.string(),
+  asOf: z.string().optional(),
   status: z.enum(['draft', 'routed', 'collecting', 'ready', 'decided', 'archived']),
   candidates: z.array(candidateSchema),
   unroutedInputs: z.array(z.string().max(UNROUTED_LIMITS.maxLength)).default([]),

@@ -7,6 +7,7 @@ import type { DemoCity, DemoGeoJSON } from '../types'
 import { demoPalette } from './palette'
 import { createWorldTexture } from './texture'
 import { clusterCenter, verdictColor } from './markers'
+import { useLocale } from '@/i18n/useLocale'
 
 const props = withDefaults(defineProps<{
   world: DemoGeoJSON
@@ -31,8 +32,10 @@ const emit = defineEmits<{
 }>()
 
 const host = ref<HTMLElement | null>(null)
+const { locale, t } = useLocale()
 const status = ref<'loading' | 'ready' | 'unsupported' | 'error'>('loading')
-const message = ref('地球加载中…')
+const message = ref(t('globe.loading'))
+const featureCount = ref(0)
 
 const R = 5.5
 const DIST_START = 22
@@ -226,7 +229,7 @@ function setup(): void {
     canvasEl?.remove()
     canvasEl = null
     status.value = 'unsupported'
-    message.value = '当前浏览器不支持 WebGL；可切到工作模式查看地图证据'
+    message.value = t('globe.unsupported')
     return
   }
 
@@ -336,11 +339,12 @@ function setup(): void {
 
     renderer.render(scene, camera)
     status.value = 'ready'
-    message.value = `地球已加载 · ${stats.features} 个国家 · ${props.cities.length} 个城市`
+    message.value = t('globe.loaded', { features: stats.features, cities: props.cities.length })
+    featureCount.value = stats.features
     animate()
   } catch (err) {
     status.value = 'error'
-    message.value = `地球加载失败：${err instanceof Error ? err.message : String(err)}`
+    message.value = t('globe.failed', { message: err instanceof Error ? err.message : String(err) })
     dispose()
   }
 }
@@ -355,13 +359,23 @@ watch(
   () => applySelection(),
 )
 
+watch(locale, () => {
+  if (status.value === 'ready') {
+    message.value = t('globe.loaded', { features: featureCount.value, cities: props.cities.length })
+  } else if (status.value === 'loading') {
+    message.value = t('globe.loading')
+  } else if (status.value === 'unsupported') {
+    message.value = t('globe.unsupported')
+  }
+})
+
 watch(
   () => props.mode,
   () => {
     if (status.value === 'ready') {
       dispose()
       status.value = 'loading'
-      message.value = '地球加载中…'
+      message.value = t('globe.loading')
       setup()
     }
   },
@@ -375,10 +389,10 @@ watch(
       class="globe-host"
       tabindex="0"
       role="img"
-      aria-label="可旋转、可缩放的三维地球；点选城市或长沙三选一聚合信标查看结论"
+      :aria-label="t('globe.aria')"
     />
     <p id="globe-status" class="globe-status" :data-status="status">{{ message }}</p>
-    <p class="globe-hint">拖拽旋转 · 滚轮缩放 · 点信标查看结论 · 方向键 / +/- 键盘操作</p>
+    <p class="globe-hint">{{ t('globe.hint') }}</p>
   </div>
 </template>
 

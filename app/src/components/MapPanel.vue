@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { CandidateSite, Verdict } from '@/domain/site/types'
-import { DATA_MODE_LABEL } from '@/domain/site/constants'
+import { dataModeLabel, pick } from '@/domain/site/labels'
+import { useLocale } from '@/i18n/useLocale'
 import { readMapConfig, type AmapJsapiConfig } from '@/map/config'
 import { createMap, type MapHandle } from '@/map/map'
 import { renderOverlays } from '@/map/overlays'
@@ -14,27 +15,28 @@ const props = defineProps<{
   compact?: boolean
 }>()
 
+const { locale, t } = useLocale()
 const container = ref<HTMLElement | null>(null)
 const config = ref<AmapJsapiConfig>(readMapConfig())
 const status = ref<'loading' | 'ready' | 'disabled' | 'error'>('loading')
-const message = ref('')
+const message = ref(t('map.loading'))
 const offline = ref(false)
 const legend = ref<LegendItem[]>([])
 let handle: MapHandle | null = null
 
-const REASON_LABEL: Record<Exclude<LegendReason, null>, string> = {
-  NO_GEOMETRY: '无几何，未画',
-  PROXY_CIRCLE: '代理圆 1 km',
-  INVALID_COORD: '坐标非法',
-  OVERLAY_ERROR: '渲染异常',
-}
-
 function reasonText(reason: LegendReason): string {
-  return reason ? REASON_LABEL[reason] : ''
+  if (!reason) return ''
+  const key = {
+    NO_GEOMETRY: 'map.reasonNoGeometry',
+    PROXY_CIRCLE: 'map.reasonProxy',
+    INVALID_COORD: 'map.reasonInvalid',
+    OVERLAY_ERROR: 'map.reasonError',
+  }[reason]
+  return t(key)
 }
 
 function timeText(asOf: string | null): string {
-  if (!asOf) return '无时间'
+  if (!asOf) return t('map.noTime')
   const parsed = Date.parse(asOf)
   if (!Number.isFinite(parsed)) return asOf.slice(0, 16)
   const d = new Date(parsed)
@@ -53,10 +55,10 @@ function redraw() {
       ? items.filter((item) => item.candidate.id === props.selectedId)
       : []
     : items
-  legend.value = buildLegend(legendItems)
+  legend.value = buildLegend(legendItems, locale.value)
   if (!handle) return
-  renderOverlays(handle, items, props.selectedId)
-  legend.value = buildLegend(legendItems)
+  renderOverlays(handle, items, props.selectedId, locale.value)
+  legend.value = buildLegend(legendItems, locale.value)
 }
 
 async function setup() {
@@ -64,13 +66,13 @@ async function setup() {
   if (typeof location !== 'undefined' && location.protocol === 'file:') {
     offline.value = true
     status.value = 'disabled'
-    message.value = '离线包不含在线地图；运行 node serve.mjs 后打开 /demo 查看 3D 地图'
+    message.value = t('map.offline')
     redraw()
     return
   }
   if (!config.value.enabled) {
     status.value = 'disabled'
-    message.value = '未注入 JSAPI 配置，当前为坐标列表模式'
+    message.value = t('map.noConfig')
     redraw()
     return
   }
@@ -83,7 +85,7 @@ async function setup() {
     redraw()
   } catch (err) {
     status.value = 'error'
-    message.value = err instanceof Error ? err.message : '地图加载失败'
+    message.value = err instanceof Error ? err.message : t('map.loadFailed')
   }
 }
 
@@ -104,6 +106,11 @@ watch(
   },
 )
 
+watch(locale, () => {
+  message.value = offline.value ? t('map.offline') : message.value
+  redraw()
+})
+
 onBeforeUnmount(() => {
   handle?.destroy()
   handle = null
@@ -113,9 +120,9 @@ onBeforeUnmount(() => {
 <template>
   <section class="map-panel" :class="{ compact, offline }">
     <header>
-      <h3>地图证据视图</h3>
+      <h3>{{ t('map.title') }}</h3>
       <span class="status-chip" :data-status="status">
-        {{ status === 'ready' ? '3D 已加载' : status === 'disabled' ? '未启用' : status === 'error' ? '加载失败' : '加载中' }}
+        {{ status === 'ready' ? t('map.statusReady') : status === 'disabled' ? t('map.statusDisabled') : status === 'error' ? t('map.statusError') : t('map.statusLoading') }}
       </span>
     </header>
 
@@ -124,18 +131,18 @@ onBeforeUnmount(() => {
       <ul>
         <li v-for="candidate in candidates" :key="candidate.id">
           <span class="dot" :style="{ background: verdicts[candidate.id] === 'go' ? '#1f8f5f' : verdicts[candidate.id] === 'drop' ? '#b9473f' : '#c6861a' }" />
-          {{ candidate.name }} · {{ candidate.lngLat[0] }}, {{ candidate.lngLat[1] }}
+          {{ pick(candidate.name, candidate.nameEn, locale) }} · {{ candidate.lngLat[0] }}, {{ candidate.lngLat[1] }}
         </li>
       </ul>
     </div>
 
     <div class="map-stage">
       <div ref="container" class="map-canvas" :class="{ hidden: status === 'disabled' || status === 'error' }" />
-      <p v-if="status === 'loading'" class="map-loading">地图加载中…</p>
-      <ol v-if="legend.length" class="map-legend" aria-label="图例：来源、时间与数据模式">
+      <p v-if="status === 'loading'" class="map-loading">{{ t('map.loading') }}</p>
+      <ol v-if="legend.length" class="map-legend" :aria-label="t('map.legendAria')">
         <li v-for="item in legend" :key="item.id" :data-kind="item.kind">
           <span class="legend-label">{{ item.label }}</span>
-          <span class="legend-meta">{{ item.source }} · {{ timeText(item.asOf) }} · {{ DATA_MODE_LABEL[item.dataMode] }}</span>
+          <span class="legend-meta">{{ pick(item.source, item.sourceEn, locale) }} · {{ timeText(item.asOf) }} · {{ dataModeLabel(item.dataMode, locale) }}</span>
           <span v-if="item.reason" class="legend-reason">{{ reasonText(item.reason) }}</span>
         </li>
       </ol>

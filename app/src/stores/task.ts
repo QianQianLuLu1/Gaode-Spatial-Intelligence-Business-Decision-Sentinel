@@ -3,11 +3,13 @@ import { defineStore } from 'pinia'
 import { evaluateBatch } from '@/domain/site/batch'
 import { validateCost } from '@/domain/site/cost'
 import { MALL_LIMITS, SITE_BUDGET } from '@/domain/site/constants'
-import { demoTask, normalizeDemoClock } from '@/domain/site/fixtures'
+import { demoTask, normalizeDemoClock, normalizeDemoLocale } from '@/domain/site/fixtures'
 import { evaluateTask } from '@/domain/site/task-clock'
 import { assertTaskScope } from '@/domain/site/route-task'
 import { routeTask } from '@/domain/site/route-task'
-import type { CandidateSite, SiteEvaluation, SiteTask } from '@/domain/site/types'
+import type { CandidateSite, LocaleLike, SiteEvaluation, SiteTask } from '@/domain/site/types'
+import { currentLocale } from '@/i18n'
+import { translate } from '@/i18n/translate'
 import { collectLive, type CollectResult } from '@/services/collect'
 import {
   loadTasks,
@@ -27,38 +29,54 @@ export class TaskStateError extends Error {
 
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/
 
-function mallField(value: string | undefined, label: string, max: number): string {
+function locale(): LocaleLike {
+  return currentLocale()
+}
+
+function tt(key: string, params: Record<string, string | number> = {}): string {
+  return translate(locale(), key, params)
+}
+
+function mallField(value: string | undefined, label: string, max: number, lang: LocaleLike): string {
   const text = (value ?? '').trim()
-  if (text.length > max) throw new Error(`${label}不能超过 ${max} 字`)
-  if (CONTROL_CHARS.test(text)) throw new Error(`${label}包含非法控制字符`)
+  if (text.length > max) throw new Error(translate(lang, 'domain.store.mallMax', { label, max }))
+  if (CONTROL_CHARS.test(text)) throw new Error(translate(lang, 'domain.store.mallControl', { label }))
   return text
 }
 
-function buildCandidate(input: CandidateInput, taskType: SiteTask['taskType']): CandidateSite {
+function buildCandidate(
+  input: CandidateInput,
+  taskType: SiteTask['taskType'],
+  lang: LocaleLike,
+  index: number,
+): CandidateSite {
   if (!Number.isFinite(input.lng) || !Number.isFinite(input.lat)) {
-    throw new Error(`候选点「${input.name}」坐标无效`)
+    throw new Error(tt('domain.store.coordInvalid', { name: input.name }))
   }
   if (input.lng < -180 || input.lng > 180 || input.lat < -90 || input.lat > 90) {
-    throw new Error(`候选点「${input.name}」坐标越界`)
+    throw new Error(tt('domain.store.coordOut', { name: input.name }))
   }
   const cost = validateCost({
     rent: input.rent ?? null,
     area: input.area ?? null,
     leaseYears: input.leaseYears ?? null,
-  })
-  if (!cost.ok) throw new Error(cost.errors.map((item) => item.message).join('；'))
+  }, lang)
+  if (!cost.ok) throw new Error(cost.errors.map((item) => item.message).join(translate(lang, 'domain.semicolon')))
 
+  const name = input.name.trim() || translate(lang, 'form.candidateDefault', { index: index + 1 })
   return {
     id: makeId('site'),
-    name: input.name.trim() || '未命名候选',
+    name,
+    nameEn: input.name.trim() || translate('en', 'form.candidateDefault', { index: index + 1 }),
     address: input.address.trim(),
+    addressEn: input.address.trim(),
     lngLat: [input.lng, input.lat],
     rent: cost.values.rent,
     area: cost.values.area,
     leaseYears: cost.values.leaseYears,
-    mallName: mallField(input.mallName, '父级商场', MALL_LIMITS.mallName),
-    floor: mallField(input.floor, '楼层', MALL_LIMITS.floor),
-    entrance: mallField(input.entrance, '入口', MALL_LIMITS.entrance),
+    mallName: mallField(input.mallName, translate(lang, 'domain.store.mallName'), MALL_LIMITS.mallName, lang),
+    floor: mallField(input.floor, translate(lang, 'domain.store.floor'), MALL_LIMITS.floor, lang),
+    entrance: mallField(input.entrance, translate(lang, 'domain.store.entrance'), MALL_LIMITS.entrance, lang),
     steps: routeTask(taskType),
   }
 }
@@ -94,7 +112,7 @@ export const useTaskStore = defineStore('task', () => {
 
   function load(): void {
     if (loaded.value) return
-    tasks.value = loadTasks().map(normalizeDemoClock)
+    tasks.value = loadTasks().map(normalizeDemoClock).map(normalizeDemoLocale)
     if (tasks.value.length === 0) tasks.value = [demoTask()]
     currentTaskId.value = tasks.value[0].id
     loaded.value = true
@@ -110,20 +128,21 @@ export const useTaskStore = defineStore('task', () => {
 
   function createTask(input: CreateTaskInput): SiteTask {
     assertTaskScope(input.city, input.category)
-    if (!input.name.trim()) throw new Error('任务名不能为空')
+    if (!input.name.trim()) throw new Error(tt('domain.store.nameRequired'))
     if (input.candidates.length < 1 || input.candidates.length > 3) {
-      throw new Error('候选点数量需为 1–3 个')
+      throw new Error(tt('domain.store.candidateCount'))
     }
     const task: SiteTask = {
       id: makeId('task'),
       name: input.name.trim(),
+      nameEn: input.name.trim(),
       city: input.city,
       category: input.category,
       taskType: input.taskType,
       brand: input.brand.trim(),
       createdAt: new Date().toISOString(),
       status: input.saveAsDraft ? 'draft' : 'routed',
-      candidates: input.candidates.map((candidate) => buildCandidate(candidate, input.taskType)),
+      candidates: input.candidates.map((candidate, index) => buildCandidate(candidate, input.taskType, locale(), index)),
       unroutedInputs: normalizeUnroutedInputs(input.unroutedInputs),
     }
     tasks.value = [task, ...tasks.value]
@@ -139,13 +158,13 @@ export const useTaskStore = defineStore('task', () => {
   ): void {
     const task = tasks.value.find((item) => item.id === taskId)
     const candidate = task?.candidates.find((item) => item.id === candidateId)
-    if (!task || !candidate) throw new Error('任务或候选点不存在')
-    if (task.status === 'collecting') throw new TaskStateError('采集进行中，不能修改成本')
+    if (!task || !candidate) throw new Error(tt('domain.store.taskMissing'))
+    if (task.status === 'collecting') throw new TaskStateError(tt('domain.store.collectingCost'))
     if (task.status === 'decided' || task.status === 'archived') {
-      throw new TaskStateError('已决策/已归档任务不能修改成本；如需重做请新建任务')
+      throw new TaskStateError(tt('domain.store.decidedCost'))
     }
-    const cost = validateCost(input)
-    if (!cost.ok) throw new Error(cost.errors.map((item) => item.message).join('；'))
+    const cost = validateCost(input, locale())
+    if (!cost.ok) throw new Error(cost.errors.map((item) => item.message).join(translate(locale(), 'domain.semicolon')))
     candidate.rent = cost.values.rent
     candidate.area = cost.values.area
     candidate.leaseYears = cost.values.leaseYears
@@ -156,13 +175,19 @@ export const useTaskStore = defineStore('task', () => {
   async function collect(taskId: string, candidateId: string): Promise<CollectResult> {
     const task = tasks.value.find((item) => item.id === taskId)
     const candidate = task?.candidates.find((item) => item.id === candidateId)
-    if (!task || !candidate) throw new Error('任务或候选点不存在')
+    if (!task || !candidate) throw new Error(tt('domain.store.taskMissing'))
     if (dataMode.value === 'demo') {
-      return { steps: candidate.steps, calls: 0, notes: ['演示模式不发起网络请求'], budgetExceeded: false }
+      return {
+        steps: candidate.steps,
+        calls: 0,
+        notes: [translate('zh', 'domain.store.demoNoRequest')],
+        notesEn: [translate('en', 'domain.store.demoNoRequest')],
+        budgetExceeded: false,
+      }
     }
-    if (task.status === 'collecting') throw new TaskStateError('任务正在采集，请勿重复触发')
-    if (task.status === 'decided') throw new TaskStateError('已决策任务不能重新采集；如需重做请新建任务')
-    if (task.status === 'archived') throw new TaskStateError('已归档任务不能重新采集')
+    if (task.status === 'collecting') throw new TaskStateError(tt('domain.store.collecting'))
+    if (task.status === 'decided') throw new TaskStateError(tt('domain.store.decidedCollect'))
+    if (task.status === 'archived') throw new TaskStateError(tt('domain.store.archivedCollect'))
     const previous = task.status
     task.status = 'collecting'
     persist()
@@ -183,16 +208,16 @@ export const useTaskStore = defineStore('task', () => {
 
   function markDecided(taskId: string): void {
     const task = tasks.value.find((item) => item.id === taskId)
-    if (!task) throw new TaskStateError('任务不存在')
-    if (task.status !== 'ready') throw new TaskStateError('只有「待判定」任务可以确认结论')
+    if (!task) throw new TaskStateError(tt('domain.store.taskNotFound'))
+    if (task.status !== 'ready') throw new TaskStateError(tt('domain.store.onlyReadyDecide'))
     task.status = 'decided'
     persist()
   }
 
   function archiveTask(taskId: string): void {
     const task = tasks.value.find((item) => item.id === taskId)
-    if (!task) throw new TaskStateError('任务不存在')
-    if (task.status !== 'decided') throw new TaskStateError('只有「已决策」任务可以归档')
+    if (!task) throw new TaskStateError(tt('domain.store.taskNotFound'))
+    if (task.status !== 'decided') throw new TaskStateError(tt('domain.store.onlyDecidedArchive'))
     task.status = 'archived'
     persist()
   }

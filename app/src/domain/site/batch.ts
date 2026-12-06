@@ -1,4 +1,6 @@
 import type { BatchOutcome, CandidateSite, SiteEvaluation } from './types'
+import { pick } from './labels'
+import { translate } from '@/i18n/translate'
 
 export interface CandidateEvaluation {
   candidate: CandidateSite
@@ -18,7 +20,13 @@ function portfolioScore(candidate: CandidateSite, evaluation: SiteEvaluation): n
  */
 export function evaluateBatch(items: CandidateEvaluation[]): BatchOutcome {
   if (items.length === 0) {
-    return { kind: 'mixed', headline: '无候选点', detail: '至少添加一个候选点后再判定' }
+    return {
+      kind: 'mixed',
+      headline: translate('zh', 'domain.batch.noCandidates'),
+      headlineEn: translate('en', 'domain.batch.noCandidates'),
+      detail: translate('zh', 'domain.batch.noCandidatesDetail'),
+      detailEn: translate('en', 'domain.batch.noCandidatesDetail'),
+    }
   }
 
   const verdicts = items.map((item) => item.evaluation.verdict)
@@ -26,8 +34,10 @@ export function evaluateBatch(items: CandidateEvaluation[]): BatchOutcome {
   if (verdicts.every((verdict) => verdict === 'drop')) {
     return {
       kind: 'batch_invalid',
-      headline: '整批不成立',
-      detail: '所有候选点都存在硬门槛不通过；不要从失败项里选「相对最好」，应换址重做。',
+      headline: translate('zh', 'domain.batch.invalid'),
+      headlineEn: translate('en', 'domain.batch.invalid'),
+      detail: translate('zh', 'domain.batch.invalidDetail'),
+      detailEn: translate('en', 'domain.batch.invalidDetail'),
     }
   }
 
@@ -36,14 +46,18 @@ export function evaluateBatch(items: CandidateEvaluation[]): BatchOutcome {
     if (allLow) {
       return {
         kind: 'batch_insufficient',
-        headline: '暂停判断',
-        detail: '所有候选点置信度过低；先补数据，再做组合选择。',
+        headline: translate('zh', 'domain.batch.pause'),
+        headlineEn: translate('en', 'domain.batch.pause'),
+        detail: translate('zh', 'domain.batch.pauseDetail'),
+        detailEn: translate('en', 'domain.batch.pauseDetail'),
       }
     }
     return {
       kind: 'batch_supplement',
-      headline: '整批待补证',
-      detail: '所有候选点都需要补证；按缺口清单逐项收集后再判。',
+      headline: translate('zh', 'domain.batch.supplement'),
+      headlineEn: translate('en', 'domain.batch.supplement'),
+      detail: translate('zh', 'domain.batch.supplementDetail'),
+      detailEn: translate('en', 'domain.batch.supplementDetail'),
     }
   }
 
@@ -52,20 +66,27 @@ export function evaluateBatch(items: CandidateEvaluation[]): BatchOutcome {
       .map(({ candidate, evaluation }) => ({
         id: candidate.id,
         name: candidate.name,
+        nameEn: pick(candidate.name, candidate.nameEn, 'en'),
         score: Number(portfolioScore(candidate, evaluation).toFixed(1)),
       }))
       .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
     return {
       kind: 'portfolio',
-      headline: '全部可开，按组合优先级取舍',
-      detail: `按硬门槛通过数、证据覆盖率与租金成本排序；首选「${ranked[0].name}」。`,
+      headline: translate('zh', 'domain.batch.portfolio'),
+      headlineEn: translate('en', 'domain.batch.portfolio'),
+      detail: translate('zh', 'domain.batch.portfolioDetail', { name: ranked[0].name }),
+      detailEn: translate('en', 'domain.batch.portfolioDetail', {
+        name: pick(ranked[0].name, ranked[0].nameEn, 'en'),
+      }),
       ranked,
     }
   }
 
   return {
     kind: 'mixed',
-    headline: '逐点处理',
-    detail: '存在不同结论；按每个点的「开/补/弃」分别执行，不做整批捆绑。',
+    headline: translate('zh', 'domain.batch.mixed'),
+    headlineEn: translate('en', 'domain.batch.mixed'),
+    detail: translate('zh', 'domain.batch.mixedDetail'),
+    detailEn: translate('en', 'domain.batch.mixedDetail'),
   }
 }

@@ -4,12 +4,15 @@ import { useTaskStore } from '@/stores/task'
 import { evaluateTask } from '@/domain/site/task-clock'
 import { evaluateBatch } from '@/domain/site/batch'
 import { buildReport } from '@/domain/site/report'
-import { DATA_MODE_LABEL } from '@/domain/site/constants'
+import { dataModeLabel } from '@/domain/site/labels'
+import type { DataMode } from '@/domain/site/types'
+import { useLocale } from '@/i18n/useLocale'
 import { ElMessage } from 'element-plus'
 import { UNVERIFIED_LICENSE, fetchLicense, type LicenseInfo } from '@/services/license'
 
 const props = defineProps<{ id: string }>()
 const store = useTaskStore()
+const { locale, t } = useLocale()
 const license = ref<LicenseInfo>(UNVERIFIED_LICENSE)
 
 const task = computed(() => store.tasks.find((item) => item.id === props.id) ?? null)
@@ -27,7 +30,9 @@ const batch = computed(() => {
   )
 })
 const baseReport = computed(() =>
-  task.value ? buildReport(task.value, evaluations.value, batch.value, task.value.unroutedInputs) : null,
+  task.value
+    ? buildReport(task.value, evaluations.value, batch.value, task.value.unroutedInputs, new Date(), locale.value)
+    : null,
 )
 
 /** 许可未验时强制水印：即便报告本身全是实时数据，也不能冒充可交付件。 */
@@ -46,14 +51,14 @@ const watermarkReason = computed<'none' | 'frozen' | 'license'>(() => {
   return license.value.watermarkRequired ? 'license' : 'none'
 })
 const watermarkLabel = computed(() => {
-  if (watermarkReason.value === 'frozen') return '含冻结样例'
-  if (watermarkReason.value === 'license') return '演示水印（许可未验）'
-  return '无水印'
+  if (watermarkReason.value === 'frozen') return t('report.watermarkFrozen')
+  if (watermarkReason.value === 'license') return t('report.watermarkLicense')
+  return t('report.watermarkNone')
 })
 const licenseHint = computed(() => {
   if (license.value.status === 'verified') return ''
-  if (license.value.status === 'demo') return '演示许可：可出带水印样张，不可交付付费客户'
-  return '许可未验证：仅可内部演示，商用导出已锁定'
+  if (license.value.status === 'demo') return t('report.licenseDemoHint')
+  return t('report.licenseUnverifiedHint')
 })
 
 onMounted(async () => {
@@ -64,7 +69,7 @@ const modes = computed(() => {
   if (!report.value) return []
   return Object.entries(report.value.dataModeSummary)
     .filter(([, count]) => count > 0)
-    .map(([mode, count]) => `${DATA_MODE_LABEL[mode as keyof typeof DATA_MODE_LABEL]} ${count}`)
+    .map(([mode, count]) => `${dataModeLabel(mode as DataMode, locale.value)} ${count}`)
 })
 
 function print() {
@@ -85,7 +90,7 @@ async function exportPdf() {
     })
     if (!res.ok) {
       const detail = await res.json().catch(() => null)
-      throw new Error(detail && detail.reason ? detail.reason : `PDF 导出失败（HTTP ${res.status}）`)
+      throw new Error(detail && detail.reason ? detail.reason : t('report.pdfHttp', { status: res.status }))
     }
     const blob = await res.blob()
     const url = URL.createObjectURL(blob)
@@ -94,9 +99,9 @@ async function exportPdf() {
     link.download = `${report.value.taskName}-${report.value.reportVersion}.pdf`
     link.click()
     URL.revokeObjectURL(url)
-    ElMessage.success('PDF 已导出')
+    ElMessage.success(t('report.pdfDone'))
   } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : 'PDF 导出失败')
+    ElMessage.error(err instanceof Error ? err.message : t('report.pdfFailed'))
   } finally {
     exporting.value = false
   }
@@ -106,32 +111,32 @@ async function exportPdf() {
 <template>
   <main v-if="report" class="page report-page">
     <div class="report-toolbar no-print">
-      <router-link :to="`/workbench/${id}`">← 返回工作台</router-link>
+      <router-link :to="`/workbench/${id}`">← {{ t('report.back') }}</router-link>
       <div class="toolbar-actions">
         <span v-if="licenseHint" class="license-hint">{{ licenseHint }}</span>
-        <el-button @click="print">打印（演示）</el-button>
-        <el-tooltip :disabled="canCommercialExport" content="许可未验证，商用 PDF 导出已锁定">
+        <el-button @click="print">{{ t('report.print') }}</el-button>
+        <el-tooltip :disabled="canCommercialExport" :content="t('report.exportLocked')">
           <span>
-            <el-button type="primary" :disabled="!canCommercialExport" @click="exportPdf">导出 PDF</el-button>
+            <el-button type="primary" :disabled="!canCommercialExport" @click="exportPdf">{{ t('report.export') }}</el-button>
           </span>
         </el-tooltip>
       </div>
     </div>
 
     <article class="sheet">
-      <div v-if="report.demoWatermark" class="watermark">演示数据 · 不得用于付费交付</div>
+      <div v-if="report.demoWatermark" class="watermark">{{ t('report.watermarkText') }}</div>
 
       <header class="report-head">
         <div>
-          <p class="eyebrow">选址尽调报告 · {{ report.reportVersion }}</p>
+          <p class="eyebrow">{{ t('report.eyebrow', { version: report.reportVersion }) }}</p>
           <h1>{{ report.taskName }}</h1>
           <p class="muted">
             {{ report.cityLabel }} · {{ report.categoryLabel }} · {{ report.taskTypeLabel }}
           </p>
         </div>
         <div class="meta">
-          <span>生成时间</span>
-          <strong>{{ new Date(report.generatedAt).toLocaleString('zh-CN') }}</strong>
+          <span>{{ t('report.generatedAt') }}</span>
+          <strong>{{ new Date(report.generatedAt).toLocaleString(locale === 'en' ? 'en-US' : 'zh-CN') }}</strong>
         </div>
       </header>
 
@@ -148,16 +153,13 @@ async function exportPdf() {
       </section>
 
       <footer class="report-foot">
-        <p>
-          本报告由选址工作台生成；空间事实来自高德地图，气候数据来自 Open-Meteo/气候工具箱，成本由客户提供。
-          报告不构成营收保证或投资建议。
-        </p>
+        <p>{{ t('report.footer') }}</p>
       </footer>
     </article>
   </main>
 
   <main v-else class="page">
-    <p>报告不存在。 <router-link to="/tasks">返回列表</router-link></p>
+    <p>{{ t('report.missing') }} <router-link to="/tasks">{{ t('report.backList') }}</router-link></p>
   </main>
 </template>
 

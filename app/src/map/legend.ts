@@ -1,4 +1,6 @@
-import type { CandidateSite, DataMode, Evidence, StepId, StepResult } from '@/domain/site/types'
+import type { CandidateSite, DataMode, Evidence, StepId, StepResult, LocaleLike } from '@/domain/site/types'
+import { pick } from '@/domain/site/labels'
+import { translate } from '@/i18n/translate'
 import { TRADE_AREA } from '@/domain/site/constants'
 
 export type LegendReason = 'NO_GEOMETRY' | 'PROXY_CIRCLE' | 'INVALID_COORD' | 'OVERLAY_ERROR' | null
@@ -8,6 +10,7 @@ export interface LegendItem {
   kind: 'candidate' | 'competition' | 'trade_area' | 'access'
   label: string
   source: string
+  sourceEn?: string
   asOf: string | null
   dataMode: DataMode
   proxy: boolean
@@ -72,13 +75,20 @@ export function polygonGeometry(candidate: CandidateSite, id: StepId): Array<[nu
   return null
 }
 
-function base(candidate: CandidateSite, kind: LegendItem['kind'], id: StepId, label: string, reason: LegendReason): LegendItem {
+function base(
+  candidate: CandidateSite,
+  kind: LegendItem['kind'],
+  id: StepId,
+  label: string,
+  reason: LegendReason,
+): LegendItem {
   const evidence = firstEvidence(candidate, id)
   return {
     id: `${kind}:${candidate.id}`,
     kind,
     label,
-    source: evidence?.source || (kind === 'candidate' ? '客户输入' : '未采集'),
+    source: evidence?.source || translate('zh', kind === 'candidate' ? 'map.sourceClient' : 'map.sourceMissing'),
+    sourceEn: evidence?.sourceEn || translate('en', kind === 'candidate' ? 'map.sourceClient' : 'map.sourceMissing'),
     asOf: evidence?.asOf || null,
     dataMode: evidence?.dataMode || 'unreachable',
     proxy: evidence?.proxy === true,
@@ -90,7 +100,10 @@ function base(candidate: CandidateSite, kind: LegendItem['kind'], id: StepId, la
  * 图例模型：逐项给出「画了什么 / 为什么没画」。
  * 缺口不隐藏、不折算成 0，直接进图例与报告口径。
  */
-export function buildLegend(items: Array<{ candidate: CandidateSite; verdict: string }>): LegendItem[] {
+export function buildLegend(
+  items: Array<{ candidate: CandidateSite; verdict: string }>,
+  locale: LocaleLike = 'zh',
+): LegendItem[] {
   const legend: LegendItem[] = []
   for (const { candidate } of items) {
     const anchor = validLngLat(candidate.lngLat)
@@ -99,14 +112,18 @@ export function buildLegend(items: Array<{ candidate: CandidateSite; verdict: st
     const accessLine = stepOf(candidate, 'access')?.evidence.some(
       (item) => item.geometry?.type === 'LineString',
     ) === true
+    const competitionStep = stepOf(candidate, 'competition')
+    const accessStep = stepOf(candidate, 'access')
 
-    legend.push(base(candidate, 'candidate', 'anchor', candidate.name, anchor ? null : 'INVALID_COORD'))
+    legend.push(base(candidate, 'candidate', 'anchor', pick(candidate.name, candidate.nameEn, locale), anchor ? null : 'INVALID_COORD'))
     legend.push(
       base(
         candidate,
         'trade_area',
         'trade_area',
-        tradePolygon ? '商圈边界' : `商圈（${TRADE_AREA.radius.toLocaleString('en-US')} m 代理圆）`,
+        tradePolygon
+          ? translate(locale, 'map.tradeBoundary')
+          : translate(locale, 'map.tradeProxy', { radius: TRADE_AREA.radius.toLocaleString('en-US') }),
         tradePolygon ? null : 'PROXY_CIRCLE',
       ),
     )
@@ -115,11 +132,20 @@ export function buildLegend(items: Array<{ candidate: CandidateSite; verdict: st
         candidate,
         'competition',
         'competition',
-        stepOf(candidate, 'competition')?.summary || '竞争',
+        pick(competitionStep?.summary, competitionStep?.summaryEn, locale) ||
+          translate(locale, 'map.fallbackCompetition'),
         competitorPoints.length > 0 ? null : 'NO_GEOMETRY',
       ),
     )
-    legend.push(base(candidate, 'access', 'access', stepOf(candidate, 'access')?.summary || '可达', accessLine ? null : 'NO_GEOMETRY'))
+    legend.push(
+      base(
+        candidate,
+        'access',
+        'access',
+        pick(accessStep?.summary, accessStep?.summaryEn, locale) || translate(locale, 'map.fallbackAccess'),
+        accessLine ? null : 'NO_GEOMETRY',
+      ),
+    )
   }
   return legend
 }

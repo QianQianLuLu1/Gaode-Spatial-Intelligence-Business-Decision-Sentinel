@@ -23,6 +23,7 @@ const HTML = existsSync(join(ROOT, 'index.html'))
 const OUT_DIR = join(ROOT, 'app', 'public', 'demo');
 const GEO_OUT = join(OUT_DIR, 'world.geojson');
 const CITIES_OUT = join(OUT_DIR, 'cities.json');
+const I18N_SOURCE = join(ROOT, 'work', 'demo-i18n.json');
 const CHECK_ONLY = process.argv.includes('--check');
 const MAX_GEO_BYTES = 900 * 1024;
 const MIN_FEATURES = 170;
@@ -84,9 +85,10 @@ export function buildGeo(source) {
   };
 }
 
-function buildCities(source) {
+function buildCities(source, overlay) {
   const cities = (source && source.cities) || [];
   if (!cities.length) throw new Error('#data-cities 没有城市');
+  const translations = new Map((overlay?.cities || []).map((item) => [item.id, item]));
   const cleaned = cities.map((city) => {
     if (!Number.isFinite(city.lat) || !Number.isFinite(city.lon)) {
       throw new Error(`城市「${city.zh || city.id}」坐标非法`);
@@ -94,9 +96,14 @@ function buildCities(source) {
     if (city.lat < -90 || city.lat > 90 || city.lon < -180 || city.lon > 180) {
       throw new Error(`城市「${city.zh || city.id}」坐标越界`);
     }
-    return city;
+    const tr = translations.get(city.id);
+    if (!tr) throw new Error(`城市「${city.zh || city.id}」缺少英文覆盖条目`);
+    const { curEn, id: _id, ...rest } = tr;
+    const merged = { ...city, ...rest };
+    if (curEn) merged.cur = { ...city.cur, en: curEn };
+    return merged;
   });
-  return { exhibition: source.exhibition || {}, cities: cleaned };
+  return { exhibition: { ...(source.exhibition || {}), ...(overlay?.exhibition || {}) }, cities: cleaned };
 }
 
 async function writeOrCheck(path, value) {
@@ -113,8 +120,9 @@ async function writeOrCheck(path, value) {
 
 async function main() {
   const html = await readFile(HTML, 'utf8');
+  const overlay = JSON.parse(await readFile(I18N_SOURCE, 'utf8'));
   const geo = buildGeo(jsonBlock(html, 'data-geo'));
-  const cities = buildCities(jsonBlock(html, 'data-cities'));
+  const cities = buildCities(jsonBlock(html, 'data-cities'), overlay);
 
   const geoText = JSON.stringify(geo);
   const geoBytes = Buffer.byteLength(geoText);

@@ -3,7 +3,16 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useTaskStore } from '@/stores/task'
-import { CATEGORY_LABEL, SITE_BUDGET, STATUS_LABEL, TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '@/domain/site/constants'
+import {
+  categoryLabel,
+  pick,
+  statusLabel,
+  taskStatusLabel,
+  taskTypeLabel,
+  verdictShort,
+} from '@/domain/site/labels'
+import { SITE_BUDGET } from '@/domain/site/constants'
+import { useLocale } from '@/i18n/useLocale'
 import type { StepId } from '@/domain/site/types'
 import StepRail from '@/components/StepRail.vue'
 import VerdictCard from '@/components/VerdictCard.vue'
@@ -14,12 +23,14 @@ import BudgetBar from '@/components/BudgetBar.vue'
 const props = defineProps<{ id: string }>()
 const store = useTaskStore()
 const router = useRouter()
+const { locale, t } = useLocale()
 
 store.load()
 store.selectTask(props.id)
 if (store.currentTaskId !== props.id) store.currentTaskId = props.id
 
 const task = computed(() => store.currentTask)
+const taskName = computed(() => (task.value ? pick(task.value.name, task.value.nameEn, locale.value) : ''))
 const activeId = ref('')
 const selectedStepId = ref<StepId | null>(null)
 const drawerOpen = ref(false)
@@ -74,22 +85,27 @@ function openEvidence() {
 async function runCollect() {
   if (!task.value || !activeCandidate.value) return
   if (store.dataMode === 'demo') {
-    ElMessage.warning('演示模式不发起网络请求；请切换到「实时采集」。')
+    ElMessage.warning(t('workbench.demoNoRequest'))
     return
   }
   collecting.value = true
   try {
     const result = await store.collect(task.value.id, activeCandidate.value.id)
     lastCalls.value = result.calls
-    const gaps = result.steps.filter((step) => step.status === 'unknown').map((step) => step.label)
+    const gaps = result.steps
+      .filter((step) => step.status === 'unknown')
+      .map((step) => pick(step.label, step.labelEn, locale.value))
     if (result.notes.length > 0 || result.budgetExceeded || gaps.length > 0) {
-      const detail = result.notes.join('；') || `待补证：${gaps.join('、')}`
-      ElMessage.warning(`采集完成：${result.calls} 次调用；${detail}`)
+      const notes = locale.value === 'en' && result.notesEn ? result.notesEn : result.notes
+      const detail = notes.join(t('domain.semicolon')) || t('workbench.pendingEvidence', {
+        steps: gaps.join(locale.value === 'en' ? ', ' : '、'),
+      })
+      ElMessage.warning(t('workbench.collectDoneWith', { calls: result.calls, detail }))
     } else {
-      ElMessage.success(`采集完成：${result.calls} 次调用`)
+      ElMessage.success(t('workbench.collectDone', { calls: result.calls }))
     }
   } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : '采集失败')
+    ElMessage.error(err instanceof Error ? err.message : t('workbench.collectFailed'))
   } finally {
     collecting.value = false
   }
@@ -114,9 +130,9 @@ function saveCost() {
       leaseYears: num(costForm.leaseYears),
     })
     costVisible.value = false
-    ElMessage.success('成本已更新')
+    ElMessage.success(t('workbench.costUpdated'))
   } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : '成本校验失败')
+    ElMessage.error(err instanceof Error ? err.message : t('workbench.costFailed'))
   }
 }
 
@@ -124,9 +140,9 @@ function markDecided() {
   if (!task.value) return
   try {
     store.markDecided(task.value.id)
-    ElMessage.success('结论已确认，任务进入「已决策」')
+    ElMessage.success(t('workbench.decided'))
   } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : '状态流转失败')
+    ElMessage.error(err instanceof Error ? err.message : t('workbench.stateFailed'))
   }
 }
 
@@ -134,9 +150,9 @@ function archive() {
   if (!task.value) return
   try {
     store.archiveTask(task.value.id)
-    ElMessage.success('任务已归档')
+    ElMessage.success(t('workbench.archived'))
   } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : '状态流转失败')
+    ElMessage.error(err instanceof Error ? err.message : t('workbench.stateFailed'))
   }
 }
 </script>
@@ -144,22 +160,22 @@ function archive() {
 <template>
   <main v-if="task" class="page workbench">
     <div class="crumb no-print">
-      <router-link to="/tasks">← 任务列表</router-link>
+      <router-link to="/tasks">← {{ t('workbench.backTasks') }}</router-link>
       <span>/</span>
-      <span>{{ task.name }}</span>
+      <span>{{ taskName }}</span>
     </div>
 
     <div class="page-head">
       <div>
         <h2>
-          {{ task.name }}
-          <span class="tag" :class="statusTone">{{ TASK_STATUS_LABEL[task.status] }}</span>
+          {{ taskName }}
+          <span class="tag" :class="statusTone">{{ taskStatusLabel(task.status, locale) }}</span>
         </h2>
         <p>
-          {{ CATEGORY_LABEL[task.category] }} · {{ TASK_TYPE_LABEL[task.taskType] }} ·
-          {{ task.candidates.length }} 个候选
-          <span v-if="store.dataMode === 'demo'" class="tag tag-warn">演示数据</span>
-          <span v-if="task.asOf" class="tag tag-warn">冻结样例 · 截至 {{ task.asOf.slice(5, 10) }}</span>
+          {{ categoryLabel(task.category, locale) }} · {{ taskTypeLabel(task.taskType, locale) }} ·
+          {{ t('workbench.candidates', { count: task.candidates.length }) }}
+          <span v-if="store.dataMode === 'demo'" class="tag tag-warn">{{ t('workbench.demoData') }}</span>
+          <span v-if="task.asOf" class="tag tag-warn">{{ t('workbench.frozen', { date: task.asOf.slice(5, 10) }) }}</span>
         </p>
       </div>
       <div class="head-actions">
@@ -169,26 +185,26 @@ function archive() {
           type="success"
           @click="markDecided"
         >
-          确认结论
+          {{ t('workbench.confirm') }}
         </el-button>
-        <el-button v-if="task.status === 'decided'" @click="archive">归档</el-button>
+        <el-button v-if="task.status === 'decided'" @click="archive">{{ t('workbench.archive') }}</el-button>
         <el-button :loading="collecting" :disabled="task.status === 'archived'" @click="runCollect">
-          采集当前候选
+          {{ t('workbench.collect') }}
         </el-button>
-        <el-button type="primary" @click="router.push(`/report/${task.id}`)">生成报告</el-button>
+        <el-button type="primary" @click="router.push(`/report/${task.id}`)">{{ t('workbench.report') }}</el-button>
       </div>
     </div>
 
     <section class="batch" :class="`batch-${batchTone}`">
       <div>
         <span class="tag" :class="batchTone === 'go' ? 'tag-go' : batchTone === 'drop' ? 'tag-drop' : 'tag-warn'">
-          批次
+          {{ t('workbench.batch') }}
         </span>
-        <strong>{{ store.batch.headline }}</strong>
+        <strong>{{ pick(store.batch.headline, store.batch.headlineEn, locale) }}</strong>
       </div>
-      <p>{{ store.batch.detail }}</p>
+      <p>{{ pick(store.batch.detail, store.batch.detailEn, locale) }}</p>
       <ul v-if="store.batch.ranked">
-        <li v-for="item in store.batch.ranked" :key="item.id">{{ item.name }} · {{ item.score }}</li>
+        <li v-for="item in store.batch.ranked" :key="item.id">{{ pick(item.name, item.nameEn, locale) }} · {{ item.score }}</li>
       </ul>
     </section>
 
@@ -201,7 +217,7 @@ function archive() {
         :class="{ active: candidate.id === activeId }"
         @click="selectCandidate(candidate.id)"
       >
-        <span>{{ candidate.name }}</span>
+        <span>{{ pick(candidate.name, candidate.nameEn, locale) }}</span>
         <span
           class="tag"
           :class="
@@ -212,23 +228,26 @@ function archive() {
                 : 'tag-warn'
           "
         >
-          {{ verdicts[candidate.id] === 'go' ? '可谈' : verdicts[candidate.id] === 'drop' ? '放弃' : '补证' }}
+          {{ verdictShort(verdicts[candidate.id] ?? 'supplement', locale) }}
         </span>
       </button>
     </div>
 
     <div v-if="activeCandidate && evaluation" class="work-grid">
       <aside class="rail-col card">
-        <h4>步骤轨</h4>
+        <h4>{{ t('workbench.steps') }}</h4>
         <StepRail :steps="activeCandidate.steps" :selected="selectedStepId" @select="selectedStepId = $event" />
         <div class="cost-box">
           <button type="button" class="cost-head" @click="openCost">
-            <span>成本</span>
-            <span class="hint">编辑</span>
+            <span>{{ t('workbench.cost') }}</span>
+            <span class="hint">{{ t('workbench.edit') }}</span>
           </button>
           <p class="mono">
-            租金 {{ activeCandidate.rent ?? '—' }} · 面积 {{ activeCandidate.area ?? '—' }} · 租期
-            {{ activeCandidate.leaseYears ?? '—' }}
+            {{ t('workbench.costSummary', {
+              rent: activeCandidate.rent ?? '—',
+              area: activeCandidate.area ?? '—',
+              years: activeCandidate.leaseYears ?? '—',
+            }) }}
           </p>
         </div>
       </aside>
@@ -238,19 +257,28 @@ function archive() {
 
         <article v-if="selectedStep" class="step-card card">
           <header>
-            <h4>{{ selectedStep.label }} · {{ STATUS_LABEL[selectedStep.status] }}</h4>
+            <h4>
+              {{ pick(selectedStep.label, selectedStep.labelEn, locale) }} ·
+              {{ statusLabel(selectedStep.status, locale) }}
+            </h4>
             <el-button size="small" :disabled="selectedStep.evidence.length === 0" @click="openEvidence">
-              查看证据（{{ selectedStep.evidence.length }}）
+              {{ t('workbench.viewEvidence', { count: selectedStep.evidence.length }) }}
             </el-button>
           </header>
-          <p>{{ selectedStep.summary }}</p>
-          <p v-if="selectedStep.blocker" class="blocker">阻断：{{ selectedStep.blocker }}</p>
+          <p>{{ pick(selectedStep.summary, selectedStep.summaryEn, locale) }}</p>
+          <p v-if="selectedStep.blocker" class="blocker">
+            {{ t('workbench.blocker', { blocker: pick(selectedStep.blocker, selectedStep.blockerEn, locale) }) }}
+          </p>
         </article>
 
         <article class="notes card">
-          <h4>采集说明</h4>
+          <h4>{{ t('workbench.collectionNotes') }}</h4>
           <p class="hint">
-            单点预算 {{ SITE_BUDGET }} 次（当前批次 {{ task.candidates.length }} 点，合计上限 {{ task.candidates.length * SITE_BUDGET }} 次）；失败项转为「补证」，不写 0、不写空数组。
+            {{ t('workbench.collectionBudget', {
+              budget: SITE_BUDGET,
+              sites: task.candidates.length,
+              total: task.candidates.length * SITE_BUDGET,
+            }) }}
           </p>
         </article>
       </section>
@@ -262,21 +290,21 @@ function archive() {
 
     <EvidenceDrawer v-model="drawerOpen" :candidate="activeCandidate" :step="selectedStep" />
 
-    <el-dialog v-model="costVisible" title="编辑成本" width="420px">
+    <el-dialog v-model="costVisible" :title="t('workbench.editCost')" width="420px">
       <div class="cost-form">
-        <label>租金（元/月，0–200,000）<el-input v-model="costForm.rent" /></label>
-        <label>面积（㎡，10–2,000）<el-input v-model="costForm.area" /></label>
-        <label>租期（年，1–10）<el-input v-model="costForm.leaseYears" /></label>
+        <label>{{ t('workbench.costRent') }}<el-input v-model="costForm.rent" /></label>
+        <label>{{ t('workbench.costArea') }}<el-input v-model="costForm.area" /></label>
+        <label>{{ t('workbench.costYears') }}<el-input v-model="costForm.leaseYears" /></label>
       </div>
       <template #footer>
-        <el-button @click="costVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveCost">保存</el-button>
+        <el-button @click="costVisible = false">{{ t('workbench.cancel') }}</el-button>
+        <el-button type="primary" @click="saveCost">{{ t('workbench.save') }}</el-button>
       </template>
     </el-dialog>
   </main>
 
   <main v-else class="page">
-    <p>任务不存在。 <router-link to="/tasks">返回列表</router-link></p>
+    <p>{{ t('workbench.missingTask') }} <router-link to="/tasks">{{ t('workbench.backList') }}</router-link></p>
   </main>
 </template>
 

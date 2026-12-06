@@ -1,5 +1,7 @@
-import type { CandidateSite, Verdict } from '@/domain/site/types'
+import type { CandidateSite, LocaleLike, Verdict } from '@/domain/site/types'
 import { TRADE_AREA } from '@/domain/site/constants'
+import { pick, verdictShort } from '@/domain/site/labels'
+import { translate } from '@/i18n/translate'
 import type { MapHandle } from './map'
 import { buildLegend, pointGeometries, polygonGeometry, validLngLat, type LegendItem } from './legend'
 
@@ -7,12 +9,6 @@ const COLORS: Record<Verdict, string> = {
   go: '#1f8f5f',
   supplement: '#c6861a',
   drop: '#b9473f',
-}
-
-const LABELS: Record<Verdict, string> = {
-  go: '可谈',
-  supplement: '补证',
-  drop: '放弃',
 }
 
 export interface OverlayItem {
@@ -39,9 +35,14 @@ export interface OverlayRenderResult {
  * - 商圈有 Polygon 画面，否则沿用 1,000 m 代理圆（图例记 PROXY_CIRCLE）；
  * - 单个覆盖物异常只影响它自己，其余继续画。
  */
-export function renderOverlays(handle: MapHandle, items: OverlayItem[], selectedId: string | null): OverlayRenderResult {
+export function renderOverlays(
+  handle: MapHandle,
+  items: OverlayItem[],
+  selectedId: string | null,
+  locale: LocaleLike = 'zh',
+): OverlayRenderResult {
   const { map, AMap } = handle
-  const legend = buildLegend(items)
+  const legend = buildLegend(items, locale)
   const counts: OverlayCounts = { marker: 0, circle: 0, polyline: 0, polygon: 0 }
   map.clearMap()
 
@@ -56,14 +57,15 @@ export function renderOverlays(handle: MapHandle, items: OverlayItem[], selected
       if (target) target.reason = reason
     }
 
+    const name = pick(candidate.name, candidate.nameEn, locale)
     if (center) {
       try {
         const marker = new AMap.Marker({
           position: center,
-          title: candidate.name,
+          title: name,
           zIndex: selected ? 120 : 100,
           content: `<div class="amap-site-marker" style="--site-color:${color}">
-            <strong>${candidate.name}</strong><span>${LABELS[verdict]}</span>
+            <strong>${name}</strong><span>${verdictShort(verdict, locale)}</span>
           </div>`,
           anchor: 'bottom-center',
         })
@@ -113,7 +115,7 @@ export function renderOverlays(handle: MapHandle, items: OverlayItem[], selected
         const competitor = new AMap.Marker({
           position: point,
           zIndex: 90,
-          content: `<div class="amap-competitor-dot" style="--site-color:${color}" title="同类门店（证据点）"></div>`,
+          content: `<div class="amap-competitor-dot" style="--site-color:${color}" title="${translate(locale, 'map.competitorTitle')}"></div>`,
           anchor: 'center',
         })
         competitor.setMap(map)

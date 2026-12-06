@@ -3,6 +3,8 @@ import { validateCost } from '@/domain/site/cost'
 import { ACCESS, COMPETITION, MALL_DISTANCE, SITE_BUDGET, TRADE_AREA } from '@/domain/site/constants'
 import { evaluateSite } from '@/domain/site/evaluate-site'
 import { hashPayload } from '@/domain/site/evidence'
+import { translate } from '@/i18n/translate'
+import type { LocaleLike } from '@/domain/site/types'
 import type {
   CandidateSite,
   Category,
@@ -15,10 +17,20 @@ import type {
 import { AmapError, callAmapTool, type AmapToolResult } from './amap'
 import { ClimateError, fetchFlood, fetchHeat } from './climate'
 
+type Bi = { zh: string; en: string }
+
+function bi(key: string, params: Record<string, string | number> = {}): Bi {
+  return { zh: translate('zh', key, params), en: translate('en', key, params) }
+}
+
 export class BudgetExceededError extends Error {
+  readonly messageEn: string
+
   constructor(limit: number) {
-    super(`单点调用预算 ${limit} 次已用尽`)
+    const zh = translate('zh', 'domain.collect.budget', { limit })
+    super(zh)
     this.name = 'BudgetExceededError'
+    this.messageEn = translate('en', 'domain.collect.budget', { limit })
   }
 }
 
@@ -26,12 +38,20 @@ export interface CollectResult {
   steps: StepResult[]
   calls: number
   notes: string[]
+  /** 采集说明同时返回英文，避免切语言后重采。旧调用可缺省。 */
+  notesEn?: string[]
   budgetExceeded: boolean
 }
 
 interface CollectOptions {
   budgetPerSite?: number
   now?: Date
+}
+
+interface Hub {
+  name: string
+  nameEn: string
+  location: [number, number]
 }
 
 function coordOf(value: unknown): [number, number] | null {
@@ -55,13 +75,16 @@ function haversine(a: [number, number], b: [number, number]): number {
   return 2 * R * Math.asin(Math.sqrt(s))
 }
 
-function firstPoi(data: unknown): { name: string; location: [number, number] | null } | null {
+function firstPoi(data: unknown): { name: string; nameEn: string; location: [number, number] | null } | null {
   if (!data || typeof data !== 'object') return null
   const pois = (data as { pois?: unknown }).pois
   if (!Array.isArray(pois) || pois.length === 0) return null
   const poi = pois[0] as { name?: unknown; location?: unknown }
+  const name = typeof poi.name === 'string' ? poi.name : '最近枢纽'
   return {
-    name: typeof poi.name === 'string' ? poi.name : '最近枢纽',
+    name,
+    /* 数据源的 POI 专名保留原文；兜底名才翻译。 */
+    nameEn: typeof poi.name === 'string' ? poi.name : 'Nearest hub',
     location: coordOf(poi.location),
   }
 }
@@ -99,16 +122,20 @@ function setStep(
   steps: StepResult[],
   id: StepId,
   status: StepResult['status'],
-  summary: string,
+  summary: Bi,
   evidence: Evidence[] = [],
-  blocker?: string,
+  blocker?: Bi,
 ): void {
   const step = steps.find((item) => item.id === id)
   if (!step) return
   step.status = status
-  step.summary = summary
+  step.summary = summary.zh
+  step.summaryEn = summary.en
   step.evidence = evidence
-  if (blocker) step.blocker = blocker
+  if (blocker) {
+    step.blocker = blocker.zh
+    step.blockerEn = blocker.en
+  }
 }
 
 /** 商场父级距离分级；抽成纯函数便于锁边界，避免测试依赖浮点距离。 */
@@ -130,8 +157,14 @@ export async function collectLive(
   const budget = options.budgetPerSite ?? SITE_BUDGET
   const steps = routeTask(taskType)
   const notes: string[] = []
+  const notesEn: string[] = []
   let calls = 0
   let budgetExceeded = false
+
+  function note(zh: string, en: string): void {
+    notes.push(zh)
+    notesEn.push(en)
+  }
 
   async function call<T>(tool: string, args: Record<string, unknown>): Promise<AmapToolResult<T>> {
     if (calls >= budget) {
@@ -145,7 +178,7 @@ export async function collectLive(
   function evidenceOf<T>(
     stepId: StepId,
     tool: string,
-    label: string,
+    label: Bi,
     result: AmapToolResult<T>,
     geometry?: Evidence['geometry'],
     proxy = false,
@@ -154,9 +187,11 @@ export async function collectLive(
     return {
       id: `${base.id}-${stepId}-${calls}`,
       stepId,
-      source: '高德 MCP',
+      source: translate('zh', 'domain.collect.sourceAmap'),
+      sourceEn: translate('en', 'domain.collect.sourceAmap'),
       tool,
-      label,
+      label: label.zh,
+      labelEn: label.en,
       asOf: asOf || result.fetchedAt || now.toISOString(),
       dataMode: result.dataMode,
       proxy,
@@ -165,47 +200,92 @@ export async function collectLive(
     }
   }
 
+  function reasonOf(err: unknown, fallback: Bi): Bi {
+    if (err instanceof BudgetExceededError) {
+      return { zh: err.message, en: err.messageEn }
+    }
+    if (err instanceof Error && err.message) {
+      return { zh: err.message, en: err.message }
+    }
+    return fallback
+  }
+
   /* ── 锚点：地理编码 + 800 m 内地铁/公交枢纽 ── */
-  let hub: { name: string; location: [number, number] } | null = null
+  let hub: Hub | null = null
   try {
     const location = `${base.lngLat[0]},${base.lngLat[1]}`
     const geo = await call('maps_geo', { address: `${base.address || base.name}`, city: '长沙' })
     const point = geoPoint(geo.data)
     if (!point) {
-      setStep(steps, 'anchor', 'unknown', '地理编码无返回，待补证')
-      notes.push(`${base.name}：地理编码无返回`)
+      setStep(steps, 'anchor', 'unknown', bi('domain.collect.anchorNoGeo'))
+      note(
+        translate('zh', 'domain.collect.anchorNote', { name: base.name }),
+        translate('en', 'domain.collect.anchorNote', { name: base.nameEn || base.name }),
+      )
     } else {
       const offset = haversine(base.lngLat, point.location)
+      const district = point.district || translate('zh', 'domain.collect.districtFallback')
+      const districtEn = point.district || translate('en', 'domain.collect.districtFallback')
       const anchorEvidence = [
-        evidenceOf('anchor', 'maps_geo', `地理编码命中（${point.district || '长沙'}）`, geo, {
-          type: 'Point',
-          coordinates: point.location,
-        }),
+        evidenceOf(
+          'anchor',
+          'maps_geo',
+          {
+            zh: translate('zh', 'domain.collect.anchorEvidence', { district }),
+            en: translate('en', 'domain.collect.anchorEvidence', { district: districtEn }),
+          },
+          geo,
+          { type: 'Point', coordinates: point.location },
+        ),
       ]
       const metro = await call('maps_around_search', { keywords: '地铁站', location, radius: String(ACCESS.hubRadius) })
       const poi = firstPoi(metro.data)
       if (poi) {
         const hubGeo = await call('maps_geo', { address: `${poi.name} 长沙`, city: '长沙' })
         const hubPoint = geoPoint(hubGeo.data)
-        if (hubPoint) hub = { name: poi.name, location: hubPoint.location }
+        if (hubPoint) hub = { name: poi.name, nameEn: poi.nameEn, location: hubPoint.location }
         anchorEvidence.push(
-          evidenceOf('anchor', 'maps_around_search', `800 m 内枢纽：${poi.name}`, metro, undefined, false),
+          evidenceOf(
+            'anchor',
+            'maps_around_search',
+            {
+              zh: translate('zh', 'domain.collect.hubEvidence', { name: poi.name }),
+              en: translate('en', 'domain.collect.hubEvidence', { name: poi.nameEn }),
+            },
+            metro,
+          ),
         )
       }
+      const hubZh = hub
+        ? translate('zh', 'domain.collect.hubFound', { name: hub.name })
+        : translate('zh', 'domain.collect.anchorHubMissing')
+      const hubEn = hub
+        ? translate('en', 'domain.collect.hubFound', { name: hub.nameEn })
+        : translate('en', 'domain.collect.anchorHubMissing')
       setStep(
         steps,
         'anchor',
         offset <= 200 ? 'pass' : 'warn',
         offset <= 200
-          ? `地理编码偏差 ${Math.round(offset)} m；${hub ? `枢纽 ${hub.name}` : '未找到 800 m 内地铁站'}`
-          : `地理编码偏差 ${Math.round(offset)} m，超过 200 m，需现场核对`,
+          ? bi('domain.collect.anchorPass', { offset: Math.round(offset), hub: hubZh })
+          : bi('domain.collect.anchorWarn', { offset: Math.round(offset) }),
         anchorEvidence,
       )
+      if (offset <= 200) {
+        const step = steps.find((item) => item.id === 'anchor')
+        if (step) step.summaryEn = translate('en', 'domain.collect.anchorPass', { offset: Math.round(offset), hub: hubEn })
+      }
     }
   } catch (err) {
-    const reason = err instanceof Error ? err.message : '锚点采集失败'
-    setStep(steps, 'anchor', 'unknown', `锚点待补证：${reason}`)
-    notes.push(`${base.name}：${reason}`)
+    const reason = reasonOf(err, bi('domain.collect.anchorNoGeo'))
+    setStep(steps, 'anchor', 'unknown', {
+      zh: translate('zh', 'domain.collect.anchorFail', { reason: reason.zh }),
+      en: translate('en', 'domain.collect.anchorFail', { reason: reason.en }),
+    })
+    note(
+      translate('zh', 'domain.collect.anchorFailNote', { name: base.name, reason: reason.zh }),
+      translate('en', 'domain.collect.anchorFailNote', { name: base.nameEn || base.name, reason: reason.en }),
+    )
   }
 
   /* ── 商场店：父级商场 + 楼层/入口（客户声明） ── */
@@ -214,6 +294,7 @@ export async function collectLive(
     const mallName = (base.mallName ?? '').trim()
     try {
       let name = mallName
+      let nameEn = mallName
       let mallLocation: [number, number] | null = null
       let tool = 'maps_geo'
       let raw: AmapToolResult<unknown> | null = null
@@ -238,6 +319,7 @@ export async function collectLive(
         const poi = firstPoi(malls.data)
         if (poi) {
           name = poi.name
+          nameEn = poi.nameEn
           raw = malls
           if (poi.location) {
             mallLocation = poi.location
@@ -254,27 +336,37 @@ export async function collectLive(
       }
 
       if (!mallLocation) {
-        setStep(steps, 'mall_parent', 'unknown', '父级商场定位无坐标，待补证')
+        setStep(steps, 'mall_parent', 'unknown', bi('domain.collect.mallNoCoord'))
       } else {
         const distance = Math.round(haversine(base.lngLat, mallLocation))
         const status: StepResult['status'] = proxy ? 'warn' : classifyMallDistance(distance)
-        const summary = proxy
-          ? `未填父级商场；最近 ${name} 距候选 ${distance} m（代理，需客户确认）`
+        const summaryZh = proxy
+          ? translate('zh', 'domain.collect.mallProxy', { name, distance })
           : distance <= MALL_DISTANCE.pass
-            ? `父级商场 ${name}，距候选 ${distance} m（≤300 m）`
+            ? translate('zh', 'domain.collect.mallPass', { name, distance })
             : distance <= MALL_DISTANCE.warn
-              ? `父级商场 ${name}，距候选 ${distance} m（超过 300 m，需现场核对）`
-              : `父级商场 ${name}，距候选 ${distance} m（超过 1,000 m，疑似不在商场内）`
+              ? translate('zh', 'domain.collect.mallWarn', { name, distance })
+              : translate('zh', 'domain.collect.mallFail', { name, distance })
+        const summaryEn = proxy
+          ? translate('en', 'domain.collect.mallProxy', { name: nameEn, distance })
+          : distance <= MALL_DISTANCE.pass
+            ? translate('en', 'domain.collect.mallPass', { name: nameEn, distance })
+            : distance <= MALL_DISTANCE.warn
+              ? translate('en', 'domain.collect.mallWarn', { name: nameEn, distance })
+              : translate('en', 'domain.collect.mallFail', { name: nameEn, distance })
         setStep(
           steps,
           'mall_parent',
           status,
-          summary,
+          { zh: summaryZh, en: summaryEn },
           [
             evidenceOf(
               'mall_parent',
               tool,
-              `父级商场 ${name}（${distance} m）`,
+              {
+                zh: translate('zh', 'domain.collect.mallEvidence', { name, distance }),
+                en: translate('en', 'domain.collect.mallEvidence', { name: nameEn, distance }),
+              },
               raw as AmapToolResult<unknown>,
               { type: 'Point', coordinates: mallLocation },
               proxy,
@@ -283,9 +375,15 @@ export async function collectLive(
         )
       }
     } catch (err) {
-      const reason = err instanceof Error ? err.message : '检索失败'
-      setStep(steps, 'mall_parent', 'unknown', `父级商场待补证：${reason}`)
-      notes.push(`${base.name}：父级商场 ${reason}`)
+      const reason = reasonOf(err, bi('domain.collect.failSearch'))
+      setStep(steps, 'mall_parent', 'unknown', {
+        zh: translate('zh', 'domain.collect.mallFailSummary', { reason: reason.zh }),
+        en: translate('en', 'domain.collect.mallFailSummary', { reason: reason.en }),
+      })
+      note(
+        translate('zh', 'domain.collect.mallFailNote', { name: base.name, reason: reason.zh }),
+        translate('en', 'domain.collect.mallFailNote', { name: base.nameEn || base.name, reason: reason.en }),
+      )
     }
   }
 
@@ -293,16 +391,20 @@ export async function collectLive(
     const floor = (base.floor ?? '').trim()
     const entrance = (base.entrance ?? '').trim()
     if (floor && entrance) {
-      setStep(steps, 'floor_entrance', 'pass', `楼层 ${floor} / 入口 ${entrance}（客户提供，未走 API）`)
+      setStep(steps, 'floor_entrance', 'pass', bi('domain.collect.floorPass', { floor, entrance }))
     } else if (!floor && !entrance) {
-      setStep(steps, 'floor_entrance', 'unknown', '需客户提供楼层/入口')
+      setStep(steps, 'floor_entrance', 'unknown', bi('domain.collect.floorMissing'))
     } else {
-      setStep(
-        steps,
-        'floor_entrance',
-        'unknown',
-        `楼层/入口需成对提供（当前：${floor ? `楼层=${floor}` : `入口=${entrance}`}）`,
-      )
+      const valueZh = floor
+        ? translate('zh', 'domain.collect.floorValue', { floor })
+        : translate('zh', 'domain.collect.entranceValue', { entrance })
+      const valueEn = floor
+        ? translate('en', 'domain.collect.floorValue', { floor })
+        : translate('en', 'domain.collect.entranceValue', { entrance })
+      setStep(steps, 'floor_entrance', 'unknown', {
+        zh: translate('zh', 'domain.collect.floorPair', { value: valueZh }),
+        en: translate('en', 'domain.collect.floorPair', { value: valueEn }),
+      })
     }
   }
 
@@ -312,20 +414,35 @@ export async function collectLive(
       const malls = await call('maps_around_search', { keywords: '商场', location, radius: String(TRADE_AREA.radius) })
       const count = poiCount(malls.data)
       if (count === null) {
-        setStep(steps, 'trade_area', 'unknown', '商圈检索无返回，待补证')
+        setStep(steps, 'trade_area', 'unknown', bi('domain.collect.tradeNoReturn'))
       } else {
         setStep(
           steps,
           'trade_area',
           count > 0 ? 'pass' : 'warn',
-          count > 0 ? `1,000 m 内商场 ${count} 个（密度代理）` : '1,000 m 内未检索到商场，需人工核',
-          [evidenceOf('trade_area', 'maps_around_search', `商场 ${count} 个（密度代理）`, malls, undefined, true)],
+          count > 0 ? bi('domain.collect.tradeCount', { count }) : bi('domain.collect.tradeZero'),
+          [
+            evidenceOf(
+              'trade_area',
+              'maps_around_search',
+              bi('domain.collect.tradeEvidence', { count }),
+              malls,
+              undefined,
+              true,
+            ),
+          ],
         )
       }
     } catch (err) {
-      const reason = err instanceof Error ? err.message : '检索失败'
-      setStep(steps, 'trade_area', 'unknown', `商圈待补证：${reason}`)
-      notes.push(`${base.name}：商圈 ${reason}`)
+      const reason = reasonOf(err, bi('domain.collect.failSearch'))
+      setStep(steps, 'trade_area', 'unknown', {
+        zh: translate('zh', 'domain.collect.tradeFail', { reason: reason.zh }),
+        en: translate('en', 'domain.collect.tradeFail', { reason: reason.en }),
+      })
+      note(
+        translate('zh', 'domain.collect.tradeNote', { name: base.name, reason: reason.zh }),
+        translate('en', 'domain.collect.tradeNote', { name: base.nameEn || base.name, reason: reason.en }),
+      )
     }
   }
 
@@ -333,6 +450,7 @@ export async function collectLive(
   try {
     const location = `${base.lngLat[0]},${base.lngLat[1]}`
     const keyword = category === 'tea' ? '茶饮' : '咖啡'
+    const keywordEn = translate('en', `domain.category.${category}`)
     const competition = await call('maps_around_search', {
       keywords: keyword,
       location,
@@ -340,11 +458,12 @@ export async function collectLive(
     })
     const count = poiCount(competition.data)
     if (count === null) {
-      setStep(steps, 'competition', 'unknown', '同类门店检索无返回，待补证')
+      setStep(steps, 'competition', 'unknown', bi('domain.collect.competitionNoReturn'))
     } else {
       const threshold = COMPETITION.thresholds[category]
       const capped = count >= COMPETITION.pageCap
-      const countText = capped ? `≥${COMPETITION.pageCap}（高德单页返回上限）` : `${count}`
+      const countTextZh = capped ? translate('zh', 'domain.collect.competitionCapped', { cap: COMPETITION.pageCap }) : `${count}`
+      const countTextEn = capped ? translate('en', 'domain.collect.competitionCapped', { cap: COMPETITION.pageCap }) : `${count}`
       const radiusLabel = COMPETITION.radius.toLocaleString('en-US')
       const status: StepResult['status'] = count === 0 ? 'warn' : count <= threshold ? 'pass' : 'fail'
       setStep(
@@ -352,20 +471,39 @@ export async function collectLive(
         'competition',
         status,
         count === 0
-          ? `${radiusLabel} m 内未检索到同类门店，可能是空白市场，也可能是检索遗漏`
-          : `${radiusLabel} m 内同类门店 ${countText} 家（阈值 ${threshold}）`,
-        [evidenceOf('competition', 'maps_around_search', `${keyword}门店 ${countText}`, competition)],
+          ? bi('domain.collect.competitionZero', { radius: radiusLabel })
+          : {
+              zh: translate('zh', 'domain.collect.competitionCount', { radius: radiusLabel, count: countTextZh, threshold }),
+              en: translate('en', 'domain.collect.competitionCount', { radius: radiusLabel, count: countTextEn, threshold }),
+            },
+        [
+          evidenceOf(
+            'competition',
+            'maps_around_search',
+            {
+              zh: translate('zh', 'domain.collect.competitionEvidence', { keyword, count: countTextZh }),
+              en: translate('en', 'domain.collect.competitionEvidence', { keyword: keywordEn, count: countTextEn }),
+            },
+            competition,
+          ),
+        ],
       )
     }
   } catch (err) {
-    const reason = err instanceof Error ? err.message : '检索失败'
-    setStep(steps, 'competition', 'unknown', `竞争待补证：${reason}`)
-    notes.push(`${base.name}：竞争 ${reason}`)
+    const reason = reasonOf(err, bi('domain.collect.failSearch'))
+    setStep(steps, 'competition', 'unknown', {
+      zh: translate('zh', 'domain.collect.competitionFail', { reason: reason.zh }),
+      en: translate('en', 'domain.collect.competitionFail', { reason: reason.en }),
+    })
+    note(
+      translate('zh', 'domain.collect.competitionNote', { name: base.name, reason: reason.zh }),
+      translate('en', 'domain.collect.competitionNote', { name: base.nameEn || base.name, reason: reason.en }),
+    )
   }
 
   /* ── 可达：候选点到枢纽步行 ── */
   if (!hub) {
-    setStep(steps, 'access', 'unknown', '缺少可达枢纽坐标，待补证')
+    setStep(steps, 'access', 'unknown', bi('domain.collect.accessNoHub'))
   } else {
     try {
       const walking = await call('maps_direction_walking', {
@@ -374,27 +512,51 @@ export async function collectLive(
       })
       const metrics = routeMetrics(walking.data)
       if (!metrics) {
-        setStep(steps, 'access', 'unknown', '步行路径无返回，待补证')
+        setStep(steps, 'access', 'unknown', bi('domain.collect.accessNoRoute'))
       } else {
         const status: StepResult['status'] =
           metrics.distance <= 800 ? 'pass' : metrics.distance <= 1_200 ? 'warn' : 'fail'
+        const minutes = Math.round(metrics.duration / 60)
         setStep(
           steps,
           'access',
           status,
-          `步行 ${metrics.distance} m / ${Math.round(metrics.duration / 60)} min 到 ${hub.name}`,
-          [
-            evidenceOf('access', 'maps_direction_walking', `步行 ${metrics.distance} m`, walking, {
-              type: 'LineString',
-              coordinates: [base.lngLat, hub.location],
+          {
+            zh: translate('zh', 'domain.collect.accessSummary', {
+              distance: metrics.distance,
+              minutes,
+              hub: hub.name,
             }),
+            en: translate('en', 'domain.collect.accessSummary', {
+              distance: metrics.distance,
+              minutes,
+              hub: hub.nameEn,
+            }),
+          },
+          [
+            evidenceOf(
+              'access',
+              'maps_direction_walking',
+              bi('domain.collect.accessEvidence', { distance: metrics.distance }),
+              walking,
+              {
+                type: 'LineString',
+                coordinates: [base.lngLat, hub.location],
+              },
+            ),
           ],
         )
       }
     } catch (err) {
-      const reason = err instanceof Error ? err.message : '路径失败'
-      setStep(steps, 'access', 'unknown', `可达待补证：${reason}`)
-      notes.push(`${base.name}：可达 ${reason}`)
+      const reason = reasonOf(err, bi('domain.collect.failRoute'))
+      setStep(steps, 'access', 'unknown', {
+        zh: translate('zh', 'domain.collect.accessFail', { reason: reason.zh }),
+        en: translate('en', 'domain.collect.accessFail', { reason: reason.en }),
+      })
+      note(
+        translate('zh', 'domain.collect.accessNote', { name: base.name, reason: reason.zh }),
+        translate('en', 'domain.collect.accessNote', { name: base.nameEn || base.name, reason: reason.en }),
+      )
     }
   }
 
@@ -412,12 +574,18 @@ export async function collectLive(
         : heat.riskLevel === 'high' || heat.riskLevel === 'severe'
           ? 'warn'
           : 'pass'
+    const heatLabel: Bi = {
+      zh: translate('zh', 'domain.collect.climateHeatLabel', { value: heat.value ?? '—', unit: heat.unit ?? '' }).trim(),
+      en: translate('en', 'domain.collect.climateHeatLabel', { value: heat.value ?? '—', unit: heat.unit ?? '' }).trim(),
+    }
     const heatEvidence: Evidence = {
       id: `${base.id}-climate-${calls}`,
       stepId: 'climate',
-      source: 'Open-Meteo / 气候工具箱',
+      source: translate('zh', 'domain.collect.sourceClimate'),
+      sourceEn: translate('en', 'domain.collect.sourceClimate'),
       tool: 'climate/heat',
-      label: `当前温度 ${heat.value ?? '—'} ${heat.unit ?? ''}`.trim(),
+      label: heatLabel.zh,
+      labelEn: heatLabel.en,
       asOf: heat.asOf || now.toISOString(),
       dataMode: heat.dataMode,
       proxy: false,
@@ -425,32 +593,59 @@ export async function collectLive(
     }
 
     let floodEvidence: Evidence | null = null
-    let floodText = ''
+    let floodText: Bi = { zh: '', en: '' }
     if (status !== 'unknown' && calls >= budget) {
-      notes.push(`${base.name}：预算已满，未取洪涝预报`)
+      note(
+        translate('zh', 'domain.collect.climateBudget', { name: base.name }),
+        translate('en', 'domain.collect.climateBudget', { name: base.nameEn || base.name }),
+      )
     } else if (status !== 'unknown') {
       calls += 1
       try {
         const flood = await fetchFlood(base.lngLat[1], base.lngLat[0])
         const unitText = flood.unit ? ` ${flood.unit}` : ''
-        const dateText = flood.date ? `，${flood.date}` : ''
-        const grade = flood.assessmentStatus === 'rated' ? (flood.riskLevel || '已评级') : '未分级'
-        const label = `洪涝预报峰值 ${flood.value}${unitText}${dateText}（${grade}）`
+        const dateTextZh = flood.date ? translate('zh', 'domain.collect.climateFloodDate', { date: flood.date }) : ''
+        const dateTextEn = flood.date ? translate('en', 'domain.collect.climateFloodDate', { date: flood.date }) : ''
+        const gradeZh = flood.assessmentStatus === 'rated'
+          ? flood.riskLevel || translate('zh', 'domain.collect.climateFloodRated')
+          : translate('zh', 'domain.collect.climateFloodUnrated')
+        const gradeEn = flood.assessmentStatus === 'rated'
+          ? flood.riskLevel || translate('en', 'domain.collect.climateFloodRated')
+          : translate('en', 'domain.collect.climateFloodUnrated')
+        const label: Bi = {
+          zh: translate('zh', 'domain.collect.climateFloodLabel', {
+            value: flood.value,
+            unit: unitText,
+            date: dateTextZh,
+            grade: gradeZh,
+          }),
+          en: translate('en', 'domain.collect.climateFloodLabel', {
+            value: flood.value,
+            unit: unitText,
+            date: dateTextEn,
+            grade: gradeEn,
+          }),
+        }
         floodEvidence = {
           id: `${base.id}-climate-flood-${calls}`,
           stepId: 'climate',
-          source: 'Open-Meteo Flood / GloFAS',
+          source: translate('zh', 'domain.collect.sourceFlood'),
+          sourceEn: translate('en', 'domain.collect.sourceFlood'),
           tool: 'climate/flood',
-          label,
+          label: label.zh,
+          labelEn: label.en,
           asOf: flood.asOf || now.toISOString(),
           dataMode: flood.dataMode,
           proxy: false,
           payloadHash: hashPayload(flood.raw),
         }
-        floodText = `；${label}`
+        floodText = { zh: translate('zh', 'domain.semicolon') + label.zh, en: translate('en', 'domain.semicolon') + label.en }
       } catch (err) {
-        const reason = err instanceof Error ? err.message : '洪涝数据不可达'
-        notes.push(`${base.name}：洪涝 ${reason}`)
+        const reason = reasonOf(err, bi('domain.collect.failFlood'))
+        note(
+          translate('zh', 'domain.collect.climateFloodNote', { name: base.name, reason: reason.zh }),
+          translate('en', 'domain.collect.climateFloodNote', { name: base.nameEn || base.name, reason: reason.en }),
+        )
       }
     }
 
@@ -459,29 +654,59 @@ export async function collectLive(
       'climate',
       status,
       status === 'unknown'
-        ? '气候数据不足，待补证'
-        : `高温风险 ${heat.riskLevel || '未评级'}；当前 ${heat.value ?? '—'} ℃${floodText}`,
+        ? bi('domain.collect.climateInsufficient')
+        : {
+            zh: translate('zh', 'domain.collect.climateSummary', {
+              risk: heat.riskLevel || translate('zh', 'domain.collect.climateRiskNone'),
+              value: heat.value ?? '—',
+              flood: floodText.zh,
+            }),
+            en: translate('en', 'domain.collect.climateSummary', {
+              risk: heat.riskLevel || translate('en', 'domain.collect.climateRiskNone'),
+              value: heat.value ?? '—',
+              flood: floodText.en,
+            }),
+          },
       status === 'unknown' ? [] : [heatEvidence, ...(floodEvidence ? [floodEvidence] : [])],
     )
   } catch (err) {
-    const reason = err instanceof ClimateError ? err.message : '气候数据不可达'
-    setStep(steps, 'climate', 'unknown', `气候待补证：${reason}`)
-    notes.push(`${base.name}：气候 ${reason}`)
+    const reason = err instanceof ClimateError ? { zh: err.message, en: err.message } : bi('domain.collect.climateReason')
+    setStep(steps, 'climate', 'unknown', {
+      zh: translate('zh', 'domain.collect.climateFail', { reason: reason.zh }),
+      en: translate('en', 'domain.collect.climateFail', { reason: reason.en }),
+    })
+    note(
+      translate('zh', 'domain.collect.climateNote', { name: base.name, reason: reason.zh }),
+      translate('en', 'domain.collect.climateNote', { name: base.nameEn || base.name, reason: reason.en }),
+    )
   }
 
   /* ── 成本：三字段校验 ── */
-  const cost = validateCost({ rent: base.rent, area: base.area, leaseYears: base.leaseYears })
+  const costInput = { rent: base.rent, area: base.area, leaseYears: base.leaseYears }
+  const cost = validateCost(costInput)
+  const costEn = validateCost(costInput, 'en')
   if (!cost.ok) {
-    setStep(steps, 'cost', 'fail', `成本字段非法：${cost.errors.map((item) => item.message).join('；')}`)
+    setStep(steps, 'cost', 'fail', {
+      zh: translate('zh', 'domain.collect.costInvalid', {
+        errors: cost.errors.map((item) => item.message).join(translate('zh', 'domain.semicolon')),
+      }),
+      en: translate('en', 'domain.collect.costInvalid', {
+        errors: costEn.errors.map((item) => item.message).join(translate('en', 'domain.semicolon')),
+      }),
+    })
   } else if (cost.missing.length > 0) {
-    setStep(steps, 'cost', 'unknown', '成本缺失：' + cost.missing.join('、'))
+    const missingZh = cost.missing.map((field) => translate('zh', `domain.cost.${field}`)).join(translate('zh', 'domain.listSeparator'))
+    const missingEn = cost.missing.map((field) => translate('en', `domain.cost.${field}`)).join(translate('en', 'domain.listSeparator'))
+    setStep(steps, 'cost', 'unknown', {
+      zh: translate('zh', 'domain.collect.costMissing', { fields: missingZh }),
+      en: translate('en', 'domain.collect.costMissing', { fields: missingEn }),
+    })
   } else {
-    setStep(
-      steps,
-      'cost',
-      'pass',
-      `租金 ${cost.values.rent} 元/月；面积 ${cost.values.area} ㎡；租期 ${cost.values.leaseYears} 年`,
-    )
+    setStep(steps, 'cost', 'pass', bi('domain.collect.costSummary', {
+      rent: cost.values.rent ?? '',
+      area: cost.values.area ?? '',
+      years: cost.values.leaseYears ?? '',
+    }))
   }
 
   const candidate: CandidateSite = { ...base, steps, ...cost.values }
@@ -490,20 +715,32 @@ export async function collectLive(
     steps,
     'conclusion',
     evaluation.verdict === 'go' ? 'pass' : evaluation.verdict === 'supplement' ? 'warn' : 'fail',
-    evaluation.headline,
+    { zh: evaluation.headline, en: evaluation.headlineEn || evaluation.headline },
   )
 
-  if (budgetExceeded) notes.push(`${base.name}：达到单点调用预算 ${budget} 次，剩余步骤未采集`)
+  if (budgetExceeded) {
+    note(
+      translate('zh', 'domain.collect.budgetNote', { name: base.name, budget }),
+      translate('en', 'domain.collect.budgetNote', { name: base.nameEn || base.name, budget }),
+    )
+  }
 
-  return { steps, calls, notes, budgetExceeded }
+  return { steps, calls, notes, notesEn, budgetExceeded }
 }
 
 /** 把 AmapError / ClimateError 转成 UI 可读的缺口，不伪造数值。 */
-export function describeFailure(error: unknown): string {
-  if (error instanceof AmapError) return `高德 ${error.tool}：${error.reason}`
-  if (error instanceof ClimateError) return `气候：${error.message}`
-  if (error instanceof BudgetExceededError) return '调用预算已用尽'
-  return error instanceof Error ? error.message : '未知错误'
+export function describeFailure(error: unknown, locale: LocaleLike = 'zh'): string {
+  if (error instanceof AmapError) {
+    return translate(locale, 'domain.collect.failHigh', { tool: error.tool, reason: error.reason })
+  }
+  if (error instanceof ClimateError) {
+    return translate(locale, 'domain.collect.failClimate', { message: error.message })
+  }
+  if (error instanceof BudgetExceededError) {
+    return locale === 'en' ? error.messageEn : error.message
+  }
+  if (error instanceof Error) return error.message
+  return translate(locale, 'domain.collect.failUnknown')
 }
 
 export type { DataMode }

@@ -3,11 +3,13 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
 import { evaluateTask } from '@/domain/site/task-clock'
-import { CATEGORY_LABEL, TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '@/domain/site/constants'
+import { categoryLabel, pick, taskStatusLabel, taskTypeLabel } from '@/domain/site/labels'
+import { useLocale } from '@/i18n/useLocale'
 import TaskForm from '@/components/TaskForm.vue'
 
 const store = useTaskStore()
 const router = useRouter()
+const { locale, t } = useLocale()
 const formVisible = ref(false)
 
 store.load()
@@ -32,9 +34,14 @@ function summaryOf(taskId: string): Summary {
 const rows = computed(() =>
   store.tasks.map((task) => ({
     ...task,
+    displayName: pick(task.name, task.nameEn, locale.value),
     summary: summaryOf(task.id),
   })),
 )
+
+function dateText(value: string): string {
+  return new Date(value).toLocaleDateString(locale.value === 'en' ? 'en-US' : 'zh-CN')
+}
 
 function openTask(id: string) {
   store.selectTask(id)
@@ -54,12 +61,12 @@ function reset() {
   <main class="page">
     <div class="page-head">
       <div>
-        <h2>选址任务</h2>
-        <p>长沙 · 咖啡/茶饮 · 1–3 个候选点 · 结论可复核</p>
+        <h2>{{ t('taskList.title') }}</h2>
+        <p>{{ t('taskList.subtitle') }}</p>
       </div>
       <div class="actions">
-        <el-button @click="reset">恢复示例</el-button>
-        <el-button type="primary" @click="formVisible = true">新建任务</el-button>
+        <el-button @click="reset">{{ t('taskList.restore') }}</el-button>
+        <el-button type="primary" @click="formVisible = true">{{ t('taskList.create') }}</el-button>
       </div>
     </div>
 
@@ -68,8 +75,8 @@ function reset() {
       type="warning"
       show-icon
       :closable="false"
-      title="当前为演示数据模式"
-      description="不会发起任何高德/气候网络请求；所有证据标记为 frozen-sample，不能用于付费交付。"
+      :title="t('taskList.demoTitle')"
+      :description="t('taskList.demoDescription')"
       class="banner"
     />
 
@@ -77,19 +84,19 @@ function reset() {
       <button v-for="task in rows" :key="task.id" class="task-card" type="button" @click="openTask(task.id)">
         <div class="task-main">
           <div class="task-title">
-            <h3>{{ task.name }}</h3>
-            <span class="tag tag-neutral">{{ TASK_STATUS_LABEL[task.status] }}</span>
-            <span class="tag tag-neutral">{{ TASK_TYPE_LABEL[task.taskType] }}</span>
+            <h3>{{ task.displayName }}</h3>
+            <span class="tag tag-neutral">{{ taskStatusLabel(task.status, locale) }}</span>
+            <span class="tag tag-neutral">{{ taskTypeLabel(task.taskType, locale) }}</span>
           </div>
           <p class="muted">
-            {{ CATEGORY_LABEL[task.category] }} · {{ task.brand || '未填品牌' }} ·
-            {{ task.candidates.length }} 个候选 · {{ new Date(task.createdAt).toLocaleDateString('zh-CN') }}
+            {{ categoryLabel(task.category, locale) }} · {{ task.brand || t('taskList.brandEmpty') }} ·
+            {{ t('taskList.candidates', { count: task.candidates.length }) }} · {{ dateText(task.createdAt) }}
           </p>
         </div>
         <div class="task-sum">
-          <span class="tag tag-go">可谈 {{ task.summary.go }}</span>
-          <span class="tag tag-warn">补证 {{ task.summary.supplement }}</span>
-          <span class="tag tag-drop">放弃 {{ task.summary.drop }}</span>
+          <span class="tag tag-go">{{ t('taskList.go', { count: task.summary.go }) }}</span>
+          <span class="tag tag-warn">{{ t('taskList.supplement', { count: task.summary.supplement }) }}</span>
+          <span class="tag tag-drop">{{ t('taskList.drop', { count: task.summary.drop }) }}</span>
         </div>
         <div class="task-arrow">→</div>
       </button>
@@ -157,5 +164,38 @@ function reset() {
 .task-arrow {
   color: var(--muted);
   font-size: 18px;
+}
+
+@media (max-width: 760px) {
+  .page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .task-card {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .task-title {
+    flex-wrap: wrap;
+  }
+
+  .task-title h3 {
+    flex-basis: 100%;
+  }
+
+  .task-sum {
+    flex-wrap: wrap;
+  }
+
+  .task-arrow {
+    display: none;
+  }
 }
 </style>

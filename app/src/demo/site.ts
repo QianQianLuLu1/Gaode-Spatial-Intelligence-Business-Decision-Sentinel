@@ -1,6 +1,9 @@
-import { DEMO_AS_OF, STEP_LABEL } from '@/domain/site/constants'
+import { DEMO_AS_OF } from '@/domain/site/constants'
+import { confidenceLabel, stepLabel } from '@/domain/site/labels'
+import { translate } from '@/i18n/translate'
 import { demoTask } from '@/domain/site/fixtures'
 import { evaluateTask } from '@/domain/site/task-clock'
+import type { LocaleLike } from '@/domain/site/types'
 import type { CandidateSite, Confidence, SiteEvaluation, SiteTask, StepId, Verdict } from '@/domain/site/types'
 
 /** 演示判定固定时钟：与 fixtures 的 frozen-sample 对齐，避免 7 天新鲜度规则让结论随日期漂移。 */
@@ -34,12 +37,11 @@ export function demoTaskView(): DemoTaskView {
   return { task, candidates, verdicts }
 }
 
-export function confidenceText(confidence: Confidence): string {
-  if (confidence === 'high') return '高'
-  if (confidence === 'medium') return '中'
-  return '低'
+export function confidenceText(confidence: Confidence, locale: LocaleLike = 'zh'): string {
+  return confidenceLabel(confidence, locale)
 }
 
-export function stepText(ids: StepId[]): string {
-  return ids.length ? ids.map((id) => STEP_LABEL[id] ?? id).join('、') : '无'
+export function stepText(ids: StepId[], locale: LocaleLike = 'zh'): string {
+  if (!ids.length) return translate(locale, 'demo.none')
+  return ids.map((id) => stepLabel(id, locale)).join(locale === 'en' ? ', ' : '、')
 }

@@ -1,4 +1,6 @@
-import { CATEGORY_SCOPE, CITY_SCOPE, STEP_GATE, STEP_LABEL, STEP_TABLE } from './constants'
+import { CATEGORY_SCOPE, CITY_SCOPE, STEP_GATE, STEP_TABLE } from './constants'
+import { stepLabel } from './labels'
+import { translate } from '@/i18n/translate'
 import type { Category, CityCode, StepResult, TaskType } from './types'
 
 export class OutOfScopeError extends Error {
@@ -27,17 +29,17 @@ export function routeTask(taskType: TaskType): StepResult[] {
   const ids = STEP_TABLE[taskType]
   if (!ids) throw new OutOfScopeError(`任务类型「${taskType}」不在 MVP 范围`)
 
-  return ids.map((id) => ({
-    id,
-    label: STEP_LABEL[id],
-    gate: STEP_GATE[id],
-    status: id === 'conclusion' ? 'not_applicable' : 'unknown',
-    summary:
-      id === 'cost'
-        ? '等待录入租金、面积与租期'
-        : id === 'conclusion'
-          ? '待前置步骤完成后生成'
-          : '待采集',
-    evidence: [],
-  }))
+  return ids.map((id) => {
+    const summaryKey = id === 'cost' ? 'domain.route.costPending' : id === 'conclusion' ? 'domain.route.conclusionPending' : 'domain.route.pending'
+    return {
+      id,
+      label: stepLabel(id, 'zh'),
+      labelEn: stepLabel(id, 'en'),
+      gate: STEP_GATE[id],
+      status: id === 'conclusion' ? 'not_applicable' : 'unknown',
+      summary: translate('zh', summaryKey),
+      summaryEn: translate('en', summaryKey),
+      evidence: [],
+    }
+  })
 }

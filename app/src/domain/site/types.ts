@@ -1,6 +1,7 @@
 export type CityCode = 'changsha'
 export type Category = 'coffee' | 'tea'
 export type TaskType = 'street_new' | 'mall_inline'
+export type LocaleLike = 'zh' | 'en'
 
 export type StepId =
   | 'anchor'
@@ -28,30 +29,38 @@ export interface Evidence {
   id: string
   stepId: StepId
   source: string
+  sourceEn?: string
   tool: string
   label: string
+  labelEn?: string
   asOf: string | null
   dataMode: DataMode
   proxy: boolean
   geometry?: EvidenceGeometry
   payloadHash: string
   note?: string
+  noteEn?: string
 }
 
 export interface StepResult {
   id: StepId
   label: string
+  labelEn?: string
   gate: GateKind
   status: StepStatus
   summary: string
+  summaryEn?: string
   evidence: Evidence[]
   blocker?: string
+  blockerEn?: string
 }
 
 export interface CandidateSite {
   id: string
   name: string
+  nameEn?: string
   address: string
+  addressEn?: string
   lngLat: [number, number]
   rent: number | null
   area: number | null
@@ -68,6 +77,7 @@ export type TaskStatus = 'draft' | 'routed' | 'collecting' | 'ready' | 'decided'
 export interface SiteTask {
   id: string
   name: string
+  nameEn?: string
   city: CityCode
   category: Category
   taskType: TaskType
@@ -89,7 +99,9 @@ export interface SiteEvaluation {
   blockers: StepId[]
   missing: StepId[]
   conditions: string[]
+  conditionsEn?: string[]
   headline: string
+  headlineEn?: string
 }
 
 export type BatchKind = 'portfolio' | 'batch_invalid' | 'batch_supplement' | 'batch_insufficient' | 'mixed'
@@ -97,8 +109,10 @@ export type BatchKind = 'portfolio' | 'batch_invalid' | 'batch_supplement' | 'ba
 export interface BatchOutcome {
   kind: BatchKind
   headline: string
+  headlineEn?: string
   detail: string
-  ranked?: Array<{ id: string; name: string; score: number }>
+  detailEn?: string
+  ranked?: Array<{ id: string; name: string; nameEn?: string; score: number }>
 }
 
 export interface ReportSection {
@@ -109,6 +123,8 @@ export interface ReportSection {
 export interface ReportModel {
   reportVersion: string
   generatedAt: string
+  /** 当前报告语言；旧调用缺省按中文，保持 PDF 模板兼容。 */
+  locale?: 'zh' | 'en'
   taskName: string
   cityLabel: string
   categoryLabel: string

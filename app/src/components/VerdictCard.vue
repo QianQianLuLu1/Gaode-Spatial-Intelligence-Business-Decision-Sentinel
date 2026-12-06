@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { STEP_LABEL, VERDICT_LABEL } from '@/domain/site/constants'
+import { confidenceLabel, pick, stepLabel, verdictLabel } from '@/domain/site/labels'
+import { useLocale } from '@/i18n/useLocale'
 import type { CandidateSite, SiteEvaluation } from '@/domain/site/types'
 
 const props = defineProps<{
@@ -8,8 +9,14 @@ const props = defineProps<{
   evaluation: SiteEvaluation
 }>()
 
+const { locale, t } = useLocale()
 const tone = computed(() =>
   props.evaluation.verdict === 'go' ? 'go' : props.evaluation.verdict === 'drop' ? 'drop' : 'warn',
+)
+const conditions = computed(() =>
+  locale.value === 'en' && props.evaluation.conditionsEn?.length
+    ? props.evaluation.conditionsEn
+    : props.evaluation.conditions,
 )
 </script>
 
@@ -17,27 +24,30 @@ const tone = computed(() =>
   <section class="verdict" :class="`tone-${tone}`">
     <div class="verdict-top">
       <div>
-        <span class="tag" :class="`tag-${tone}`">{{ VERDICT_LABEL[evaluation.verdict] }}</span>
-        <h3>{{ evaluation.headline }}</h3>
+        <span class="tag" :class="`tag-${tone}`">{{ verdictLabel(evaluation.verdict, locale) }}</span>
+        <h3>{{ pick(evaluation.headline, evaluation.headlineEn, locale) }}</h3>
       </div>
       <div class="metrics">
-        <div><strong>{{ evaluation.confidence }}</strong><span>置信度</span></div>
-        <div><strong>{{ Math.round(evaluation.coverage * 100) }}%</strong><span>硬门槛覆盖</span></div>
-        <div><strong>{{ Math.round(evaluation.proxyRatio * 100) }}%</strong><span>代理占比</span></div>
+        <div><strong>{{ confidenceLabel(evaluation.confidence, locale) }}</strong><span>{{ t('verdict.confidence') }}</span></div>
+        <div><strong>{{ Math.round(evaluation.coverage * 100) }}%</strong><span>{{ t('verdict.coverage') }}</span></div>
+        <div><strong>{{ Math.round(evaluation.proxyRatio * 100) }}%</strong><span>{{ t('verdict.proxy') }}</span></div>
       </div>
     </div>
 
     <div class="verdict-body">
       <p v-if="evaluation.blockers.length">
-        <b>阻断项：</b>{{ evaluation.blockers.map((id) => STEP_LABEL[id]).join('、') }}
+        <b>{{ t('verdict.blockers') }}</b>{{ evaluation.blockers.map((id) => stepLabel(id, locale)).join(t('verdict.listSeparator')) }}
       </p>
       <p v-if="evaluation.missing.length">
-        <b>缺口：</b>{{ evaluation.missing.map((id) => STEP_LABEL[id]).join('、') }}
+        <b>{{ t('verdict.missing') }}</b>{{ evaluation.missing.map((id) => stepLabel(id, locale)).join(t('verdict.listSeparator')) }}
       </p>
-      <p v-if="evaluation.conditions.length">
-        <b>附加条件：</b>{{ evaluation.conditions.join('；') }}
+      <p v-if="conditions.length">
+        <b>{{ t('verdict.conditions') }}</b>{{ conditions.join(t('domain.semicolon')) }}
       </p>
-      <p class="meta">{{ candidate.name }} · {{ candidate.address || '地址未填' }}</p>
+      <p class="meta">
+        {{ pick(candidate.name, candidate.nameEn, locale) }} ·
+        {{ pick(candidate.address, candidate.addressEn, locale) || t('verdict.addressEmpty') }}
+      </p>
     </div>
   </section>
 </template>
@@ -111,5 +121,19 @@ h3 {
   color: var(--muted);
   font-size: 12px;
   margin-top: 4px;
+}
+
+@media (max-width: 760px) {
+  .verdict-top {
+    flex-direction: column;
+  }
+
+  .metrics {
+    gap: 14px;
+  }
+
+  .metrics div {
+    justify-items: start;
+  }
 }
 </style>

@@ -1,20 +1,31 @@
-import { CATEGORY_LABEL, CITY_LABEL, DATA_MODE_LABEL, STEP_LABEL, TASK_TYPE_LABEL, VERDICT_LABEL } from './constants'
 import { countDataModes } from './evidence'
-import type { BatchOutcome, DataMode, ReportModel, SiteEvaluation, SiteTask } from './types'
+import { categoryLabel, cityLabel, dataModeLabel, pick, stepLabel, taskTypeLabel, verdictLabel } from './labels'
+import { translate } from '@/i18n/translate'
+import type { BatchOutcome, DataMode, LocaleLike, ReportModel, SiteEvaluation, SiteTask } from './types'
+
+type Locale = 'zh' | 'en'
+function loc(value: LocaleLike): Locale {
+  return value === 'en' ? 'en' : 'zh'
+}
 
 export const REPORT_VERSION = 'mwp-0.1'
 
-function nextActions(task: SiteTask, evaluations: Record<string, SiteEvaluation>): string[] {
+function nextActions(task: SiteTask, evaluations: Record<string, SiteEvaluation>, locale: Locale): string[] {
   const actions: string[] = []
   for (const candidate of task.candidates) {
     const ev = evaluations[candidate.id]
     if (!ev) continue
+    const name = pick(candidate.name, candidate.nameEn, locale)
     if (ev.verdict === 'go') {
-      actions.push(`${candidate.name}：进入租金/合同谈判，保留 ${ev.conditions.length} 项附加条件`)
+      actions.push(translate(locale, 'domain.report.actionGo', { name, count: ev.conditions.length }))
     } else if (ev.verdict === 'supplement') {
-      actions.push(`${candidate.name}：补齐 ${ev.missing.map((id) => STEP_LABEL[id]).join('、') || '置信度证据'}`)
+      const steps =
+        ev.missing.length > 0
+          ? ev.missing.map((id) => stepLabel(id, locale)).join(translate(locale, 'domain.listSeparator'))
+          : translate(locale, 'domain.report.actionSupplementFallback')
+      actions.push(translate(locale, 'domain.report.actionSupplement', { name, steps }))
     } else {
-      actions.push(`${candidate.name}：放弃，换址重做`)
+      actions.push(translate(locale, 'domain.report.actionDrop', { name }))
     }
   }
   return actions
@@ -26,80 +37,129 @@ export function buildReport(
   batch: BatchOutcome,
   unroutedNotes: string[] = [],
   now: Date = new Date(),
+  localeInput: LocaleLike = 'zh',
 ): ReportModel {
+  const locale = loc(localeInput)
   const allSteps = task.candidates.flatMap((candidate) => candidate.steps)
   const counts = countDataModes(allSteps)
   const demoWatermark = counts['frozen-sample'] > 0
 
-  const modeText = (Object.keys(counts) as DataMode[])
-    .filter((mode) => counts[mode] > 0)
-    .map((mode) => `${DATA_MODE_LABEL[mode]} ${counts[mode]}`)
-    .join(' · ') || '无证据'
+  const modeText =
+    (Object.keys(counts) as DataMode[])
+      .filter((mode) => counts[mode] > 0)
+      .map((mode) => `${dataModeLabel(mode, locale)} ${counts[mode]}`)
+      .join(' · ') || translate(locale, 'domain.report.noEvidence')
 
   const sections = [
     {
-      title: '一、任务与候选',
+      title: translate(locale, 'domain.report.section1'),
       paragraphs: [
-        `任务：${task.name}；品牌：${task.brand || '未填写'}；城市：${CITY_LABEL[task.city]}；品类：${CATEGORY_LABEL[task.category]}；类型：${TASK_TYPE_LABEL[task.taskType]}。`,
-        `候选：${task.candidates.map((candidate) => `${candidate.name}（${candidate.address}）`).join('；')}。`,
-        `证据数据模式：${modeText}。`,
+        translate(locale, 'domain.report.taskLine', {
+          name: pick(task.name, task.nameEn, locale),
+          brand: task.brand || translate(locale, 'domain.report.brandEmpty'),
+          city: cityLabel(task.city, locale),
+          category: categoryLabel(task.category, locale),
+          type: taskTypeLabel(task.taskType, locale),
+        }),
+        translate(locale, 'domain.report.candidatesLine', {
+          items: task.candidates
+            .map((candidate) =>
+              translate(locale, 'domain.report.candidateItem', {
+                name: pick(candidate.name, candidate.nameEn, locale),
+                address: pick(candidate.address, candidate.addressEn, locale),
+              }),
+            )
+            .join(translate(locale, 'domain.semicolon')),
+        }),
+        translate(locale, 'domain.report.modeLine', { modes: modeText }),
       ],
     },
     {
-      title: '二、三候选结论',
+      title: translate(locale, 'domain.report.section2'),
       paragraphs: task.candidates.map((candidate) => {
         const ev = evaluations[candidate.id]
-        if (!ev) return `${candidate.name}：尚未判定。`
-        return `${candidate.name}：${VERDICT_LABEL[ev.verdict]}；置信度 ${ev.confidence}；${ev.headline}。`
+        const name = pick(candidate.name, candidate.nameEn, locale)
+        if (!ev) return translate(locale, 'domain.report.pending', { name })
+        return translate(locale, 'domain.report.verdictLine', {
+          name,
+          verdict: verdictLabel(ev.verdict, locale),
+          confidence: locale === 'en' ? translate('en', `domain.confidence.${ev.confidence}`) : ev.confidence,
+          headline: pick(ev.headline, ev.headlineEn, locale),
+        })
       }),
     },
     {
-      title: '三、硬门槛依据',
+      title: translate(locale, 'domain.report.section3'),
       paragraphs: task.candidates.flatMap((candidate) =>
         candidate.steps
           .filter((step) => step.gate === 'hard')
-          .map(
-            (step) =>
-              `${candidate.name} · ${step.label}：${step.summary}（证据 ${step.evidence.length} 条）`,
+          .map((step) =>
+            translate(locale, 'domain.report.gateLine', {
+              name: pick(candidate.name, candidate.nameEn, locale),
+              step: pick(step.label, step.labelEn, locale),
+              summary: pick(step.summary, step.summaryEn, locale),
+              count: step.evidence.length,
+            }),
           ),
       ),
     },
     {
-      title: '四、缺证、分歧与 override',
+      title: translate(locale, 'domain.report.section4'),
       paragraphs: [
         ...task.candidates.flatMap((candidate) => {
           const ev = evaluations[candidate.id]
           if (!ev) return []
           const parts: string[] = []
-          if (ev.missing.length > 0) parts.push(`缺口：${ev.missing.map((id) => STEP_LABEL[id]).join('、')}`)
-          if (ev.conditions.length > 0) parts.push(`附加条件：${ev.conditions.join('；')}`)
-          return parts.length > 0 ? [`${candidate.name}：${parts.join('；')}`] : []
+          if (ev.missing.length > 0) {
+            parts.push(
+              translate(locale, 'domain.report.missing', {
+                steps: ev.missing.map((id) => stepLabel(id, locale)).join(translate(locale, 'domain.listSeparator')),
+              }),
+            )
+          }
+          const conditions = pickList(ev.conditions, ev.conditionsEn, locale)
+          if (conditions.length > 0) {
+            parts.push(
+              translate(locale, 'domain.report.conditions', {
+                conditions: conditions.join(translate(locale, 'domain.semicolon')),
+              }),
+            )
+          }
+          return parts.length > 0
+            ? [`${pick(candidate.name, candidate.nameEn, locale)}${translate(locale, 'domain.colon')}${parts.join(translate(locale, 'domain.semicolon'))}`]
+            : []
         }),
-        '本报告未使用人工 override；如后续 override，必须在此段写明原因与责任人。',
+        translate(locale, 'domain.report.override'),
       ],
     },
     {
-      title: '五、未纳入链路的输入',
+      title: translate(locale, 'domain.report.section5'),
       paragraphs:
         unroutedNotes.length > 0
-          ? unroutedNotes.map((note) => `客户补充（未进入自动路由，未参与判定）：${note}`)
-          : ['无。所有已填写的输入均已进入路由或成本校验；未填写项按 unknown 处理。'],
+          ? unroutedNotes.map((note) => translate(locale, 'domain.report.unrouted', { note }))
+          : [translate(locale, 'domain.report.noUnrouted')],
     },
     {
-      title: '六、下一步动作',
-      paragraphs: [batch.detail, ...nextActions(task, evaluations)],
+      title: translate(locale, 'domain.report.section6'),
+      paragraphs: [pick(batch.detail, batch.detailEn, locale), ...nextActions(task, evaluations, locale)],
     },
   ]
 
   return {
     reportVersion: REPORT_VERSION,
     generatedAt: now.toISOString(),
-    taskName: task.name,
-    cityLabel: CITY_LABEL[task.city],
-    categoryLabel: CATEGORY_LABEL[task.category],
-    taskTypeLabel: TASK_TYPE_LABEL[task.taskType],
+    locale,
+    taskName: pick(task.name, task.nameEn, locale),
+    cityLabel: cityLabel(task.city, locale),
+    categoryLabel: categoryLabel(task.category, locale),
+    taskTypeLabel: taskTypeLabel(task.taskType, locale),
     dataModeSummary: counts,
     sections,
     demoWatermark,
   }
+}
+
+function pickList(zh: string[], en: string[] | undefined, locale: Locale): string[] {
+  if (locale === 'en' && en && en.length > 0) return en
+  return zh
 }

@@ -1,51 +1,69 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import en from 'element-plus/es/locale/lang/en'
+import SettingsDialog from '@/components/SettingsDialog.vue'
+import { useLocale } from '@/i18n/useLocale'
 import { useTaskStore } from '@/stores/task'
 
 const store = useTaskStore()
 const route = useRoute()
+const { locale, t } = useLocale()
+const settings = ref<InstanceType<typeof SettingsDialog> | null>(null)
+const elLocale = computed(() => (locale.value === 'en' ? en : zhCn))
 const inWorkbench = computed(() => String(route.name || '').startsWith('workbench') || route.name === 'report')
 </script>
 
 <template>
-  <el-config-provider :locale="zhCn">
+  <el-config-provider :locale="elLocale">
     <div class="shell">
       <header class="topbar no-print">
         <div class="brand">
           <span class="mark">Q</span>
           <div>
-            <strong>选址工作台</strong>
-            <small>城市气候风险哨兵 · MVP</small>
+            <strong>{{ t('app.title') }}</strong>
+            <small>{{ t('app.subtitle') }}</small>
           </div>
         </div>
 
         <nav>
-          <router-link to="/" :class="{ active: !inWorkbench }">任务</router-link>
+          <router-link to="/" :class="{ active: !inWorkbench }">{{ t('app.tasks') }}</router-link>
         </nav>
 
         <div class="mode">
           <el-radio-group v-model="store.dataMode" size="small">
-            <el-radio-button value="live">实时采集</el-radio-button>
-            <el-radio-button value="demo">演示数据</el-radio-button>
+            <el-radio-button value="live">{{ t('app.live') }}</el-radio-button>
+            <el-radio-button value="demo">{{ t('app.demoData') }}</el-radio-button>
           </el-radio-group>
-          <span v-if="store.dataMode === 'demo'" class="demo-badge">演示</span>
+          <span v-if="store.dataMode === 'demo'" class="demo-badge">{{ t('app.demoBadge') }}</span>
         </div>
 
-        <div class="mode-switch" role="group" aria-label="模式切换">
-          <span class="mode-pill active" aria-current="page">工作</span>
+        <div class="mode-switch" role="group" :aria-label="t('app.modeSwitch')">
+          <span class="mode-pill active" aria-current="page">{{ t('app.work') }}</span>
           <a
             class="mode-pill"
             href="/demo"
             target="_blank"
             rel="noopener"
-            title="在新标签页打开演示模式"
-          >演示</a>
+            :title="t('app.openDemo')"
+          >{{ t('app.demo') }}</a>
         </div>
+
+        <button
+          type="button"
+          class="settings-btn"
+          :aria-label="t('settings.open')"
+          :title="t('settings.open')"
+          @click="settings?.open()"
+        >
+          <span aria-hidden="true">⚙</span>
+          <span>{{ t('app.settings') }}</span>
+        </button>
       </header>
 
       <router-view />
+      <SettingsDialog ref="settings" />
     </div>
   </el-config-provider>
 </template>
@@ -154,6 +172,26 @@ a.mode-pill:hover {
   background: var(--accent-soft);
 }
 
+.settings-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.settings-btn:hover {
+  color: var(--ink);
+  border-color: #b9c8bd;
+  background: var(--accent-soft);
+}
+
 /* 390 宽下顶栏允许换行，避免品牌被挤成竖排并撑出整页横向滚动 */
 @media (max-width: 760px) {
   .topbar {
@@ -174,6 +212,10 @@ a.mode-pill:hover {
 
   .mode {
     gap: 6px;
+  }
+
+  .settings-btn span:last-child {
+    display: none;
   }
 }
 </style>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { StepId, StepResult } from '@/domain/site/types'
-import { STATUS_LABEL } from '@/domain/site/constants'
+import { pick, statusLabel } from '@/domain/site/labels'
+import { useLocale } from '@/i18n/useLocale'
 
 defineProps<{
   steps: StepResult[]
@@ -8,6 +9,7 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{ select: [id: StepId] }>()
+const { locale } = useLocale()
 
 const DOT: Record<string, string> = {
   pass: '#1f8f5f',
@@ -30,8 +32,8 @@ const DOT: Record<string, string> = {
       @click="emit('select', step.id)"
     >
       <span class="dot" :style="{ background: DOT[step.status] }" />
-      <span class="label">{{ step.label }}</span>
-      <span class="status">{{ STATUS_LABEL[step.status] }}</span>
+      <span class="label">{{ pick(step.label, step.labelEn, locale) }}</span>
+      <span class="status">{{ statusLabel(step.status, locale) }}</span>
       <span v-if="step.evidence.length" class="count">{{ step.evidence.length }}</span>
     </button>
   </div>
