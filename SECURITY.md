@@ -2,7 +2,23 @@
 
 本项目的密钥模型与边界约定，以及本仓库可直接执行的密钥扫描与处置流程。
 
-## 1. 密钥模型（三类）
+## 1. 当前产品（无后端）密钥模型
+
+当前 `/workbench/` 与 `/demo` 不依赖服务端，高德凭证由使用者在页面「设置 → 高德密钥」填入：
+
+| Key | 可见性 | 存放位置 | 说明 |
+|---|---|---|---|
+| JSAPI Key（Web 端） | 浏览器可见，属公开标识 | `localStorage` 键 `sentinel.amap-keys.v1` | 必须配置域名/Referer 白名单与 API 范围 |
+| JSAPI 安全密钥 | 浏览器可见（官方前端通道） | 同上 | `app/src/map/loader.ts` 加载前设 `window._AMapSecurityConfig` 的 `securityJsCode`；`security-probe.ts` 加载后校验，失败归因 `SECURITY_FAILED` 并降级坐标列表，不静默重试 |
+| Web 服务 Key | 随请求出现在 URL 中 | 同上 | 无后端固有代价：缓解手段为控制台配额上限、Referer 白名单、演示后重置 |
+
+- 三者都不进源码、构建产物、文档、截图与分发 ZIP；浏览器清站点数据会一并清掉。
+- `serve.mjs` 的代理通道（`/_AMapService/*`、`/api/amap/*`、`/api/llm/*`）被启用时才从环境变量读密钥，本节第 1.1 节与第 7–8 节描述的就是这条通道；当前产品不依赖它。
+- 静态托管下唯一还会探测的同源接口是 `/api/license`，它只返回许可状态，不涉及任何密钥。
+
+## 1.1 旧页与服务端通道的密钥模型（归档，2026-12-01）
+
+> 以下三类划分只适用于 `legacy/index-2026-12-05.html` 与本地代理模式；当前产品请按第 1 节执行。
 
 | 类别 | 密钥 | 存放位置 | 通路 |
 |---|---|---|---|
@@ -14,9 +30,9 @@
 
 - 短期令牌：LLM 对话使用 30 分钟 HMAC 短期令牌（`/api/llm/exchange` 换发），长期密钥不出服务端。
 - 日志与错误详情只允许 provider/模型/会话哈希等非敏感字段；上游错误出站前过 `scrubKey` 撇除密钥形态字符串。
-- 录制离线样例（`work/build-sample-data.mjs`）时自动禁用密钥子源，URL 含 `token/key` 形态参数的响应一律不落盘——样例文件中不存在密钥。
+- 录制离线样例（`work/legacy/build-sample-data.mjs`）时自动禁用密钥子源，URL 含 `token/key` 形态参数的响应一律不落盘——样例文件中不存在密钥。
 - **高德 MCP 通道（`/api/amap/*`）的 Key 边界**：Key 只由 `serve.mjs` 在服务端内存读取并拼进上游 URL；`/api/amap/status`、`/api/health.amap` 与所有错误响应只给 `configured: true/false`，不回显 Key 值、前缀或长度。出站端点过 `assertPublicHttpsUrl`（仅 https 公网，拒绝环回/私网/`http:`）；所有出站错误文本先过 `scrub()`（抹掉 `key=` / `token=` / `apikey=` 参数值）再返回。上游请求与响应**不落盘**；`work/build-amap-samples.mjs` 只保存工具结果本体与 `captured_at`，端点记 `https://mcp.amap.com/mcp`（不含 query），录制后 `--check` 会断言环境 Key 未出现在任何样例文件中。
-- **预览产物**：`work/build-standalone.mjs` 把 `/api/amap/*` 恒指向本地样例重放，且结构断言禁止产物出现 `mcp.amap.com`、`AMAP_MCP_WEB_SERVICE_KEY`、`AMAP_MCP_URL`、`AMAP_WEBSERVICE_KEY`、`@amap-lbs/amap-gui`，因此单文件预览不含在线代理、CLI 与任何 Key 变量名。
+- **预览产物**：`work/legacy/build-standalone.mjs` 把 `/api/amap/*` 恒指向本地样例重放，且结构断言禁止产物出现 `mcp.amap.com`、`AMAP_MCP_WEB_SERVICE_KEY`、`AMAP_MCP_URL`、`AMAP_WEBSERVICE_KEY`、`@amap-lbs/amap-gui`，因此单文件预览不含在线代理、CLI 与任何 Key 变量名。
 
 ## 2. 自动化 Agent 的硬性禁令（详见 AGENTS.md）
 
@@ -28,7 +44,7 @@ Agent（自动化编码助手）不得读取、展示、复制、记录或转发
 - `pack.mjs` 的排除规则独立于 `.gitignore`：环境文件（保留 `.env.example`）、`.git/`、`node_modules/`、本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`、`.clawhub/`、`skills/`）、`*.zip` 与 `w3c-result.json` 不入库；但**不会**自动排除日志、PDF/PPTX 或 GUI 审计截图目录（如 `work/ui-audit-*`），交付前必须审查清单。
 - 忽略规则只对未跟踪文件生效，不会自动把已入库的文件移出历史。新增私密文件形态时先补 `.gitignore`，再用 `git check-ignore -v <路径>` 核验；提交前检查 `git status` 与 `git diff --staged`。
 - **忽略规则不等于密钥保护完成。** 高德凭证提交前必须逐项复核：`git check-ignore -v .env .env.local node_modules .clawhub skills`；`git status --short`；`git diff --staged`；并人工检查 `.env.example` 只有空值、命令行/日志/截图未回显 Key、ZIP 清单不含 `.env` 与本地技能安装目录。`pack.mjs` 现有正则主要识别 `sk-` 形态，不能据此宣称高德 Key 已被自动扫描覆盖。
-- `amap-gui` 是本地 Electron 容器，只允许绑定环回地址；不要把 GUI 端口暴露到不可信网络。JS API Key 与安全密钥须分开保管，安全密钥不得写入前端代码或浏览器可见配置。
+- `amap-gui` 是本地 Electron 容器，只允许绑定环回地址；不要把 GUI 端口暴露到不可信网络。JS API Key 与安全密钥分开保管：走服务端代理通道时安全密钥不得写入前端代码；走当前无后端通道时只能经官方 `securityJsCode` 配置，并接受其浏览器可见性。
 
 ## 4. 密钥扫描命令
 
@@ -87,10 +103,12 @@ git log -S 'MAP_KEY=' --oneline --all
 
 - 本地 `serve.mjs` 为开发/演示服务器，当前只监听 `127.0.0.1`；仍请勿将端口主动暴露到不可信网络。
 - 离线样例（`data/samples/`）为构建期冻结的真实上游公开数据快照，不含任何密钥；仅供演示，页面横幅标注“不可用于真实决策”。
-- **高德通道不保证可用性**：`/api/amap/*` 是否可用取决于 Key 的**服务平台**（必须是「Web 服务」）与配额。用 JS API 平台 Key 调 MCP 会稳定返回 `USERKEY_PLAT_NOMATCH`，本项目如实映射为 `502 amap_tool_error` + `data_mode: "unreachable"`，不重试、不降级造假数据；此时离线样例仍是唯一可用路径。
+- **高德兼容通道不保证可用性（旧页）**：`/api/amap/*` 是否可用取决于 Key 的**服务平台**（必须是「Web 服务」）与配额。用 JS API 平台 Key 调 MCP 会稳定返回 `USERKEY_PLAT_NOMATCH`，本项目如实映射为 `502 amap_tool_error` + `data_mode: "unreachable"`，不重试、不降级造假数据；当前工作台直调 REST，失败同样落 `unreachable` 并写 `rest` 槽原因码。
 - **扫描覆盖有限**：`pack.mjs` 仓库卫生正则主要识别 `sk-`、`AKIA`、`xox*` 与 32 位以上 hex 形态。高德 Key 若为 32 位 hex 会被 `[0-9a-f]{32,}` 命中，非 hex 形态则无法被现有正则识别——提交前仍须人工复核 `git diff --staged`、日志与截图，不能仅凭脚本通过就宣称“无密钥泄漏”。
 
-## 7. 高德 JS API 2.0：密钥与 serviceHost 代理（2026-12-01 新增）
+## 7. 高德 JS API 2.0：密钥与 serviceHost 代理（2026-12-01 新增 · 仅服务端代理通道）
+
+> 本节只描述 `legacy/` 归档页与本地代理模式（`/_AMapService` 由 `serve.mjs` 追加 `jscode`）。当前工作台与 `/demo` 走官方 `securityJsCode` 前端通道，见第 1 节。
 
 1. **四类密钥的分工**。`AMAP_MCP_WEB_SERVICE_KEY`（Web 服务）、`AMAP_JSAPI_KEY`（Web端 JS API）、`AMAP_SECURITY_JS_CODE`（JSAPI 安全密钥）、`AMAP_KEY` / `AMAP_SECURITY_KEY`（CLI/GUI 原生变量）。键名与用途不可互换：把 Web 服务 Key 填进 JSAPI 位会稳定返回 `USERKEY_PLAT_NOMATCH`；反过来把 JSAPI Key 用于 `/api/amap/*` 同样会平台不匹配。
 2. **securityJsCode 不走前端**。服务端不做任何明文下发：`serve.mjs` 把 `jscode` 拼接在上游查询串上。浏览器侧只拿到 `window._AMapSecurityConfig = { serviceHost }`（**不含** `securityJsCode`），响应体、日志与错误详情都不含该值。
@@ -98,7 +116,9 @@ git log -S 'MAP_KEY=' --oneline --all
 4. **忽略规则不等于密钥保护完成**。`.gitignore` 只覆盖 `.env` 这一文件形态；提交前仍须 `git status`、`git diff --staged` 人工复核，并注意 `pack.mjs` 的正则只能命中特定形态。
 5. **注入面的残余风险**。Web端 Key 与 `serviceHost` 会随主版本页面响应注入（`Cache-Control: no-store`），这是 JSAPI 的前端契约所必需，且该 Key 属公开标识；预览产物不含该注入块。部署到 localhost 以外时必须改为 HTTPS 反向代理同构转发，不能照搬 `http://127.0.0.1:PORT` 写法。
 
-## 8. CLI / GUI 转发（serve.mjs `/api/amap-gui/*`，2026-12-01 新增）
+## 8. CLI / GUI 转发（serve.mjs `/api/amap-gui/*`，2026-12-01 新增 · 旧页归档通道）
+
+> 本节只适用于旧页与本机 `amap-gui` 容器；当前工作台与 `/demo` 不调用 `/api/amap-gui/*`。
 
 1. **只做转发，不做代理执行**。`/api/amap-gui/status` 与 `/api/amap-gui/run` 仅 `spawn` 本机已安装的 `amap-gui` CLI，参数来自页面上的固定指令模板；Web 端**不开放** `start` / `stop`，容器生命周期始终由使用者自己在终端执行。
 2. **同源 + 令牌双闸**。请求必须带 `x-ge-amap-gui-token`（`randomBytes(16)` 生成的 32 位 hex，只注入同源页面、不落 localStorage），且来源必须是本机环回地址、Origin 必须与本机 Host 同源；不满足分别返回 403 `forbidden_host` / `forbidden_token` / `forbidden_origin`，不泄露比对细节。请求体上限 16KB（超出 413 `body_too_large`）；`status` 只走 `GET /api/amap-gui/status`，在 `run` 里传 `cmd=status` 返回 400 `use_get_status`。
@@ -107,10 +127,12 @@ git log -S 'MAP_KEY=' --oneline --all
 5. **失败不伪造**。CLI 未安装或容器未运行时，返回 `501` / `502 container_not_running`，并把 CLI 原文提示（如 `Run: amap-gui start`）转成「下一步」文案；页面明确写「未取得结果：不补造数值」，不把取不到写成低风险或低热度。
 6. **产物隔离**。CLI 入口路径只出现在服务端注入的 `__GE_AMAP_GUI__` 配置块中；单文件预览会剥掉该块，`build-standalone.mjs` 另有结构断言「预览产物不得残留 `@amap-lbs/amap-gui`」，防止把桌面 CLI 带进 `file://` 分发件。
 
-## 9. 第 8 阶段改名的安全复核（2026-12-04 新增）
+## 9. 旧页改名阶段的安全复核（2026-12-04，归档）
+
+> 本节仍是旧页实现的安全记录，不代表当前产品；当前产品的密钥模型见第 1 节。
 
 1. **品牌位不引入外链**。`#brandMark` 与首屏 `.bizKicker` 只用内联 SVG 与文本，没有 `<img>`、没有第三方域名、没有 `href`；`brand.note` 的商标声明同样走语言包文本。改名前后的外链清单不变，`pack.mjs --dry-run` 的仓库卫生检查照常覆盖。
-2. **Key 仍只经 serviceHost 代理**。`AMAP_JSAPI_KEY` / `AMAP_SECURITY_JS_CODE` 的分工未变：前端只拿 `window._AMapSecurityConfig = { serviceHost }`，`jscode` 在服务端拼接，不进响应体、日志与错误详情；`AMAP_MCP_WEB_SERVICE_KEY` 只在 `serve.mjs` 读取，不进 `index.html`。
+2. **Key 仍只经 serviceHost 代理（旧页）**。`AMAP_JSAPI_KEY` / `AMAP_SECURITY_JS_CODE` 的分工未变：前端只拿 `window._AMapSecurityConfig = { serviceHost }`，`jscode` 在服务端拼接，不进响应体、日志与错误详情；`AMAP_MCP_WEB_SERVICE_KEY` 只在 `serve.mjs` 读取，不写进 `legacy/index-2026-12-05.html`。当前工作台用 `securityJsCode` 前端通道，按第 1 节口径。
 3. **预览产物零外联、无配置块**。`build-standalone.mjs` 继续剥离 JSAPI 注入块、CLI 配置块与代理配置；品牌位在离线预览中可见，但不带任何在线能力。首访演示态在 `file://` 下由 `amap3dSupported()` 判定为不可用并置灰，不会尝试联网。
 4. **新增的本地存储键不承载敏感值**。`amap_demo_seen`、`amap_jsapi_3d` 只存 `on/off` 之类的开关标记，不含 Key、令牌或个人数据；`amap_demo_seen` 只用于「首访演示只出现一次」，可由用户清理浏览器存储重置。
 5. **档案仍是本机数据**。`ma_profiles` 只存研判结论与证据摘要（来源、时间、数据模式），不含 MCP Key；导出简报与打印页沿用既有脱敏与免责声明。

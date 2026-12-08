@@ -1,13 +1,13 @@
 # 演示数据源（data/demo-source）
 
-`app/public/demo/` 的唯一构建输入。`work/extract-demo-data.mjs` 从这里生成运行时资产，**不再回读 `legacy/` 或根 `index.html`**。
+`app/public/demo/` 的唯一构建输入。`work/extract-demo-data.mjs` 从这里生成运行时资产，**不再回读 `legacy/index-2026-12-05.html` 或仓库根的其他页面**。
 
 ## 文件
 
 | 文件 | 内容 | 来源 |
 |---|---|---|
-| `geo.json` | `#data-geo` 的 176 个世界要素（含 China，坐标已按边界整改版本导出） | 2026-12-05 旧页一次性导出 |
-| `cities.json` | `#data-cities` 的 8 座重点城市 | 同上 |
+| `geo.json` | 旧页 `#data-geo` 的 176 个世界要素（含 China，坐标已按边界整改版本导出） | 2026-12-05 旧页一次性导出 |
+| `cities.json` | 旧页 `#data-cities` 的 8 座重点城市 | 同上 |
 | `cities-en.json` | 8 城与展览文案的英文覆盖层（原 `work/demo-i18n.json`） | P4 中英双语 |
 
 ## 契约
@@ -35,4 +35,4 @@ node work/extract-demo-data.mjs --source=data/demo-source
 
 ## 回滚
 
-数据源与生成物在同一提交内；回滚用 `git checkout w4-p5b-2026-12-06 -- data/demo-source app/public/demo work/extract-demo-data.mjs`。旧页仍保留在 `legacy/index-2026-12-05.html`，但不参与本数据源构建。
+数据源与生成物在同一提交内；回滚时用 `git log -- data/demo-source` 找到引入提交，再 `git checkout <commit> -- data/demo-source app/public/demo work/extract-demo-data.mjs`（当前仓库未打 tag，回滚锚点以提交为准）。旧页仍保留在 `legacy/index-2026-12-05.html`，但不参与本数据源构建。

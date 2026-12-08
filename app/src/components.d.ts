@@ -13,6 +13,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     AppShell: typeof import('./components/AppShell.vue')['default']
     BudgetBar: typeof import('./components/BudgetBar.vue')['default']
+    CapabilityLamp: typeof import('./components/CapabilityLamp.vue')['default']
     ComparePanel: typeof import('./components/ComparePanel.vue')['default']
     ElAlert: typeof import('element-plus/es')['ElAlert']
     ElButton: typeof import('element-plus/es')['ElButton']
@@ -28,6 +29,7 @@ declare module 'vue' {
     ElTooltip: typeof import('element-plus/es')['ElTooltip']
     EvidenceDrawer: typeof import('./components/EvidenceDrawer.vue')['default']
     MapPanel: typeof import('./components/MapPanel.vue')['default']
+    PoiSearchPanel: typeof import('./components/PoiSearchPanel.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SettingsDialog: typeof import('./components/SettingsDialog.vue')['default']

@@ -73,6 +73,7 @@ export function buildReport(
         }),
         translate(locale, 'domain.report.modeLine', { modes: modeText }),
       ],
+      evidenceIds: [],
     },
     {
       title: translate(locale, 'domain.report.section2'),
@@ -87,6 +88,7 @@ export function buildReport(
           headline: pick(ev.headline, ev.headlineEn, locale),
         })
       }),
+      evidenceIds: hardEvidenceIds(task),
     },
     {
       title: translate(locale, 'domain.report.section3'),
@@ -102,6 +104,7 @@ export function buildReport(
             }),
           ),
       ),
+      evidenceIds: hardEvidenceIds(task),
     },
     {
       title: translate(locale, 'domain.report.section4'),
@@ -131,6 +134,7 @@ export function buildReport(
         }),
         translate(locale, 'domain.report.override'),
       ],
+      evidenceIds: [],
     },
     {
       title: translate(locale, 'domain.report.section5'),
@@ -138,10 +142,12 @@ export function buildReport(
         unroutedNotes.length > 0
           ? unroutedNotes.map((note) => translate(locale, 'domain.report.unrouted', { note }))
           : [translate(locale, 'domain.report.noUnrouted')],
+      evidenceIds: [],
     },
     {
       title: translate(locale, 'domain.report.section6'),
       paragraphs: [pick(batch.detail, batch.detailEn, locale), ...nextActions(task, evaluations, locale)],
+      evidenceIds: [],
     },
   ]
 
@@ -162,4 +168,21 @@ export function buildReport(
 function pickList(zh: string[], en: string[] | undefined, locale: Locale): string[] {
   if (locale === 'en' && en && en.length > 0) return en
   return zh
+}
+
+/** 硬门槛步骤的证据 id（P1-4 锚定索引）：只做定位，不参与判定。 */
+function hardEvidenceIds(task: SiteTask): string[] {
+  const ids: string[] = []
+  for (const candidate of task.candidates) {
+    for (const step of candidate.steps) {
+      if (step.gate !== 'hard') continue
+      for (const evidence of step.evidence) ids.push(evidence.id)
+    }
+  }
+  return ids
+}
+
+/** 反向锚定：证据 id → 报告段落下标（找不到返回 -1）。 */
+export function findSectionByEvidence(report: ReportModel, evidenceId: string): number {
+  return report.sections.findIndex((section) => (section.evidenceIds ?? []).includes(evidenceId))
 }

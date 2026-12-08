@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useTaskStore } from '@/stores/task'
 import {
@@ -12,6 +12,8 @@ import {
   verdictShort,
 } from '@/domain/site/labels'
 import { SITE_BUDGET } from '@/domain/site/constants'
+import { recordGeEvent } from '@/debug'
+import type { LocaPickResult } from '@/map/loca-evidence'
 import { useLocale } from '@/i18n/useLocale'
 import type { StepId } from '@/domain/site/types'
 import StepRail from '@/components/StepRail.vue'
@@ -21,10 +23,13 @@ import MapPanel from '@/components/MapPanel.vue'
 import BudgetBar from '@/components/BudgetBar.vue'
 import ComparePanel from '@/components/ComparePanel.vue'
 import TradeMixChart from '@/components/TradeMixChart.vue'
+import PoiSearchPanel from '@/components/PoiSearchPanel.vue'
+import type { PoiFact } from '@/services/poi-facts'
 
 const props = defineProps<{ id: string }>()
 const store = useTaskStore()
 const router = useRouter()
+const route = useRoute()
 const { locale, t } = useLocale()
 
 store.load()
@@ -35,11 +40,23 @@ const task = computed(() => store.currentTask)
 const taskName = computed(() => (task.value ? pick(task.value.name, task.value.nameEn, locale.value) : ''))
 const activeId = ref('')
 const selectedStepId = ref<StepId | null>(null)
-const drawerOpen = ref(false)
+/* 证据抽屉三态：默认收起；分屏进布局（不遮地图），浮层盖在网格上方；ESC 或「收起」回到 closed。 */
+const drawerMode = ref<'closed' | 'float' | 'split'>('closed')
+const poiPanel = ref<{ focusKeyword: () => void } | null>(null)
 const collecting = ref(false)
 const lastCalls = ref(0)
 const costVisible = ref(false)
 const costForm = reactive({ rent: '', area: '', leaseYears: '' })
+/* POI 检索：地图实例用于把 Marker 落到真实地图；focus 只移动镜头。 */
+const mapInstance = ref<unknown>(null)
+const focusCenter = ref<{ lngLat: [number, number]; zoom?: number } | null>(null)
+/* 评分只喂给柱状层高度；图层拾取只写聚焦证据 id，两者都不回流判定。 */
+const scores = computed<Record<string, number>>(() => {
+  const ranked = store.batch.ranked ?? []
+  return Object.fromEntries(ranked.map((item) => [item.id, item.score]))
+})
+const focusedEvidenceId = ref<string | null>(null)
+const focusedEvidenceName = ref<string | null>(null)
 
 watch(
   task,
@@ -69,7 +86,7 @@ const batchTone = computed(() => {
   return 'warn'
 })
 
-/* 千舆证据卡三个槽位（辅助证据位）：问题文本与 submission/千舆证据卡.md 同源；状态如实「待采集」。 */
+/* 千舆证据卡三个槽位（辅助证据位）：问题文本与 `app/src/i18n` 的 workbench.qianyuQ1–Q3 同源；状态如实「待采集」。 */
 const qianyuSlots = computed(() => [
   { id: 1, question: t('workbench.qianyuQ1') },
   { id: 2, question: t('workbench.qianyuQ2') },
@@ -88,8 +105,70 @@ function selectCandidate(id: string) {
 }
 
 function openEvidence() {
-  if (selectedStep.value) drawerOpen.value = true
+  if (selectedStep.value && drawerMode.value === 'closed') drawerMode.value = 'split'
 }
+
+/* 面包屑按事实逐级拼：城市 › 候选 › 步骤 › 证据条数；不杜撰层级。 */
+const evidenceBreadcrumb = computed(() => {
+  const crumbs = ['长沙']
+  if (activeCandidate.value) crumbs.push(pick(activeCandidate.value.name, activeCandidate.value.nameEn, locale.value))
+  if (selectedStep.value) crumbs.push(pick(selectedStep.value.label, selectedStep.value.labelEn, locale.value))
+  crumbs.push(t('evidence.breadcrumbCount', { count: selectedStep.value?.evidence.length ?? 0 }))
+  return crumbs
+})
+
+/* 抽屉里的「补证」直接拉起 L1 的 POI 检索面板，形成 L3 → L1 闭环。 */
+/* 图层拾取 → 聚焦证据：切候选 + 打开分屏证据抽屉；只记录，不改判定。 */
+function onFocusEvidence(hit: LocaPickResult): void {
+  if (hit.candidateId && task.value?.candidates.some((item) => item.id === hit.candidateId)) {
+    activeId.value = hit.candidateId
+  }
+  focusedEvidenceId.value = hit.evidenceId
+  focusedEvidenceName.value = hit.name
+  if (drawerMode.value === 'closed') drawerMode.value = 'split'
+  recordGeEvent('evidence-focus', {
+    layer: hit.layerId,
+    candidate: hit.candidateId ? 1 : 0,
+    evidence: hit.evidenceId ? 1 : 0,
+  })
+}
+
+/* 正向锚定：报告段落带 ?evidence=<id> 进来 → 切候选/步骤、打开证据抽屉并高亮该条证据。 */
+function applyEvidenceAnchor(raw: unknown): void {
+  if (!task.value) return
+  const id = typeof raw === 'string' ? raw : Array.isArray(raw) ? String(raw[0] ?? '') : ''
+  if (!id) return
+  for (const candidate of task.value.candidates) {
+    for (const step of candidate.steps) {
+      const evidence = step.evidence.find((item) => item.id === id)
+      if (!evidence) continue
+      activeId.value = candidate.id
+      selectedStepId.value = step.id
+      focusedEvidenceId.value = id
+      focusedEvidenceName.value = evidence.label
+      if (drawerMode.value === 'closed') drawerMode.value = 'split'
+      return
+    }
+  }
+}
+
+/* 反向锚定：证据 → 报告里引用它的段落（报告页按 hash 定位并展开空间证据）。 */
+function openReport(evidenceId: string): void {
+  router.push({ path: `/report/${props.id}`, hash: `#evidence-${evidenceId}` })
+}
+
+watch([() => route.query.evidence, task], () => applyEvidenceAnchor(route.query.evidence), { immediate: true })
+
+function requestPoiFromDrawer(): void {
+  poiPanel.value?.focusKeyword()
+}
+
+function onDrawerKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && drawerMode.value !== 'closed') drawerMode.value = 'closed'
+}
+
+onMounted(() => window.addEventListener('keydown', onDrawerKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onDrawerKeydown))
 
 async function runCollect() {
   if (!task.value || !activeCandidate.value) return
@@ -164,6 +243,28 @@ function archive() {
     ElMessage.error(err instanceof Error ? err.message : t('workbench.stateFailed'))
   }
 }
+
+/* POI 回灌：提升为候选走 store 的既有建候选 + 路由口径，前端只做提示与选中。 */
+function promotePoi(fact: PoiFact): void {
+  if (!task.value) return
+  try {
+    const id = store.promotePoiToCandidate(task.value.id, {
+      name: fact.name,
+      address: fact.address,
+      lngLat: fact.lngLat,
+      uid: fact.uid,
+    })
+    activeId.value = id
+    selectedStepId.value = task.value.candidates.find((item) => item.id === id)?.steps[0]?.id ?? null
+    ElMessage.success(t('domain.poi.promoted'))
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : t('workbench.stateFailed'))
+  }
+}
+
+function locatePoi(fact: PoiFact): void {
+  focusCenter.value = { lngLat: fact.lngLat, zoom: 16 }
+}
 </script>
 
 <template>
@@ -189,6 +290,14 @@ function archive() {
       </div>
       <div class="head-actions">
         <BudgetBar :calls="lastCalls" :budget="SITE_BUDGET" />
+        <!-- 抽屉三态入口常驻顶栏：任一态下判定条与顶栏都可见。 -->
+        <el-button
+          v-if="drawerMode === 'closed'"
+          @click="drawerMode = 'split'"
+        >
+          {{ t('workbench.drawerOpen') }}
+        </el-button>
+        <el-button v-else @click="drawerMode = 'closed'">{{ t('workbench.drawerClose') }}</el-button>
         <el-button
           v-if="task.status === 'ready'"
           type="success"
@@ -262,6 +371,15 @@ function archive() {
       </aside>
 
       <section class="main-col">
+        <PoiSearchPanel
+          ref="poiPanel"
+          :task-id="task.id"
+          :city="'长沙'"
+          :map-instance="mapInstance"
+          @promote="promotePoi"
+          @locate="locatePoi"
+        />
+
         <VerdictCard :candidate="activeCandidate" :evaluation="evaluation" />
 
         <ComparePanel :candidates="task.candidates" :evaluations="store.evaluations" />
@@ -310,11 +428,49 @@ function archive() {
       </section>
 
       <section class="map-col">
-        <MapPanel compact :candidates="task.candidates" :selected-id="activeId" :verdicts="verdicts" />
+        <MapPanel
+          compact
+          :candidates="task.candidates"
+          :selected-id="activeId"
+          :verdicts="verdicts"
+          :scores="scores"
+          :focus="focusCenter"
+          @ready="mapInstance = $event"
+          @focus-evidence="onFocusEvidence"
+        />
       </section>
-    </div>
 
-    <EvidenceDrawer v-model="drawerOpen" :candidate="activeCandidate" :step="selectedStep" />
+      <!-- 分屏态：证据抽屉作为第三列进入布局，地图与判定条同步缩窄但都不消失。 -->
+      <EvidenceDrawer
+        v-if="drawerMode === 'split'"
+        mode="split"
+        class="drawer-split"
+        :candidate="activeCandidate"
+        :step="selectedStep"
+        :breadcrumb="evidenceBreadcrumb"
+        @open-report="openReport"
+        :focus="{ evidenceId: focusedEvidenceId, name: focusedEvidenceName }"
+        @close="drawerMode = 'closed'"
+        @float="drawerMode = 'float'"
+        @split="drawerMode = 'split'"
+        @request-poi="requestPoiFromDrawer"
+      />
+
+      <!-- 浮层态：盖在网格之上，不挤压布局；顶栏与判定条仍在最上层常驻。 -->
+      <EvidenceDrawer
+        v-if="drawerMode === 'float'"
+        mode="float"
+        :candidate="activeCandidate"
+        :step="selectedStep"
+        :breadcrumb="evidenceBreadcrumb"
+        @open-report="openReport"
+        :focus="{ evidenceId: focusedEvidenceId, name: focusedEvidenceName }"
+        @close="drawerMode = 'closed'"
+        @float="drawerMode = 'float'"
+        @split="drawerMode = 'split'"
+        @request-poi="requestPoiFromDrawer"
+      />
+    </div>
 
     <el-dialog v-model="costVisible" :title="t('workbench.editCost')" width="420px">
       <div class="cost-form">
@@ -415,10 +571,20 @@ function archive() {
 }
 
 .work-grid {
+  position: relative;
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 420px;
   gap: 14px;
   align-items: start;
+}
+
+/* 分屏态多一列：抽屉进布局，地图列不再被压缩到不可用宽度。 */
+.work-grid:has(.drawer-split) {
+  grid-template-columns: 220px minmax(0, 1fr) 380px minmax(300px, 0.75fr);
+}
+
+.drawer-split {
+  max-height: calc(100vh - 220px);
 }
 
 .rail-col h4,

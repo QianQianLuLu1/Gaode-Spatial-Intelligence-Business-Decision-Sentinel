@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import en from 'element-plus/es/locale/lang/en'
 import SettingsDialog from '@/components/SettingsDialog.vue'
+import CapabilityLamp from '@/components/CapabilityLamp.vue'
 import { useLocale } from '@/i18n/useLocale'
 import { useTaskStore } from '@/stores/task'
 
@@ -50,6 +51,8 @@ const inWorkbench = computed(() => String(route.name || '').startsWith('workbenc
           >{{ t('app.demo') }}</a>
         </div>
 
+        <CapabilityLamp />
+
         <button
           type="button"
           class="settings-btn"
@@ -61,6 +64,10 @@ const inWorkbench = computed(() => String(route.name || '').startsWith('workbenc
           <span>{{ t('app.settings') }}</span>
         </button>
       </header>
+
+      <div v-if="store.dataMode === 'demo'" class="demo-stripe no-print" role="status">
+        {{ t('app.demoStripe') }}
+      </div>
 
       <router-view />
       <SettingsDialog ref="settings" />
@@ -190,6 +197,16 @@ a.mode-pill:hover {
   color: var(--ink);
   border-color: #b9c8bd;
   background: var(--accent-soft);
+}
+
+.demo-stripe {
+  padding: 4px 28px;
+  background: repeating-linear-gradient(135deg, #f6e6c4 0 10px, #fdf6e6 10px 20px);
+  border-bottom: 1px solid #eedaae;
+  color: var(--warn);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-align: center;
 }
 
 /* 390 宽下顶栏允许换行，避免品牌被挤成竖排并撑出整页横向滚动 */

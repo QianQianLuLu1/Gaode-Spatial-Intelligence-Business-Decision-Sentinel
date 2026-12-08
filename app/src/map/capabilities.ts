@@ -1,0 +1,192 @@
+import type { DataMode } from '@/domain/site/types'
+import { loadAmapKeys, type AmapKeys } from '@/services/keys'
+
+/**
+ * 能力五槽健康状态（L0 分层降级）。
+ *
+ * 设计约束（与 INV-1/INV-3 对齐）：
+ * - 只描述「能力当前是否可用」，不产出任何结论，也不给域层提供输入；
+ * - `realtime` 只在上游/JSAPI 真正成功后才写；未加载、未调用、失败一律 `unreachable`
+ *   （`unreachable` 不带数据，界面不得据此显示假值）；
+ * - `tileFallback` 是「离线矢量草图可用性」，用的是本地已有坐标（等价 cached 语义），
+ *   **不代表上游成功**，因此永远不写 `realtime`；
+ * - 订阅者拿到的是不可变快照，任何写入都整体替换，避免组件间共享可变对象。
+ */
+export const CAPABILITY_SLOTS = ['basemap', 'poi', 'loca', 'rest', 'tileFallback'] as const
+export type CapabilitySlot = (typeof CAPABILITY_SLOTS)[number]
+
+export const CAPABILITY_REASONS = [
+  'OK',
+  'NOT_CALLED',
+  'NO_JSAPI_KEY',
+  'NO_SECURITY_CODE',
+  'NO_SERVICE_KEY',
+  'LOAD_FAILED',
+  'SECURITY_FAILED',
+  'API_MISMATCH',
+  'UPSTREAM_UNREACHABLE',
+  'WEBGL_UNAVAILABLE',
+  'FILE_PROTOCOL',
+  'SKETCH_READY',
+  'NO_SKETCH_DATA',
+] as const
+export type CapabilityReason = (typeof CAPABILITY_REASONS)[number]
+
+export interface CapabilityState {
+  mode: DataMode
+  reason: CapabilityReason
+  /** 最近一次状态写入时间（ISO）。 */
+  at: string
+}
+
+export type CapabilitySnapshot = Record<CapabilitySlot, CapabilityState> & { updatedAt: string }
+
+type Listener = (snapshot: CapabilitySnapshot) => void
+
+const listeners = new Set<Listener>()
+
+function nowIso(): string {
+  return new Date().toISOString()
+}
+
+function stateOf(mode: DataMode, reason: CapabilityReason): CapabilityState {
+  return { mode, reason, at: nowIso() }
+}
+
+function currentProtocol(): string {
+  return typeof location === 'undefined' ? '' : String(location.protocol || '')
+}
+
+function jsapiSlotState(keys: AmapKeys, protocol: string): CapabilityState {
+  if (protocol === 'file:') return stateOf('unreachable', 'FILE_PROTOCOL')
+  if (keys.jsapiKey.length === 0) return stateOf('unreachable', 'NO_JSAPI_KEY')
+  if (keys.securityJsCode.length === 0) return stateOf('unreachable', 'NO_SECURITY_CODE')
+  /* 已配置但尚未加载：不预支 realtime。 */
+  return stateOf('unreachable', 'NOT_CALLED')
+}
+
+function restSlotState(keys: AmapKeys): CapabilityState {
+  return keys.webServiceKey.length === 0
+    ? stateOf('unreachable', 'NO_SERVICE_KEY')
+    : stateOf('unreachable', 'NOT_CALLED')
+}
+
+/** 五槽初始态：只读本机 Key 与协议，不触发任何网络。 */
+export function applyEnvironment(
+  keys: AmapKeys = loadAmapKeys(),
+  protocol: string = currentProtocol(),
+): void {
+  const jsapi = jsapiSlotState(keys, protocol)
+  setSlots({
+    basemap: jsapi,
+    poi: jsapi,
+    loca: jsapi,
+    rest: restSlotState(keys),
+    /* 草图可用性由 MapPanel 依据「是否有可画坐标」写入；未知前不谎报可用。 */
+    tileFallback: stateOf('unreachable', 'NO_SKETCH_DATA'),
+  })
+  emit()
+}
+
+let snapshot: CapabilitySnapshot = {
+  basemap: stateOf('unreachable', 'NO_JSAPI_KEY'),
+  poi: stateOf('unreachable', 'NO_JSAPI_KEY'),
+  loca: stateOf('unreachable', 'NO_JSAPI_KEY'),
+  rest: stateOf('unreachable', 'NO_SERVICE_KEY'),
+  tileFallback: stateOf('unreachable', 'NO_SKETCH_DATA'),
+  updatedAt: nowIso(),
+}
+
+function setSlots(partial: Partial<Record<CapabilitySlot, CapabilityState>>): void {
+  snapshot = { ...snapshot, ...partial, updatedAt: nowIso() }
+}
+
+function emit(): void {
+  for (const listener of listeners) {
+    try {
+      listener(snapshot)
+    } catch {
+      /* 单个订阅者异常不得影响其余订阅者与地图主链路。 */
+    }
+  }
+}
+
+export function getCapabilitySnapshot(): CapabilitySnapshot {
+  return snapshot
+}
+
+export function getSlot(slot: CapabilitySlot): CapabilityState {
+  return snapshot[slot]
+}
+
+export function subscribeCapabilities(listener: Listener): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/** 单个槽写入；mode/reason 由调用方按事实给出，不在这里做“兜底美化”。 */
+export function setCapability(slot: CapabilitySlot, mode: DataMode, reason: CapabilityReason): void {
+  setSlots({ [slot]: stateOf(mode, reason) })
+  emit()
+}
+
+/** JSAPI 加载并建图成功：底图、POI、LOCA 三槽共用同一次加载结果。 */
+export function markJsapiReady(locaReady: boolean): void {
+  setSlots({
+    basemap: stateOf('realtime', 'OK'),
+    poi: stateOf('realtime', 'OK'),
+    loca: locaReady ? stateOf('realtime', 'OK') : stateOf('unreachable', 'LOAD_FAILED'),
+  })
+  emit()
+}
+
+/**
+ * JSAPI 或建图失败：按错误文本归类原因码，全部落 `unreachable`。
+ * 不重试、不伪造、不写 realtime —— 草图模式由调用方接管。
+ */
+export function markJsapiFailed(message: string): void {
+  const text = message || ''
+  const reason: CapabilityReason = /SCODE|SECURITY|USERKEY_PLAT/i.test(text)
+    ? 'SECURITY_FAILED'
+    : /WEBGL|WebGL|context/i.test(text)
+      ? 'WEBGL_UNAVAILABLE'
+      : 'LOAD_FAILED'
+  setSlots({
+    basemap: stateOf('unreachable', reason),
+    poi: stateOf('unreachable', reason),
+    loca: stateOf('unreachable', reason),
+  })
+  emit()
+}
+
+export function markLocaUnavailable(reason: CapabilityReason = 'LOAD_FAILED'): void {
+  setCapability('loca', 'unreachable', reason)
+}
+
+export function markRestSuccess(): void {
+  setCapability('rest', 'realtime', 'OK')
+}
+
+export function markRestFailure(reason: CapabilityReason = 'UPSTREAM_UNREACHABLE'): void {
+  setCapability('rest', 'unreachable', reason)
+}
+
+/** 离线草图：有可画坐标 → cached（本地已有数据，带采集时间语义）；无坐标 → unreachable。 */
+export function markSketch(hasCoordinates: boolean): void {
+  setCapability(
+    'tileFallback',
+    hasCoordinates ? 'cached' : 'unreachable',
+    hasCoordinates ? 'SKETCH_READY' : 'NO_SKETCH_DATA',
+  )
+}
+
+/** 清 Key / 改 Key 后重算五槽（不触发网络）。 */
+export function resetCapabilities(): void {
+  applyEnvironment()
+}
+
+export function isCapabilityReason(value: unknown): value is CapabilityReason {
+  return typeof value === 'string' && (CAPABILITY_REASONS as readonly string[]).includes(value)
+}

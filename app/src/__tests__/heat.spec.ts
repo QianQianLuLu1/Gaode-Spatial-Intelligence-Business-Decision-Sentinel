@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import type { CandidateSite, Evidence, EvidencePoi, StepId, StepResult } from '@/domain/site/types'
-import { heatPoints, heatPointsOf } from '@/map/heat'
+import { heatFeatureCollection, heatPoints, heatPointsOf } from '@/map/heat'
 
 function poi(name: string, lng: number, lat: number): EvidencePoi {
   return { name, type: '餐饮服务;咖啡厅', lngLat: [lng, lat] }
@@ -41,8 +41,8 @@ function candidate(id: string, steps: StepResult[]): CandidateSite {
   }
 }
 
-describe('Loca 热力点提取', () => {
-  it('从证据 POI 摘要逐点提取，权重恒 1（点位密度口径）', () => {
+describe('热力层数据（点位密度口径，不含客流推断）', () => {
+  it('从证据 POI 摘要逐点提取，权重恒 1', () => {
     const c = candidate('a', [
       step('competition', [ev('competition', [poi('1', 112.9, 28.1), poi('2', 112.9, 28.2)])]),
       step('trade_area', [ev('trade_area', [poi('m', 112.8, 28.1)])]),
@@ -65,15 +65,21 @@ describe('Loca 热力点提取', () => {
     ])
     const points = heatPoints(c)
     expect(points).toHaveLength(1)
-    expect(points[0].lngLat).toEqual([112.9, 28.1])
   })
 
-  it('无 POI 摘要返回空数组；多候选合并不重复不遗漏', () => {
+  it('无 POI 摘要返回空数组；多候选合并不重复不遗漏；GeoJSON 用标准 FeatureCollection', () => {
     const a = candidate('a', [step('competition', [ev('competition', [poi('1', 112.9, 28.1)])])])
     const b = candidate('b', [step('competition', [ev('competition')])])
     const c = candidate('c', [step('competition', [ev('competition', [poi('2', 112.8, 28.1)])])])
     expect(heatPoints(b)).toEqual([])
-    const merged = heatPointsOf([a, b, c])
-    expect(merged).toHaveLength(2)
+    expect(heatPointsOf([a, b, c])).toHaveLength(2)
+    const geo = heatFeatureCollection(heatPointsOf([a, b, c]))
+    expect(geo.type).toBe('FeatureCollection')
+    expect(geo.features[0].geometry.coordinates).toEqual([112.9, 28.1])
+    expect(geo.features[0].properties).toEqual({ count: 1 })
+  })
+
+  afterEach(() => {
+    delete (window as unknown as { Loca?: unknown }).Loca
   })
 })

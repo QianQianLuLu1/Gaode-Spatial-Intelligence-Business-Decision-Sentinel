@@ -65,18 +65,19 @@ npm run offline:build
 
 ```bash
 npm run validate          # check-build + check-demo-data + check-docs（当前链路）
-npm run check:build       # 16 项构建门禁
+npm run check:build       # 构建门禁（项数以输出为准，当前 16 项）
 npm run check:demo-data   # 176 要素 / 8 城，0 漂移
 npm run check:offline:demo # 离线包 12 项（file://）
-npm run workbench:test    # 131 项测试
+npm run workbench:test    # 47 文件 / 226 项测试（以输出为准）
 ```
 
 `legacy:*` 命令只跑旧页历史断言，不进当前门禁；清单见 `work/legacy/README.md`。
 
+静态托管的入口差异：本地 `serve.mjs` 用 `/demo` 与 `/`（302 到 `/workbench/`）；`GE_STATIC=1` 构建产物的演示入口是 `/demo.html`，工作台是 `/workbench/index.html`（Pages 根目录直接是 `workbench/` 时对应 `/` 与 `/demo.html`）。
+
 ## 6. 故障排查
 
 - 页面空白：先确认执行过 `npm --prefix app run build`，`workbench/` 有产物。
-- 地图提示未配置 / 加载失败：检查 `.env` 的 `AMAP_JSAPI_KEY`、`AMAP_SECURITY_JS_CODE` 与服务端 MCP Key；缺 Key 时页面按 `unreachable` 如实降级。
-- `/api/amap/*` 401/403：Key 无效或配额受限，服务端日志会给出上游状态；不要在前端塞 Key。
-- 离线包地图空白：这是设计内降级，离线不加载在线底图；地球与展签应仍可用。
+- 地图提示未配置 / 加载失败：到页面「设置 → 高德密钥」填 JSAPI Key、安全密钥与 Web 服务 Key（只存本机 `localStorage`）；清站点数据会一并清掉这三项。`.env` 只在启用 `serve.mjs` 代理通道（`/_AMapService`、`/api/amap/*`）时才需要，静态部署不需要。
+- 采集全部 `unreachable`：多为 Web 服务 Key 未填或平台不匹配（JSAPI Key 不能用于 REST）；控制台检查配额与 Referer 白名单。
 - 旧页问题：`/legacy` 只读归档，不再修；需要旧页断言时用 `npm run legacy:check:*`。

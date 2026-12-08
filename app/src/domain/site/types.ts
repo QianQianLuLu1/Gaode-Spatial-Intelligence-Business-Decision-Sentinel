@@ -35,6 +35,10 @@ export interface EvidencePoi {
   /** 高德分类串，如「餐饮服务;咖啡厅;星巴克」，一级分类取分号前段。 */
   type: string
   lngLat: [number, number]
+  /** 高德 POI id，用于与 PlaceSearch 结果按 uid 去重；缺失时留空，不伪造。 */
+  uid?: string
+  /** 该条事实的来源通道（rest / placesearch），只作溯源标注，不参与判定。 */
+  sources?: string[]
 }
 
 export interface Evidence {
@@ -84,6 +88,8 @@ export interface CandidateSite {
   floor: string
   entrance: string
   steps: StepResult[]
+  /** 由 POI 检索回灌的候选带上游 uid，用于阻止同一点被重复提升；手填候选无此字段。 */
+  poiUid?: string
 }
 
 export type TaskStatus = 'draft' | 'routed' | 'collecting' | 'ready' | 'decided' | 'archived'
@@ -132,6 +138,8 @@ export interface BatchOutcome {
 export interface ReportSection {
   title: string
   paragraphs: string[]
+  /** 该段可回指的证据 id（P1-4 锚定用）；只作跳转索引，不改段落文字与判定。 */
+  evidenceIds?: string[]
 }
 
 export interface ReportModel {

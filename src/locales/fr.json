@@ -1920,7 +1920,7 @@
   "settings.amapSkillNoPath": "Aucun répertoire d’installation local",
   "settings.amapSkillNotWeb": "Non disponible sur le web",
   "settings.amapSkillPanelAria": "Déclaration des capacités installées",
-  "settings.amapSkillPanelNote": "La liste provient du relevé d’installation mesuré dans work/AMAP-SKILLS.md ; la page n’importe aucun code de Skill et indique seulement à l’agent d’exécution ce qui est disponible et comment l’utiliser.",
+  "settings.amapSkillPanelNote": "La liste provient du relevé d’installation mesuré localement (un réglage de l’ancienne page, pas une capacité actuelle) ; la page n’importe aucun code de Skill et indique seulement à l’agent d’exécution ce qui est disponible et comment l’utiliser.",
   "settings.amapSkillPanelTitle": "Capacités installées (déclarées seulement, jamais chargées)",
   "settings.amapStatus": "Canal AMap : {{mode}}{{reason}} · {{tools}} capacités · échantillons {{captured}}",
   "settings.amapStatusLocked": "Dans l'aperçu mono-fichier, le canal AMap ne rejoue que les échantillons gelés ; le proxy en ligne est exclu",

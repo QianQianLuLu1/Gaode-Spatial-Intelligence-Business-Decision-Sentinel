@@ -72,6 +72,7 @@ export function renderOverlays(
           position: center,
           title: name,
           zIndex: selected ? 120 : 100,
+          /* 候选标记只做标注、不接交互：可点会吞掉地图点击，导致 L3 图层拾取在候选点上失效。 */
           content: `<div class="amap-site-marker" style="--site-color:${color}">
             <strong>${name}</strong><span>${verdictShort(verdict, locale)}</span>
           </div>`,

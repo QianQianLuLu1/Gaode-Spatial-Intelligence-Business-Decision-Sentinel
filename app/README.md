@@ -10,7 +10,7 @@ Vue 3 + Vite 的工作台，是当前主入口（`/` → `/workbench/`）；演�
 
 - `JSAPI Key`（Web 端，地图渲染）
 - `JSAPI 安全密钥`（2021-12-02 后申请的 Key 必配；无后端下经 `securityJsCode` 前端配置）
-- `Web 服务 Key`（REST 采集：地理编码、周边检索、步行路径）
+- `Web 服务 Key`（REST 采集：地理编码/行政区、周边检索、步行与驾车路径、天气）
 
 ```powershell
 # 本地开发
@@ -32,7 +32,7 @@ node serve.mjs                    # http://127.0.0.1:8787/workbench/
 | --- | --- |
 | `npm --prefix app run dev` | Vite 开发服务器（5173，代理 `/api` 到 8787） |
 | `npm --prefix app run typecheck` | vue-tsc 类型检查 |
-| `npm --prefix app run test -- --run` | 131 项单元/组件/流程测试 |
+| `npm --prefix app run test -- --run` | 47 文件 / 226 项单元、组件与流程测试（以输出为准） |
 | `npm --prefix app run build` | 构建到根目录 `workbench/` |
 | `node work/check-workbench.mjs` | 页面、资源、JSAPI 注入、许可状态、密钥不回传门禁 |
 | `npm run check:pdf` / `npm run check:pdf:live` | 报告模板单测 / 真浏览器 PDF 端到端 |
@@ -44,12 +44,12 @@ node serve.mjs                    # http://127.0.0.1:8787/workbench/
 
 ```
 src/domain/site/     纯函数域层：路由、成本、证据、判定、批次、报告、演示数据
-src/services/        HTTP、高德 MCP 代理、气候、单点 live 编排、localStorage
-src/stores/task.ts   Pinia 状态：任务/候选/成本/采集/批次
-src/map/             AMap JS API 2.0 加载、建图、覆盖物、图例模型
-src/components/      表单、步骤轨、结论卡、证据抽屉、预算条、地图
+src/services/        高德 REST 直调（amap.ts）、气候直连（climate.ts）、许可（license.ts）、POI 事实归一化、本地存储
+src/stores/task.ts   Pinia 状态：任务/候选/成本/采集/批次，含候选提升
+src/map/             AMap JS API 2.0 加载、建图、覆盖物、LOCA 图层、能力五槽、合规常驻归因
+src/components/      表单、步骤轨、结论卡、证据抽屉、预算条、地图、能力灯、POI 检索
 src/views/           任务列表、工作台、报告
-src/__tests__/       131 项测试
+src/__tests__/       47 个 spec / 226 项测试
 ```
 
 ## 判定口径
@@ -74,14 +74,14 @@ src/__tests__/       131 项测试
 
 演示结束后请在高德控制台重置 Web 服务 Key 与安全密钥，并按实际域名/Referer 收紧 JS API Key 白名单。Key 只存本机浏览器，不入库、不进日志、不写进报告。
 
-## 验收记录
+## 验收口径与命令
+
+本目录不再记录某次验收的具体通过条数与调用次数（属过程记录，按 `AGENTS.md` 不入库）。复核一律以命令输出为准：
 
 - 判定口径：竞争阈值集中在 `constants.ts` 的 `COMPETITION`，商圈/可达半径同样常量化；改动后必须重跑 `node work/calibrate-thresholds.mjs`。
 - 图例：地图左下常驻，逐项显示来源 / 时间 / 数据模式；无几何、代理圆、坐标非法、渲染异常各有原因码，缺口不隐藏。
-- 单测：33 文件 / 131 项通过（含域层判定、演示跨视图一致性、内联离线数据）。
-- 页面门禁：22/22（健康、`/workbench/`、`/demo`、资源、JSAPI 注入、许可状态、密钥不回传、主站不回归）。
-- 报告导出：`POST /api/report/pdf` 只收报告模型，固定模板 + CSP；许可未验时强制水印、商用导出 403。
-- 真实数据：3/3 候选出现「实时」证据；A 8 次、B 6 次、C 8 次调用；洪涝证据逐点出现并标注未分级；地图 3D 已加载；报告 6/6 段。
-- 商场代理路径：不填父级商场时真实采集 9 次，父级商场转「有条件」，8 步无待补证。
-- W4 验收：12 条 11 通过 / 1 部分通过（"采集中"瞬态）；UI 脚本 `work/check-w4-ui.mjs` 19/19；三点实采 `work/check-w4-samples.mjs` 20 次调用 0 失败（0 可谈 / 1 补证 / 2 放弃），复跑两条命令即可复核。
-- 既有回归：`validate`、`check:offline`（154 断言）、`check:business`（10）、`check:backend`（23）、`check:climate`（31）全绿。
+- 单测：`npm --prefix app run test -- --run`（当前 47 文件 / 226 项）。
+- 页面门禁：`node work/check-workbench.mjs`，覆盖健康检查、`/workbench/`、`/demo`、资源完整性、JSAPI 注入、许可状态、密钥不回传与主站回归；项数以脚本输出为准。
+- 报告导出：浏览器端 `html2pdf.js` 动态 import 生成，固定模板 + 许可门禁（许可未验强制演示水印，商用导出禁用）；`POST /api/report/pdf` 是本地服务的可选通道，前端已不调用。
+- 真实数据：`node work/check-workbench-live.mjs`（需先 `npm start` 并自备 Key），逐项校验四态标注与缺口，不预设通过条数。
+- 旧页回归（归档资产，不进当前门禁）：`npm run legacy:*`。

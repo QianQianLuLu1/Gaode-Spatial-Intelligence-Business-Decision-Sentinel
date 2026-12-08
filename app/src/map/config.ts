@@ -10,11 +10,18 @@ export interface AmapJsapiConfig {
   serviceHost: string | null
   styleProxy: string | null
   offline: boolean
+  /**
+   * 安全密钥通道：`proxy` 走服务端 /_AMapService 代理（serve.mjs 注入）；
+   * `local` 走浏览器 securityJsCode（静态托管／无后端），此时安全密钥必然可见于浏览器。
+   * 两种通道对上层接口一致，只有校验方式不同（见 map/security-probe.ts）。
+   */
+  channel: 'proxy' | 'local'
 }
 
 declare global {
   interface Window {
-    __GE_AMAP_JSAPI__?: AmapJsapiConfig
+    /* serve.mjs 运行期注入的配置块不含 channel（由 serviceHost 推断），故为 Partial。 */
+    __GE_AMAP_JSAPI__?: Partial<AmapJsapiConfig>
     _AMapSecurityConfig?: { serviceHost?: string; securityJsCode?: string }
   }
 }
@@ -27,6 +34,7 @@ const DISABLED: AmapJsapiConfig = {
   serviceHost: null,
   styleProxy: null,
   offline: false,
+  channel: 'local',
 }
 
 /**
@@ -38,14 +46,17 @@ const DISABLED: AmapJsapiConfig = {
 export function readMapConfig(): AmapJsapiConfig {
   const raw = window.__GE_AMAP_JSAPI__
   if (raw && typeof raw === 'object' && typeof raw.key === 'string' && raw.key.length > 0) {
+    const serviceHost = typeof raw.serviceHost === 'string' ? raw.serviceHost : null
     return {
       enabled: raw.enabled === true,
       version: typeof raw.version === 'string' ? raw.version : '2.0',
       key: raw.key,
       securityJsCode: typeof raw.securityJsCode === 'string' ? raw.securityJsCode : null,
-      serviceHost: typeof raw.serviceHost === 'string' ? raw.serviceHost : null,
+      serviceHost,
       styleProxy: typeof raw.styleProxy === 'string' ? raw.styleProxy : null,
       offline: raw.offline === true,
+      /* 注入了 serviceHost 才是服务端代理；否则与静态托管同为浏览器侧 securityJsCode 通道。 */
+      channel: raw.channel === 'proxy' || serviceHost ? 'proxy' : 'local',
     }
   }
   const keys = loadAmapKeys()
@@ -58,5 +69,6 @@ export function readMapConfig(): AmapJsapiConfig {
     serviceHost: null,
     styleProxy: null,
     offline: false,
+    channel: 'local',
   }
 }

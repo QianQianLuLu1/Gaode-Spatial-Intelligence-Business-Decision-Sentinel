@@ -13,7 +13,7 @@
 | `/demo` | 演示模式：三维地球、8 城信标、长沙三选一展签、地图证据 | 同上 |
 | `/legacy` | 2026-12-05 旧单页只读归档 | 同上，不建议日常使用 |
 
-**无后端静态部署（当前推荐）**：工作台与演示页不依赖任何服务器，`GE_STATIC=1` 构建后可托管到 GitHub Pages / Vercel 等任意静态主机；`.github/workflows/deploy.yml` 在 push `main` 时自动构建并发布。高德 Key 由使用者在页面「设置 → 高德密钥」填入（仅存本机 localStorage），未配置时如实降级、不带数据。
+**无后端静态部署（当前推荐）**：工作台与演示页不依赖任何服务器，`GE_STATIC=1` 构建后可托管到 GitHub Pages / Vercel 等任意静态主机；`.github/workflows/deploy.yml` 在 push `main` 时会自动构建并尝试发布 GitHub Pages（是否已启用 Pages、是否已对外可访问，以仓库设置与实际访问为准）。高德 Key 由使用者在页面「设置 → 高德密钥」填入（仅存本机 localStorage），未配置时如实降级、不带数据。
 
 ```powershell
 npm install
@@ -46,7 +46,7 @@ npm run offline:build           # 单文件演示离线包，file:// 双击可�
 
 | 项目 | 旧页主版本 | 旧单 HTML 预览版 |
 |---|---|---|
-| 入口 | `legacy/index-2026-12-05.html`（`/legacy`），必须经本地服务器打开 | `offline-preview/高德空间智能商业决策哨兵-离线预览.html` |
+| 入口 | `legacy/index-2026-12-05.html`（`/legacy`），必须经本地服务器打开 | `offline-preview/高德空间智能商业决策哨兵-离线预览.html`（`npm run legacy:build:preview` 生成，仓库不跟踪） |
 | 打开方式 | `node serve.mjs` 后访问 `http://localhost:8787` | 可直接以 `file://` 打开，也可经 HTTP 打开 |
 | 渲染 | Three.js `WebGPURenderer` 优先；失败后尝试 WebGL2，最终回退 `WebGLRenderer` | 构建时内联 `three.module.js` 的 WebGL 构建，不使用 WebGPU |
 | 大气与晨昏线 | TSL 节点材质优先，GLSL 兜底 | 使用预览版内联 WebGL 构建与 GLSL 路径 |
@@ -76,7 +76,7 @@ npm run offline:build           # 单文件演示离线包，file:// 双击可�
 3. 演示离线包零外联：`work/check-offline-demo.mjs` 对 `file://` 实测 12 项，断言无外链、零 pageerror。
 4. GCJ-02 与审图号合规：底图归因「© 高德地图（AutoNavi）」常驻，审图号状态如注未核实（[MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md) 第九节）。
 5. serviceHost 安全密钥不出前端：`/_AMapService/*` 白名单限定 `/v3|v4/`，客户端无法覆盖 `jscode`（[SECURITY.md](SECURITY.md) 第七节）。
-6. Key 服务端边界：只走环境变量，不进源码、预览产物与 ZIP；缺失即 `unreachable`。
+6. Key 边界：当前产品由使用者在页面填入，只存本机 `localStorage`，不进源码、构建产物与 ZIP；服务端代理通道（`/_AMapService`、`/api/amap/*`）被启用时才从环境变量读；缺失即 `unreachable`。
 7. 一套域层：路由、判定、成本、报告与时钟只在 `app/src/domain/site` 一份实现，工作台与演示页共用；旧页 193 首都 / 34 板块 / Cesium / 6 语 / 九步智能体已归档到 `legacy/`，不在当前承诺内。
 
 ## 快速开始
@@ -117,12 +117,12 @@ npm --prefix app run build   # 构建到 workbench/
 npm start                    # 打开 http://127.0.0.1:8787/workbench/
 ```
 
-页面顶栏可切换「实时采集 / 演示数据」；默认实时。三组高德 Key 的配置口径与主版本一致，安全密钥仍只经 `/_AMapService`。实现细节、判定口径与真实数据边界见 [app/README.md](app/README.md)。
+页面顶栏可切换「实时采集 / 演示数据」；默认实时。三组高德 Key 在页面「设置 → 高德密钥」填入，只存本机；静态部署按高德官方 `securityJsCode` 纯前端通道配置（`app/src/map/config.ts` 的 `local` 通道），`serve.mjs` 的 `/_AMapService` 代理仅作本地兼容（`proxy` 通道）。实现细节、判定口径与真实数据边界见 [app/README.md](app/README.md)。
 
 验收命令：
 
 ```bash
-npm run check:workbench        # 131 项单测 + 页面/JSAPI/密钥门禁（22 项）
+npm run check:workbench        # 工作台全量单测（47 文件 / 226 项，以运行输出为准）+ 页面/JSAPI/密钥门禁
 npm run check:workbench:live   # Edge 无头浏览器 + 真实高德/气候采集（需先启动服务）
 ```
 
@@ -139,7 +139,7 @@ npm run check:workbench:live   # Edge 无头浏览器 + 真实高德/气候采�
 
 未配置 Key 时采集与地图如实降级：REST 调用返回 `unreachable` 且不带数据，3D 视图不加载在线底图，页面按缺省状态记录，不做占位值。**安全边界**：Web 服务 Key 与安全密钥在纯前端架构下必然随请求暴露给浏览器，属无后端方案的固有代价；缓解措施为控制台配额上限、Referer 白名单与演示结束后立即重置。旧 `serve.mjs` 代理通道（`/_AMapService/*` 安全密钥不出前端）保留兼容，本地代理模式下仍可用。
 
-高德空间事实经浏览器直调 Web 服务 REST API 进入工具链（`restapi.amap.com/v3`：地理编码、周边检索、步行路径），工具名保留 MCP 口径（`maps_geo`、`maps_around_search`、`maps_direction_walking`）并在前端归一化响应形状；返回统一带四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`），REST 直调成功一律 `realtime`。未配置 Key、Key 平台不匹配或上游不可达时如实返回 `unreachable` 且不带数据，不伪造观测。旧服务端 MCP 代理（`/api/amap/*`，15 项白名单）保留在 `serve.mjs` 兼容通道，静态部署不依赖它。设置面板里的 6 个 `earth.amap_*` 开关只存在于旧页 `legacy/index-2026-12-05.html`，当前工作台与演示页不读取它们。详见 [AGENTS.md](AGENTS.md) 与 [DATA_SOURCES.md](DATA_SOURCES.md) 第九节。
+高德空间事实经浏览器直调 Web 服务 REST API 进入工具链（`restapi.amap.com/v3`：地理编码、周边检索、步行路径、驾车路径、天气实况、行政区边界），工具名保留 MCP 口径（`maps_geo`、`maps_around_search`、`maps_direction_walking`、`maps_direction_driving`、`maps_weather`、`maps_district_search`）并在前端归一化响应形状；返回统一带四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`），REST 直调成功一律 `realtime`。未配置 Key、Key 平台不匹配或上游不可达时如实返回 `unreachable` 且不带数据，不伪造观测。旧服务端 MCP 代理（`/api/amap/*`，15 项白名单）保留在 `serve.mjs` 兼容通道，静态部署不依赖它。设置面板里的 6 个 `earth.amap_*` 开关只存在于旧页 `legacy/index-2026-12-05.html`，当前工作台与演示页不读取它们。详见 [AGENTS.md](AGENTS.md) 与 [DATA_SOURCES.md](DATA_SOURCES.md) 第九节。
 
 高德开发工具为可选能力，`amap-gui` 只用于本地容器验证，不是浏览器运行时依赖：
 
@@ -150,20 +150,20 @@ npm run amap:cli    # 查看 amap-gui 官方帮助
 npm run amap:gui    # 启动本地 Electron 地图容器
 ```
 
-GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20.6 可用 `node --env-file=.env node_modules/@amap-lbs/amap-gui/dist/cli/index.js start` 加载本地凭证；低于 20.6 的旧版 Node 需在本机 Shell 配置环境。`amap-gui` 本身未确认会自动读取项目 `.env`。技能清单与实测命令见 [work/AMAP-SKILLS.md](work/AMAP-SKILLS.md)、[work/AMAP-CLI-NOTES.md](work/AMAP-CLI-NOTES.md)。
+GUI 需要当前 Shell 中存在 `AMAP_KEY` 与 `AMAP_SECURITY_KEY`。Node ≥20.6 可用 `node --env-file=.env node_modules/@amap-lbs/amap-gui/dist/cli/index.js start` 加载本地凭证；低于 20.6 的旧版 Node 需在本机 Shell 配置环境。`amap-gui` 本身未确认会自动读取项目 `.env`。该工具为可选本机验证手段，版本以 `npm ls @amap-lbs/amap-gui` 输出为准，不进入浏览器运行时与交付物。
 
 五分钟操作步骤见 [QUICKSTART.md](QUICKSTART.md)；完整环境、接口和部署边界见 [ENVIRONMENT.md](ENVIRONMENT.md)。
 
 ## 在线演示与提交材料（形式 B）
 
-在线演示地址：**本轮不部署在线实例**，以公开源码仓库代替部署地址：`https://github.com/QianQianLuLu1/Gaode-Spatial-Intelligence-Business-Decision-Sentinel`。该仓库只承载源码与文档，本地用 `npm start` 运行；不把它写成可访问的运行实例，也不写任何未经部署验证的在线链接。
+在线演示地址：**本轮不部署在线实例**，以公开源码仓库代替部署地址：`https://github.com/QianQianLuLu1/Gaode-Spatial-Intelligence-Business-Decision-Sentinel`。该仓库只承载源码与文档，本地用 `npm start` 运行；仓库内 `deploy.yml` 会在 push `main` 时尝试发布 Pages，但**不把任何未经实际访问验证的地址写成在线实例**。
 
 | 提交材料 | 状态 | 位置 |
 |---|---|---|
 | 作品方案文档（≥800 字，官方四段目录） | 就绪（Markdown 为唯一事实源，`.docx` 为同内容导出） | [submission/作品方案文档.md](submission/作品方案文档.md)、[submission/作品方案文档.docx](submission/作品方案文档.docx) |
 | 可运行作品 | 一个产品、两种模式：`/` 工作模式 + `/demo` 演示模式 + 演示离线版；离线版为本地构建物（`npm run offline:build`），按 `.gitignore` 不入库；在线实例未部署，源码见上方的 GitHub 仓库地址 | 本文「快速开始」 |
 | 操作录屏（≤5 分钟，mp4/mov） | 脚本 v3 就绪，**录屏待实拍** | [submission/录屏脚本.md](submission/录屏脚本.md) |
-| 符合性声明 | 内容为填写版，**待按官方模板签署**；签署后此处指向签署版 | [submission/符合性声明-填写版-2026-12-05.md](submission/符合性声明-填写版-2026-12-05.md) |
+| 符合性声明 | 事实已按 2026-12-08 代码现状重写，**待填 4 项主体信息并签署**；签署后此处指向签署版 | [submission/符合性声明.md](submission/符合性声明.md) |
 
 ## 旧页渲染与兼容性（归档）
 
@@ -259,7 +259,7 @@ npm run check:climate     # 不访问上游的气候单元检查
 npm run check:llm         # 不调用真实密钥的 LLM 单元检查
 npm run check:business    # 旧页商业模型纯计算单测（历史口径，非当前判定）
 npm run workbench:build   # 构建选址工作台到 workbench/
-npm run workbench:test    # 工作台 131 项单元/组件/流程测试
+npm run workbench:test    # 工作台 47 文件 / 226 项单元/组件/流程测试
 npm run check:workbench   # 工作台测试 + 页面/JSAPI/密钥门禁
 npm run check:workbench:live # 真实高德/气候数据的浏览器验收
 npm run pack              # 生成分发 ZIP（先以 --dry-run 人工复核清单）
@@ -315,15 +315,12 @@ node work/pack.mjs --dry-run
 - [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md)：底图地理数据整改与检查边界。
 - [vendor/VENDORS.md](vendor/VENDORS.md)：本地第三方依赖版本与校验方式。
 - [offline-preview/README.md](offline-preview/README.md)：单 HTML 预览版的运行模式与边界。
-- [work/AMAP-SKILLS.md](work/AMAP-SKILLS.md)：高德 Skill 能力清单与分发信息。
-- [work/AMAP-CLI-NOTES.md](work/AMAP-CLI-NOTES.md)：高德地图 CLI / GUI 安装、子命令与实测记录。
-- [work/AMAP-CAPABILITY-ADDENDUM.md](work/AMAP-CAPABILITY-ADDENDUM.md)：JS API 2.0 逐项调用位置与未调用项。
-- [work/AMAP-OVERLAY-MAPPING.md](work/AMAP-OVERLAY-MAPPING.md)：证据 → 3D 覆盖物映射表与缺口原因码。
-- [work/CONTEST-CAPABILITY-LIST.md](work/CONTEST-CAPABILITY-LIST.md)：参赛能力清单（含「能力 → 调用位置 → 用途」表）、录屏分镜与待核验清单。
+- [work/AMAP-CAPABILITY-MATRIX.md](work/AMAP-CAPABILITY-MATRIX.md)：高德能力 → 当前落点 → 缺口 → 优先级台账（唯一能力口径）。
+- [work/AMAP-LOCA-API-CHECK.md](work/AMAP-LOCA-API-CHECK.md)：LOCA 2.0 官方接口核对依据。
 - [supabase/functions/weather/README.md](supabase/functions/weather/README.md)：天气代理模块说明。
 - [supabase/functions/rates/README.md](supabase/functions/rates/README.md)：汇率代理模块说明。
 - [submission/作品方案文档.md](submission/作品方案文档.md)：参赛作品方案（Markdown 为唯一事实源）。
 - [submission/录屏脚本.md](submission/录屏脚本.md)：操作录屏分镜与台词。
-- [submission/符合性声明-填写版-2026-12-05.md](submission/符合性声明-填写版-2026-12-05.md)：符合性声明事实源（待按官方模板签署，签署后指向签署版）。
+- [submission/符合性声明.md](submission/符合性声明.md)：符合性声明事实源（待填主体信息并签署）。
 
-过程性的计划、验收记录与会话看板不入库（见 [AGENTS.md](AGENTS.md)「验证范围」末条）；需要复核时以对应检查命令的实际输出与 git tag 为准。
+过程性的计划、验收记录与会话看板不入库（见 [AGENTS.md](AGENTS.md)「验证范围」末条）；需要复核时以对应检查命令的实际输出与 `git log` 提交记录为准（当前仓库未打 tag）。

@@ -1,4 +1,5 @@
 import type { DataMode } from '@/domain/site/types'
+import { markRestFailure, markRestSuccess } from '@/map/capabilities'
 import { isRecord, requestJson } from './http'
 import { loadAmapKeys } from './keys'
 
@@ -126,16 +127,30 @@ export async function callAmapTool<T = unknown>(tool: string, args: Record<strin
   if (!build) throw new AmapError(tool, '未登记的 REST 工具名')
   const keys = loadAmapKeys()
   if (!keys.webServiceKey) {
+    markRestFailure('NO_SERVICE_KEY')
     throw new AmapError(tool, '未配置高德 Web 服务 Key（设置页可填）')
   }
-  const { body } = await requestJson(build(args, keys.webServiceKey))
-  if (!isRecord(body)) throw new AmapError(tool, '响应不是对象')
+  let body: unknown
+  try {
+    const response = await requestJson(build(args, keys.webServiceKey))
+    body = response.body
+  } catch (err) {
+    /* 网络层失败（断网/CORS/超时）不冒充上游拒绝，槽位只说明“不可达”。 */
+    markRestFailure('UPSTREAM_UNREACHABLE')
+    throw err
+  }
+  if (!isRecord(body)) {
+    markRestFailure('UPSTREAM_UNREACHABLE')
+    throw new AmapError(tool, '响应不是对象')
+  }
   /* REST 以 status:"1" 表示成功；"0" 时 info/infocode 是唯一线索，不伪造数据。 */
   if (String(body.status) !== '1') {
     const info = typeof body.info === 'string' ? body.info : '上游拒绝'
     const infocode = typeof body.infocode === 'string' ? body.infocode : '?'
+    markRestFailure('UPSTREAM_UNREACHABLE')
     throw new AmapError(tool, `${info}（infocode ${infocode}）`)
   }
+  markRestSuccess()
   return {
     tool,
     dataMode: 'realtime',

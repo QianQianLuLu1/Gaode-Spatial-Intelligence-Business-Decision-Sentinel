@@ -68,6 +68,7 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 | `GE_OFFLINE=1` | 进程级样例模式，服务端代理不访问上游；等价 `node serve.mjs --offline` | 未设置，在线模式 |
 | `GE_RECORD_SAMPLES=1` | 构建期录制公开上游响应到 `data/samples/`，并自动禁用密钥子源 | 未设置 |
 | `GE_NO_ENV=1` | 跳过 `.env` 自动加载，用于确定性自测 | 未设置 |
+| `GE_LICENSE_STATUS` | `/api/license` 与报告导出的商用许可状态：`verified` 才允许无水印商用导出，`demo` 只允许带演示水印，其他取值一律按 `unverified` 兜底 | `unverified`（报告强制水印且禁用商用导出口径） |
 | `CLIMATE_FIRMS_MAP_KEY` | 服务端持有的 NASA FIRMS MAP_KEY，用于野火热点子源 | 未配置则跳过该子源 |
 | `CLIMATE_WAQI_TOKEN` | 服务端持有的 WAQI token，用于空气质量备源 | 未配置则跳过该备源 |
 | `LLM_PROVIDER` | `deepseek` / `glm` / `kimi` / `qwen` / `siliconflow` | `deepseek` |
@@ -76,7 +77,7 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 | `LLM_BASE_URL` | 服务端环境密钥场景的自定义公网 HTTP/HTTPS 网关 | provider 默认网关 |
 | `SUPABASE_URL` | `.env.example` 中的占位变量，当前代码未读取 | 不生效 |
 | `SUPABASE_ANON_KEY` | `.env.example` 中的占位变量，当前代码未读取 | 不生效 |
-| `AMAP_MCP_WEB_SERVICE_KEY` | 高德 MCP / Web 服务 Key（回退链首选） | 未配置则 `/api/amap/*` 返回 `unreachable` |
+| `AMAP_MCP_WEB_SERVICE_KEY` | 高德 MCP / Web 服务 Key（回退链首选，**仅 `serve.mjs` 兼容通道**） | 未配置则 `/api/amap/*` 返回 `unreachable`；当前工作台用页面自填 Key，不读该变量 |
 | `AMAP_WEBSERVICE_KEY` | `amap-lbs-skill` 原生 Web 服务 Key 变量（回退链第二优先） | 未配置则相关 LBS 调用不可用 |
 | `AMAP_MCP_URL` | 覆盖 MCP Streamable HTTP 端点 | 默认 `https://mcp.amap.com/mcp`；非 https 公网地址被拒（`amap_endpoint_rejected`） |
 | `AMAP_MCP_TIMEOUT_MS` | 单次上游超时毫秒，夹取 3000–30000 | `12000` |
@@ -94,7 +95,7 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 - 气候服务端密钥只从环境变量读取，不提供界面填写入口；未配置时对应子源跳过，路由仍返回明确状态。
 - 上帝视角的 FIRMS / OpenAI 密钥和智能体的用户密钥可由使用者在界面填写，保存在本机浏览器 `localStorage`，仅经请求头交给本地代理。代理不记录、不回传这些长期密钥。
 - LLM 先通过 `/api/llm/exchange` 换取 30 分钟 HMAC 短期令牌，再以 Bearer 令牌调用 `/api/llm/chat`。服务端环境密钥与用户自带密钥是两条独立通道。
-- 高德 JS API Key（`AMAP_KEY` / `AMAP_JSAPI_KEY`）会暴露给浏览器，必须配置域名/Referer 白名单、API 范围和配额；安全密钥（`AMAP_SECURITY_KEY` / `AMAP_SECURITY_JS_CODE`）不得进入前端。GUI 需要变量在当前 Shell 中生效；Node ≥20.6 可用 `--env-file=.env` 加载，Node 18 需在本机 Shell 配置环境。`amap-gui` 本身未确认会自动读取项目 `.env`。
+- 高德 JS API Key（`AMAP_KEY` / `AMAP_JSAPI_KEY`）会暴露给浏览器，必须配置域名/Referer 白名单、API 范围和配额。安全密钥按通道区分：**当前产品（无后端）** 走官方 `securityJsCode` 纯前端通道，浏览器必然持有；**服务端代理通道**（`/_AMapService/*`）由 `serve.mjs` 追加 `jscode`，此时不得进入前端。GUI 需要变量在当前 Shell 中生效；Node ≥20.6 可用 `--env-file=.env` 加载，Node 18 需在本机 Shell 配置环境。
 
 ## 4. 本地接口
 
@@ -102,8 +103,10 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 
 | 方法与路径 | 当前说明 |
 |---|---|
-| `GET /` | 静态托管主版本、本地依赖与数据文件 |
+| `GET /` | `302 → /workbench/`（工作台入口）；旧页在 `/legacy`，`/index.html` 同样 301 到 `/legacy` |
 | `GET /api/health` | 返回 `ok`、`service`、`mode`、`effective`、Node 版本、运行时长、样例城市与采集时间等；预览运行时用它识别主版本服务器 |
+| `GET /api/license` | 许可状态出口（`status`、`canCommercialExport`）；前端据此决定商用导出是否可用，静态托管下探测失败按 `unverified` 处理 |
+| `POST /api/report/pdf` | 服务端渲染六段报告 PDF，受许可门禁；**当前工作台不使用**（报告页用浏览器端 html2pdf.js 导出），仅本地/兼容场景保留 |
 | `GET /api/weather?city=<id>` 或 `?lat=&lon=` | 天气代理；支持八城 id 或合法经纬度 |
 | `GET /api/rates` | 以 CNY 为基准的汇率代理 |
 | `GET /api/climate/heat` | 极端温度 |
@@ -126,11 +129,11 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 | `GET /api/gbfs?system=` | 共享单车 GBFS |
 | `POST /api/voice/token` | 请求头 `x-ge-key` 携带用户密钥，换取语音临时令牌 |
 | `GET /api/firms` · `GET /api/firms/status` | 请求头 `x-ge-key` 携带用户 MAP_KEY，查询热点或配额状态 |
-| `GET /api/amap/status` · `GET /api/amap/tools` | 高德 MCP 通道状态与工具清单；四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`），`unreachable` 不带 `data` 字段 |
-| `POST /api/amap/<工具名>` | 15 项白名单工具的服务端代理（白名单在 `supabase/functions/shared/amap-spec.mjs`）；`args` 非法返回 400 `invalid_params`，未登记工具名一律拒绝 |
-| `GET /api/amap-gui/status` | 转发本机 `amap-gui` 容器状态；需同源页面注入的 `x-ge-amap-gui-token` |
-| `POST /api/amap-gui/run` | 白名单子命令转发：`mapState`（仅 `action=get`）、`searchPOI`、`route`（仅 `type=driving`）、`getLastEvent`；其余子命令与取值一律 400 |
-| `GET /_AMapService/*` · `GET /_AMapStyles` | 高德 JSAPI serviceHost 代理：前者只放行 `/v3|v4/<段>` 并追加 `jscode`，后者转发 `webapi.amap.com/v4/map/styles` |
+| `GET /api/amap/status` · `GET /api/amap/tools` | 高德 MCP 兼容通道状态与工具清单（仅 `serve.mjs` 本地兼容保留，静态部署与工作台不调用）；四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`），`unreachable` 不带 `data` 字段 |
+| `POST /api/amap/<工具名>` | 兼容通道：15 项白名单工具的服务端代理（白名单在 `supabase/functions/shared/amap-spec.mjs`）；`args` 非法返回 400 `invalid_params`，未登记工具名一律拒绝 |
+| `GET /api/amap-gui/status` | 兼容通道：转发本机 `amap-gui` 容器状态；需同源页面注入的 `x-ge-amap-gui-token` |
+| `POST /api/amap-gui/run` | 兼容通道：白名单子命令转发：`mapState`（仅 `action=get`）、`searchPOI`、`route`（仅 `type=driving`）、`getLastEvent`；其余子命令与取值一律 400 |
+| `GET /_AMapService/*` · `GET /_AMapStyles` | 旧页 JSAPI serviceHost 代理（仅 `/legacy` 生效）：前者只放行 `/v3|v4/<段>` 并追加 `jscode`，后者转发 `webapi.amap.com/v4/map/styles` |
 
 气候路由的成功响应统一包含 `ok`、工具、城市或几何、评级状态、风险等级、证据、来源、时间、数据模式与免责声明。失败响应区分参数错误、源不可达、快照缺失、超时和熔断等语义。离线重放只替换数据源，不放宽校验与契约。
 
@@ -165,7 +168,7 @@ npm run amap:cli
 npm run amap:gui
 ```
 
-高德 GUI 的安装、实测命令与限制见 `work/AMAP-CLI-NOTES.md`。该容器与 `serve.mjs` 的 `/api/amap-gui/*` 转发属于 2026-12-05 旧页能力（设置面板「CLI GUI 双屏对照」），当前产品不加载、不作为承诺；`file://` 演示离线包也不含该配置块。
+高德 GUI 的容器与 `serve.mjs` 的 `/api/amap-gui/*` 转发属于 2026-12-05 旧页能力（设置面板「CLI GUI 双屏对照」），当前产品不加载、不作为承诺；`file://` 演示离线包也不含该配置块。命令与版本以 `npm ls @amap-lbs/amap-gui`、`npm run amap:cli` 的实际输出为准，仓库不再维护该工具的逐条实测笔记。
 
 ```bash
 npm run check:vendor
@@ -235,15 +238,21 @@ node --test work/check-pack.mjs
 
 ### 9.1 静态托管与同源网关
 
-当前产品不是可直接双击打开的静态页面。`workbench/` 由 `npm --prefix app run build` 生成，必须由 `serve.mjs` 或同源网关提供下列能力：
+当前产品是**无后端应用**：`npm --prefix app run build` 生成的 `workbench/`（工作台 + `demo.html`）可直接托管到任意静态主机，`GE_STATIC=1` 时使用相对 base，可挂在任意子路径。工作台按需访问三类外部服务，全部由浏览器直连：
 
-- `/api/amap/*`：工作模式采集入口，服务端注入高德 Key，前端不持有。
-- `/api/climate/*`：高温 / 洪涝证据，前端请求同源路径。
-- `/api/health`：健康检查；`mode` 与 `effective` 表示数据模式。
-- `/api/report/pdf`：六段报告 PDF 导出，受许可门禁；未验许可时拒绝。
-- 旧页 `/api/weather`、`/api/rates`、`/api/llm/*` 与 `/_AMapService/*` 保留在服务端，仅 `/legacy` 归档页与旧预览使用，不属于当前产品承诺。
+- `https://restapi.amap.com/v3`：地理编码/行政区、周边检索、步行与驾车路径、天气；
+- `https://api.open-meteo.com`：高温与洪涝预报；
+- 高德 JS API 2.0 与 LOCA 2.0：底图、3D 视图与图层（加载器与瓦片直连高德官方域名）。
 
-仅上传 `workbench/` 与 `app/public/` 只能提供静态界面；MCP 采集、气候、报告 PDF 不会因静态托管自动可用。演示离线包则相反：它只装 `/demo`，`file://` 零外联，不依赖上述接口。
+高德 Key 由使用者在页面「设置 → 高德密钥」填入，只存本机 `localStorage`，因此**静态托管不需要任何服务端注入**。
+
+`serve.mjs` 提供的同源接口按用途分三类：
+
+- 当前产品仍会调用：`/api/license`（许可状态；静态托管下探测失败即按 `unverified` 处理，报告只出演示口径）。
+- 兼容/可选：`/api/amap/*`（服务端代理通道，Key 只从环境变量读）、`/api/climate/*`、`/_AMapService/*`、`/api/report/pdf`；`/legacy` 归档页与旧预览可用，当前工作台与 `/demo` 不依赖。
+- 旧页专用：`/api/weather`、`/api/rates`、`/api/llm/*`、卫星/发射/火线/路线等 GE 图层代理与语音令牌。
+
+静态托管只会失去第二、三类接口：许可门禁退化为 `unverified`（只能出演示口径报告），地图与采集仍可用（前提是使用者自填 Key）。演示离线包则相反：只装 `/demo`，`file://` 零外联，不依赖上述任何接口。
 
 ### 9.2 Supabase Edge Function
 
@@ -283,6 +292,8 @@ supabase functions deploy llm --project-ref <project-ref>
 - [DATA_SOURCES.md](DATA_SOURCES.md)：数据源与归因。
 - [LICENSE-NOTES.md](LICENSE-NOTES.md)：许可与资产变更。
 - [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md)：底图地理数据说明。
+- [app/README.md](app/README.md)：工作台实现、判定口径与真实数据边界。
+- [docs/文档索引.md](docs/文档索引.md)：项目文档索引。
 - `offline-preview/`：预览 HTML 及其生成说明。
 
 需要预览可选分发 ZIP 时，只运行：
@@ -293,13 +304,15 @@ node work/pack.mjs --dry-run
 
 文件清单和压缩大小以命令输出为准。正式 `npm run pack` 会生成 ZIP：环境文件（保留 `.env.example`）、`.git/`、`node_modules/` 与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）已被排除规则跳过，但日志、PDF/PPTX 与 `work/ui-audit-*` 一类审计目录不在排除范围，执行前必须人工审查完整清单。打包器的必需文件、疑似密钥、体积和 CRC 检查不能替代人工复核；复核完成前不要执行正式打包。
 
-## 高德 JS API 2.0 三维商业视图（2026-12-01）
+## 旧页高德 JS API 2.0 三维商业视图（2026-12-01 · 归档）
+
+> 本节**只对 `legacy/index-2026-12-05.html` 生效**。当前工作台与 `/demo` 的地图实现在 `app/src/map/`（`map.ts`、`loader.ts`、`config.ts`、`loca-evidence.ts`），Key 由页面自填、不经服务端注入，下表所有「服务端注入 / `earth.amap_*` 开关 / `/_AMapService` 强制」口径均不适用于当前产品。
 
 | 项 | 取值 / 说明 |
 |---|---|
 | 触发条件 | HTTP 主版本 + `.env` 内 `AMAP_JSAPI_KEY`、`AMAP_SECURITY_JS_CODE` 均非空 + 开关 `earth.amap_jsapi_3d` 开启 |
 | 服务端路由 | `/_AMapService/*` → `https://restapi.amap.com/*`（白名单 `/v3|v4/<段>`，服务端追加 `jscode`）；`/_AMapStyles` → `https://webapi.amap.com/v4/map/styles` |
-| 注入方式 | 仅 `GET /`、`GET /index.html` 响应注入 `<script id="ge-amap-jsapi-config">`，`Cache-Control: no-store`；盘上文件、预览产物与 ZIP 均不含该块 |
+| 注入方式 | 仅旧页（`/legacy` 响应）注入 `<script id="ge-amap-jsapi-config">`，`Cache-Control: no-store`；盘上文件、预览产物与 ZIP 均不含该块 |
 | 状态位 | `GET /api/health` → `jsapi: { configured, security_code_configured, enabled, mode, service_host, style_proxy, security_code:'server-only' }` |
 | 端口 | `serviceHost` 随 `PORT` 变化（默认 `http://127.0.0.1:8787/_AMapService`） |
 | 离线 | `--offline` / `GE_OFFLINE=1` → 配置块 `enabled=false`，不加载在线底图；`?offline=1` 由前端会话级禁用 |

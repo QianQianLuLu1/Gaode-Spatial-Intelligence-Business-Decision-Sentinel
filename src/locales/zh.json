@@ -1920,7 +1920,7 @@
   "settings.amapSkillNoPath": "无本地安装目录",
   "settings.amapSkillNotWeb": "Web 端不可用",
   "settings.amapSkillPanelAria": "已安装能力声明",
-  "settings.amapSkillPanelNote": "清单来自 work/AMAP-SKILLS.md 的实测安装记录；页面不 import 任何技能代码，仅把能力与用途告知执行智能体。",
+  "settings.amapSkillPanelNote": "清单来自本机实测安装记录（旧页设置，非当前能力）；页面不 import 任何技能代码，仅把能力与用途告知执行智能体。",
   "settings.amapSkillPanelTitle": "已安装能力（只声明，不加载）",
   "settings.amapStatus": "高德通道：{{mode}}{{reason}} · {{tools}} 项能力 · 样例 {{captured}}",
   "settings.amapStatusLocked": "高德通道在单文件预览中只重放冻结样例，在线代理已排除",

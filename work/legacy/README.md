@@ -25,12 +25,12 @@
 | `i18n.test.mjs` | 旧页 i18n 单测 | `npm run legacy:check:i18n` | 当前双语测试在 `app` |
 | `fix-china-boundary.mjs` | 旧页中国边界整改 | 直接 `--check` / 写入 | 数据源已固化整改结果，见 `data/demo-source/README.md` |
 | `check-links.mjs` | 旧页外链可访问性 | `npm run legacy:check:links` | 需网络，可能因上游变化失败 |
-| `verify-driving-emergency.mjs` | Driving 应急线实测 | `npm run legacy:check:driving` | 产出 `work/driving-evidence-2026-12-05/`；当前产品不承诺在线应急线 |
+| `verify-driving-emergency.mjs` | Driving 应急线实测 | `npm run legacy:check:driving` | 只喂本机 Key 跑一次旧页 JSAPI 驾车线；产出目录以脚本 `--out` 参数为准。仓库不再保留该证据目录（验收记录不入库），当前工作台的驾车线走 REST `direction/driving` |
 
 ## 边界
 
 - 这些脚本**不进入** `validate`、`pack`、CI 主门禁。
 - 当前链路只跑 `node work/check-build.mjs` 与 `node work/extract-demo-data.mjs --check`。
 - 旧命令 `build:preview`、`check:offline`、`locales:*`、`check:i18n`、`sample:data` 保留为弃用别名，等价于对应 `legacy:*`；新文档只写 `legacy:*`。
-- 回滚：`git checkout w4-p5b-2026-12-06 -- work package.json` 可恢复迁移前布局；tag `w4-p5c-2026-12-06` 是本分层后的锚点。
+- 回滚：用 `git log -- work package.json` 找到 2026-12-06 的迁移提交后 `git checkout <commit> -- work package.json` 恢复迁移前布局；当前仓库未打 tag，回滚锚点以提交记录为准。
 - 不删除 `legacy/index-2026-12-05.html` 与旧离线包；回滚窗口未关闭。

@@ -226,6 +226,44 @@ export const useTaskStore = defineStore('task', () => {
     if (tasks.value.some((task) => task.id === taskId)) currentTaskId.value = taskId
   }
 
+  /**
+   * POI 检索回灌：把一个检中点位提升为候选（≤3）。
+   * 只做“加候选 + 走既有 routeTask 生成步骤 + 落盘”，不写任何判定逻辑；
+   * 已有 uid 时拒绝重复提升，避免同一点被连点两次变成两个候选。
+   */
+  function promotePoiToCandidate(
+    taskId: string,
+    poi: { name: string; address?: string; lngLat: [number, number]; uid?: string },
+  ): string {
+    const task = tasks.value.find((item) => item.id === taskId)
+    if (!task) throw new TaskStateError(tt('domain.store.taskNotFound'))
+    if (task.status === 'archived' || task.status === 'decided') {
+      throw new TaskStateError(tt('domain.store.decidedCollect'))
+    }
+    const uid = (poi.uid ?? '').trim()
+    if (uid && task.candidates.some((candidate) => candidate.poiUid === uid)) {
+      throw new TaskStateError(tt('domain.store.poiDuplicate'))
+    }
+    if (task.candidates.length >= 3) throw new TaskStateError(tt('domain.store.candidateLimit'))
+    const candidate = buildCandidate(
+      {
+        name: poi.name,
+        address: poi.address ?? '',
+        lng: poi.lngLat[0],
+        lat: poi.lngLat[1],
+      },
+      task.taskType,
+      locale(),
+      task.candidates.length,
+    )
+    if (uid) candidate.poiUid = uid
+    task.candidates = [...task.candidates, candidate]
+    if (task.status === 'draft') task.status = 'routed'
+    currentTaskId.value = task.id
+    persist()
+    return candidate.id
+  }
+
   function resetAll(): void {
     tasks.value = [demoTask()]
     currentTaskId.value = tasks.value[0].id
@@ -248,6 +286,7 @@ export const useTaskStore = defineStore('task', () => {
     markDecided,
     archiveTask,
     selectTask,
+    promotePoiToCandidate,
     resetAll,
     persist,
   }

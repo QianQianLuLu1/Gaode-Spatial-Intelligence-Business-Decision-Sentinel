@@ -4,11 +4,30 @@
 
 ## 一、当前代码依赖
 
-主前端没有 npm 运行时依赖；项目另有一个 npm 开发依赖 `@amap-lbs/amap-gui`。浏览器第三方代码以本地 `vendor/` 为主路径；锁定同版本的 CDN 仅作既有回退镜像。供应链文件、来源和 SHA-256 基线见 `vendor/vendor-lock.json` 与 `vendor/VENDORS.md`。
+当前 `/workbench/` 与 `/demo` 由 Vue 3 + Vite 构建，运行时依赖在 `app/package.json`；旧页 `vendor/` 五件套为归档运行时，不进入当前构建；项目另有一个 npm 开发依赖 `@amap-lbs/amap-gui`。锁定版本、来源与 SHA-256 基线见 `app/package-lock.json`、`vendor/vendor-lock.json` 与 `vendor/VENDORS.md`。
+
+### 1.1 当前工作台（`app/`）运行时依赖
+
+| 依赖 | 锁定版本 | 许可（以包内 LICENSE 为准） | 用途 |
+|---|---:|---|---|
+| Vue | 3.5.47 | MIT | 工作台与演示页框架 |
+| Element Plus | 2.14.9 | MIT | 组件库 |
+| `@element-plus/icons-vue` | 2.3.2 | MIT | 图标 |
+| Pinia | 3.0.4 | MIT | 任务与能力状态 |
+| vue-router | 4.6.5 | MIT | 路由（`#/report/:id`） |
+| ECharts / vue-echarts | 6.1.x / 8.3.x | Apache-2.0 / MIT | 报告图表 |
+| html2pdf.js | 0.14.x | MIT | 报告导出（浏览器端动态 import） |
+| three | 0.185.x | MIT | 演示页三维地球（与旧页同版本） |
+| zod | 4.6.7 | MIT | 入参与上游响应校验 |
+| `@amap/amap-jsapi-loader` | 1.0.1 | MIT | 高德 JS API 2.0 加载 |
+
+构建期依赖（Vite 8.4.1、vue-tsc 3.4.0、Vitest 5.1.2、jsdom、`@vue/test-utils`、TypeScript 5.9）均为 MIT/Apache-2.0，不进入分发产物。上述许可为包元数据口径，再分发前仍以各包 `LICENSE` 与 NOTICE 为准。
+
+### 1.2 旧页 `vendor/` 运行时（归档）
 
 | 依赖 | 锁定版本 | 许可 | 当前用途与保留要求 |
 |---|---|---|---|
-| [gods-eye-view](https://github.com/bilawalsidhu/gods-eye-view) | `aa16b7c3` / v0.2.1 | MIT © Bilal Sidhu | GE 核心逻辑、代理和视觉风格的移植来源。必须保留 `index.html` GE 区段与 `serve.mjs` 代理区段的署名注释；再分发移植代码时须保留上游版权与 MIT 许可声明。 |
+| [gods-eye-view](https://github.com/bilawalsidhu/gods-eye-view) | `aa16b7c3` / v0.2.1 | MIT © Bilal Sidhu | GE 核心逻辑、代理和视觉风格的移植来源。必须保留 `legacy/index-2026-12-05.html` GE 区段与 `serve.mjs` 代理区段的署名注释；再分发移植代码时须保留上游版权与 MIT 许可声明。 |
 | [Three.js](https://threejs.org/) | 0.185.0 | MIT | 主舞台渲染；本地 `vendor/three/0.185.0/`，importmap 锁定版本。保留来源、版本和适用许可声明。 |
 | [Cesium](https://cesium.com/platform/cesiumjs/) | 1.124.0 | Apache-2.0 | GE 影像地球；本地 `vendor/cesium/1.124.0/Build/Cesium/`。保留 Apache-2.0 许可及 `ThirdParty` 中的第三方声明，不得移除 Cesium credit 容器。 |
 | [satellite.js](https://github.com/shashwatak/satellite-js) | 6.0.2 | MIT | TLE 解析与 SGP4 递推；本地 `vendor/satellite.js/6.0.2/`。保留来源、版本和适用许可声明。 |
@@ -22,9 +41,9 @@ MIT 与 Apache-2.0 不要求额外的屏显署名，但“不要求 UI 署名”
 
 ClawHub `@lbs-amap` 下三个已安装 Skill 的注册表元数据均报告 `MIT-0`：`amap-lbs-skill@2.0.1`、`amap-jsapi-skill@1.1.1`、`amap-cli-skill@1.0.2`。其中 `amap-lbs-skill` 本地 `package.json` 声明 `MIT`，`amap-jsapi-skill` 的 `SKILL.md` 也声明 `MIT`。本阶段保留该差异，不擅自统一；安装目录位于被忽略的 `skills/`，不随项目分发。后续再分发前须按包内许可文件与官方页面复核。
 
-**Skill ≠ 运行时依赖**：`/api/amap/*` 服务端代理由项目自有代码实现（`supabase/functions/amap/core.mjs`），协议细节来自官方 MCP 文档与 `tools/list` 实测，**不复制、不 import、不打包**任何 Skill 文件；前端只把 Skill 名称当作设置面板的「声明/推荐」文案，不调用其脚本。因此 6 个 `earth.amap_*` 开关的默认关闭、`file://` 置灰与「预览版不含 CLI」都与 Skill 许可无耦合。
+**Skill ≠ 运行时依赖**：`/api/amap/*` 服务端 MCP 代理（旧页与 `serve.mjs` 兼容通道）由项目自有代码实现（`supabase/functions/amap/core.mjs`），协议细节来自官方 MCP 文档与 `tools/list` 实测，**不复制、不 import、不打包**任何 Skill 文件；前端只把 Skill 名称当作旧页设置面板的「声明/推荐」文案，不调用其脚本。当前工作台的 Key 与调用链见 `SECURITY.md` 第一节。
 
-**托管服务条款**：高德 MCP 是收费/配额受控的托管服务，**没有**开源许可证。数据使用、缓存期限、展示归因与配额以高德开放平台服务条款和控制台为准，详见 `DATA_SOURCES.md` 第九节；本节只登记代码侧依赖与许可。
+**托管服务条款**：高德 MCP 是收费/配额受控的托管服务，**没有**开源许可证。数据使用、缓存期限、展示归因与配额以高德开放平台服务条款和控制台为准，详见 `DATA_SOURCES.md` 第九节；本节只登记代码侧依赖与许可。当前产品直调的 Web 服务 REST 与 JS API 2.0 同样受服务条款约束，不自带任何开源授权。
 
 ## 二、必须保留的 UI 与数据归因
 
@@ -43,10 +62,10 @@ ClawHub `@lbs-amap` 下三个已安装 Skill 的注册表元数据均报告 `MIT
 | Blue Bikes、BIKETOWN | GBFS 开放数据 | `ge-credit-extra` 保留 `GBFS: Blue Bikes (Lyft) · BIKETOWN (Lyft)`。 |
 | Esri World Imagery | Esri Master Agreement | Cesium credit 容器保留 `Esri, Maxar, Earthstar Geographics`，不得遮盖或移除。 |
 | NASA GIBS | NASA 开放数据 | imagery provider credit 保留 `NASA EOSDIS GIBS`。 |
-| DataV GeoAtlas areas_v3 | 官方行政区划数据衍生集；具体使用条件以发布页为准 | 保留 `index.html` 内 GeoJSON 装载注记（只记数据集名，不含 URL）与 `work/fix-china-boundary.mjs` 固化的 DataV 来源 URL；不得把 DataV 描述为审图批准。 |
+| DataV GeoAtlas areas_v3 | 官方行政区划数据衍生集；具体使用条件以发布页为准 | 保留旧页 `legacy/index-2026-12-05.html` 内 GeoJSON 装载注记与 `work/legacy/fix-china-boundary.mjs` 固化的 DataV 来源 URL；当前演示底图 `data/demo-source/geo.json` 由同一口径导出，注记随 `data/demo-source/README.md` 保留；不得把 DataV 描述为审图批准。 |
 | Natural Earth 110m Admin-0 | 公有领域 | 保留 GeoJSON 装载注记中的 Natural Earth 来源声明；公有领域不免除人工地图合规复核。 |
 | 气候风险数据源 | 逐源条件见 `DATA_SOURCES.md` 第七节 | `supabase/functions/climate/core.mjs` 的 `sources[]` 是强制契约；前端简报必须展示实际使用源的名称、许可和 URL。中央气象台、WAQI、GDACS 等有专门归因要求的来源不得省略。 |
-| 高德地图 / 出行（`/api/amap/*`） | 高德开放平台服务条款（托管服务，非开源许可） | 本期无高德图层，界面不新增 credit；一旦展示高德数据或底图，必须保留「© 高德地图（AutoNavi）」与官方链接，并如实标注 `data_mode`（`realtime`/`cached`/`frozen-sample`/`unreachable`），不得把离线样例写成实况。底图审图号未核实，见 `MAP-COMPLIANCE-NOTES.md` 第八节。 |
+| 高德地图 / 出行 | 高德开放平台服务条款（托管服务，非开源许可） | 当前工作台地图常驻归因「© 高德地图(AutoNavi)」（`app/src/map/compliance.ts`），报告与导出件同源；`MAP_APPROVAL_CODE=null` 只显示「审图号待核实」。旧页 `/api/amap/*` 通道一旦展示高德数据，同样必须保留归因并如实标注 `data_mode`（`realtime`/`cached`/`frozen-sample`/`unreachable`），不得把离线样例写成实况。 |
 
 CelesTrak、USGS、NOAA NHC / nowCOAST、NIFC WFIGS、NASA FIRMS 等公开数据源按各自条款使用；即使没有强制屏显署名，也不得删除现有来源元数据或把接入成功表述为条款已获批准。
 
@@ -97,16 +116,16 @@ node work/fix-china-boundary.mjs --check  # 底图数据合规断言，不等于
 - **许可与条款**：三维商业视图使用高德开放平台 JavaScript API 2.0，按《高德开放平台服务条款》与 JS API 使用规范调用（说明入口 https://lbs.amap.com/api/javascript-api-v2/summary ）。本项目不对该 SDK 做二次分发。
 - **未 vendor**：`vendor/` 目录与 384 个文件的 SHA-256 基线**未改动**（`npm run check:vendor` 通过）。JSAPI 加载器与地图运行时由浏览器在运行时向高德官方域名加载，属在线使用而非本地再分发，因此不进入 `vendor/` 清单，也不参与离线校验。
 - **代理边界**：`/_AMapService/*` 与 `/_AMapStyles` 只转发请求并追加 `jscode`，不缓存、不落盘、不改写上游响应内容，不构成对高德数据的分发或再许可。
-- **资产变更**：`index.html` 新增视图容器与图层/视角逻辑；`serve.mjs` 新增两段代理与主版本运行期配置注入；`src/locales/*.json` 每种语言新增 39 个键并重建 `resources.generated.js`；`offline-preview/` 重建（产物已排除 JSAPI 与代理配置）。**无新增 npm 依赖、无新增第三方包**。
+- **资产变更**：`legacy/index-2026-12-05.html` 新增视图容器与图层/视角逻辑（当时位于仓库根 `index.html`，2026-12-06 迁入 `legacy/`）；`serve.mjs` 新增两段代理与旧页运行期配置注入；`src/locales/*.json` 每种语言新增 39 个键并重建 `resources.generated.js`；`offline-preview/` 重建（产物已排除 JSAPI 与代理配置）。**无新增 npm 依赖、无新增第三方包**。
 - **不含许可承诺**：本节只记录来源与调用方式，不构成对高德地图数据商用授权的确认。
 
 ## 报告分区骨架屏造型（2026-12-02 新增）
 
-- **仅借鉴造型、未引入代码**：`index.html` 的 `.ma-skel-*`（行盒、宽度阶梯、呼吸闪烁）参照 [skeleton-screen-css](https://github.com/nullilac/skeleton-screen-css) v1.1.0（MIT © nullilac）的版式思路，按本项目设计令牌（`--t-skim`、`--t-breath`、`--line`、`--r-xs`）与既有 `wShimmer` / `skelBreath` 关键帧重写；**没有** 复制其源码、未放入 `vendor/`、未新增任何 npm 或运行时依赖，因此不承担再分发义务。若日后改为直接引用其源码或 CSS 文件，须在此登记版本、许可并保留版权声明。
+- **仅借鉴造型、未引入代码**：`legacy/index-2026-12-05.html` 的 `.ma-skel-*`（行盒、宽度阶梯、呼吸闪烁）参照 [skeleton-screen-css](https://github.com/nullilac/skeleton-screen-css) v1.1.0（MIT © nullilac）的版式思路，按本项目设计令牌（`--t-skim`、`--t-breath`、`--line`、`--r-xs`）与既有 `wShimmer` / `skelBreath` 关键帧重写；**没有** 复制其源码、未放入 `vendor/`、未新增任何 npm 或运行时依赖，因此不承担再分发义务。若日后改为直接引用其源码或 CSS 文件，须在此登记版本、许可并保留版权声明。
 - **仅评估未引入**：[SpinKit](https://github.com/tobiasahlin/SpinKit)（MIT © Tobias Ahlin）与 [react-loading-skeleton](https://github.com/dvtng/react-loading-skeleton)（MIT © David Tang）在方案调研阶段比较过加载指示与骨架形态，最终未引入——前者面向独立加载指示器而非报告分区骨架，后者要求 React 运行时，与本项目零运行时依赖约束冲突。
 
 
-## 地图 MCP / CLI / Skill 的归因与许可边界（2026-12-04 新增）
+## 地图 MCP / CLI / Skill 的归因与许可边界（2026-12-04 新增；2026-12-08 标注：以下均为旧页与兼容通道口径，当前产品走浏览器直调 REST + JS API 2.0 + LOCA 2.0）
 
 - **高德地图 MCP（Streamable HTTP）**：`maps_*` 工具经 `serve.mjs` 的 `/api/amap/<工具名>` 转发，服务端持 `AMAP_MCP_WEB_SERVICE_KEY`。本项目不缓存为可分发数据包、不转售、不再许可；`data/samples/amap/samples/*.json` 只是本机调用结果的**回放样例**，用于断网演示与回归，随仓库分发时须保留来源、采集时间与「样例」标记。
 - **高德 JS API 2.0（地图开发 Skill 指向的运行时）**：浏览器在运行时向高德官方域名加载，`/_AMapService/*`、`/_AMapStyles` 只转发不落盘；`amap-jsapi-skill` 只作能力声明与参数来源，不被 `import` 进页面，因而不构成对本 Skill 源码的再分发。
@@ -128,6 +147,6 @@ node work/fix-china-boundary.mjs --check  # 底图数据合规断言，不等于
 - [@formkit/auto-animate](https://github.com/formkit/auto-animate) 2.x（MIT）：需要引入 JS 运行时做 DOM 增删动画，违反「单文件、零运行时依赖」硬约束。
 - [NProgress](https://github.com/rstacruz/nprogress) 0.2.0（MIT）：顶部进度条语义与「分区独立加载」不匹配，且会造成「整页在等一个数」的错觉。
 
-本轮资产变更：`index.html` 新增两个设计令牌 `--t-hold`/`--t-step`、骨架/加载环/呈现相关 CSS 与决策台分区 JS；`src/locales/*.json` 每种语言新增 6 个键并重建 `resources.generated.js`；`offline-preview/` 重建。**无新增 npm 依赖、无新增第三方包、无 vendor 变更**。
+本轮资产变更（旧页）：`legacy/index-2026-12-05.html` 新增两个设计令牌 `--t-hold`/`--t-step`、骨架/加载环/呈现相关 CSS 与决策台分区 JS；`src/locales/*.json` 每种语言新增 6 个键并重建 `resources.generated.js`；`offline-preview/` 重建。**无新增 npm 依赖、无新增第三方包、无 vendor 变更**。
 
-2026-12-04 第二轮（模块拆分 + 统一加载视觉）资产变更：`index.html` 报告区由 15 块拆为 21 块（新增 7 个逐灾种模块块，SDG 改为逐工具就绪）、`--t-hold` 由 `.6s` 调到 `.8s`、新增模块标题/加载环/步骤环样式与 `maSecRing`/`maSecStatus`/`maSecHazard*` JS；`work/sec-scenarios.mjs`、`work/motion-scenarios.mjs`、`work/gui-check.mjs` 断言随板块数派生；`AGENTS.md`、本文件同步；`offline-preview/` 重建。**仍未新增 npm 依赖、未新增第三方包、未改 `vendor/`、未新增语言键**。
+2026-12-04 第二轮（模块拆分 + 统一加载视觉）资产变更（旧页）：`legacy/index-2026-12-05.html` 报告区由 15 块拆为 21 块（新增 7 个逐灾种模块块，SDG 改为逐工具就绪）、`--t-hold` 由 `.6s` 调到 `.8s`、新增模块标题/加载环/步骤环样式与 `maSecRing`/`maSecStatus`/`maSecHazard*` JS；`work/sec-scenarios.mjs`、`work/motion-scenarios.mjs`、`work/gui-check.mjs` 断言随板块数派生；`AGENTS.md`、本文件同步；`offline-preview/` 重建。**仍未新增 npm 依赖、未新增第三方包、未改 `vendor/`、未新增语言键**。

@@ -381,7 +381,7 @@ async function serveHtmlFile(res, filePath, missingText, missingStatus = 503) {
 /* ── 高德 CLI / GUI 容器本地转发（2026-12-01）：/api/amap-gui/status|run ────────────
    只做「把标准化指令交给已运行的 amap-gui 容器并取回结果」，不启动/停止桌面进程：
    · 仅环回地址 + 同源 Origin + 每次启动生成的一次性令牌（注入 index.html 配置块）
-   · 子命令与参数白名单来自 work/AMAP-CLI-NOTES.md 实测项；未实测的取值一律拒绝
+   · 子命令与参数白名单来自 amap-gui 官方 help 与本机实测；未实测的取值一律拒绝
    · spawn 不经过 shell；20s 超时；stdout/stderr 截断并脱敏后返回，日志只记命令名与退出码 */
 const AMAP_GUI_CLI = join(ROOT, 'node_modules', '@amap-lbs', 'amap-gui', 'dist', 'cli', 'index.js');
 const AMAP_GUI_VERSION = '1.0.3';

@@ -1920,7 +1920,7 @@
   "settings.amapSkillNoPath": "No local install directory",
   "settings.amapSkillNotWeb": "Not available on the web",
   "settings.amapSkillPanelAria": "Installed capability declaration",
-  "settings.amapSkillPanelNote": "The list comes from the measured install record in work/AMAP-SKILLS.md; the page imports no Skill code and only tells the executing agent what is available and how it is used.",
+  "settings.amapSkillPanelNote": "The list comes from local measured install records (a legacy page setting, not a current capability); the page imports no Skill code and only tells the executing agent what is available and how it is used.",
   "settings.amapSkillPanelTitle": "Installed capabilities (declared only, never loaded)",
   "settings.amapStatus": "AMap channel: {{mode}}{{reason}} · {{tools}} capabilities · samples {{captured}}",
   "settings.amapStatusLocked": "In the single-file preview the AMap channel only replays frozen samples; the online proxy is excluded",

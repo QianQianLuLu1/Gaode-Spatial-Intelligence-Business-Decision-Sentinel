@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
 import { evaluateTask } from '@/domain/site/task-clock'
 import { evaluateBatch } from '@/domain/site/batch'
-import { buildReport } from '@/domain/site/report'
+import { buildReport, findSectionByEvidence } from '@/domain/site/report'
 import { dataModeLabel } from '@/domain/site/labels'
-import type { DataMode } from '@/domain/site/types'
+import type { DataMode, Verdict } from '@/domain/site/types'
 import { useLocale } from '@/i18n/useLocale'
 import { ElMessage } from 'element-plus'
 import { UNVERIFIED_LICENSE, fetchLicense, type LicenseInfo } from '@/services/license'
+import MapPanel from '@/components/MapPanel.vue'
+import { attributionLine } from '@/map/compliance'
 
 const props = defineProps<{ id: string }>()
 const store = useTaskStore()
+const route = useRoute()
+const router = useRouter()
 const { locale, t } = useLocale()
 const license = ref<LicenseInfo>(UNVERIFIED_LICENSE)
+/* 报告尾部与导出件共用同一条归因串，避免页面/PDF 两处口径漂移。 */
+const compliance = attributionLine()
 
 const task = computed(() => store.tasks.find((item) => item.id === props.id) ?? null)
 const evaluations = computed(() => {
@@ -61,9 +68,46 @@ const licenseHint = computed(() => {
   return t('report.licenseUnverifiedHint')
 })
 
+/* 反向锚定：从证据抽屉带 #evidence-<id> 进来 → 展开引用它的段落并滚到位。 */
+function applyHashAnchor(raw: string): void {
+  const hash = raw.replace(/^#/, '')
+  if (!hash.startsWith('evidence-') || !report.value) return
+  const index = findSectionByEvidence(report.value, hash.slice('evidence-'.length))
+  if (index < 0) return
+  openSection.value = index
+  void nextTick(() => {
+    document.getElementById(`report-section-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+/* 同页再跳锚点（例如从抽屉二次点开）也要生效，所以监听路由 hash 而非只读首屏 location。 */
+watch(() => route.hash, (hash) => applyHashAnchor(hash ?? ''))
+
 onMounted(async () => {
   license.value = await fetchLicense()
+  applyHashAnchor(typeof location === 'undefined' ? '' : location.hash)
 })
+
+/* 空间证据默认不拉起 WebGL：只有用户点开某一段时才挂载一张紧凑地图（同一时间最多一张）。 */
+const openSection = ref<number | null>(null)
+const verdicts = computed<Record<string, Verdict>>(() => {
+  const out: Record<string, Verdict> = {}
+  for (const [id, evaluation] of Object.entries(evaluations.value)) out[id] = evaluation.verdict
+  return out
+})
+const scores = computed<Record<string, number>>(() =>
+  Object.fromEntries((batch.value.ranked ?? []).map((item) => [item.id, item.score])),
+)
+const anchorCandidateId = computed(() => task.value?.candidates[0]?.id ?? null)
+
+function toggleSection(index: number): void {
+  openSection.value = openSection.value === index ? null : index
+}
+
+/** 正向锚定：段落里的证据 chip → 工作台同一证据（会切候选/步骤并打开证据抽屉）。 */
+function goEvidence(evidenceId: string): void {
+  router.push({ path: `/workbench/${props.id}`, query: { evidence: evidenceId } })
+}
 
 const modes = computed(() => {
   if (!report.value) return []
@@ -149,13 +193,50 @@ async function exportPdf() {
         </span>
       </div>
 
-      <section v-for="section in report.sections" :key="section.title" class="report-section">
+      <section
+        v-for="(section, index) in report.sections"
+        :id="`report-section-${index}`"
+        :key="section.title"
+        class="report-section"
+        :class="{ anchored: anchorCandidateId && (section.evidenceIds ?? []).length > 0 }"
+      >
         <h2>{{ section.title }}</h2>
-        <p v-for="(paragraph, index) in section.paragraphs" :key="index">{{ paragraph }}</p>
+        <p v-for="(paragraph, paragraphIndex) in section.paragraphs" :key="paragraphIndex">{{ paragraph }}</p>
+
+        <!-- 双向锚定：证据 chip 回工作台；空间证据按需展开，避免首屏拉起 WebGL。 -->
+        <div v-if="(section.evidenceIds ?? []).length" class="anchor-row no-print">
+          <span class="anchor-label">{{ t('report.anchorChips') }}</span>
+          <button
+            v-for="evidenceId in section.evidenceIds"
+            :key="evidenceId"
+            type="button"
+            class="evidence-chip"
+            :title="t('report.anchorHint')"
+            @click="goEvidence(evidenceId)"
+          >
+            {{ evidenceId }}
+          </button>
+          <button type="button" class="space-btn" @click="toggleSection(index)">
+            {{ openSection === index ? t('report.spaceHide') : t('report.spaceShow') }}
+          </button>
+        </div>
+
+        <div v-if="openSection === index" class="space-evidence">
+          <p class="muted">{{ t('report.spaceHint') }}</p>
+          <MapPanel
+            compact
+            :candidates="task?.candidates ?? []"
+            :selected-id="anchorCandidateId"
+            :verdicts="verdicts"
+            :scores="scores"
+          />
+        </div>
       </section>
 
       <footer class="report-foot">
         <p>{{ t('report.footer') }}</p>
+        <!-- 导出件（PDF/打印）必须自带归因与审图号状态，导出后也不能丢来源。 -->
+        <p class="report-compliance">{{ compliance }}</p>
       </footer>
     </article>
   </main>
@@ -268,12 +349,65 @@ h1 {
   text-align: justify;
 }
 
+.anchor-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.anchor-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.evidence-chip,
+.space-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.evidence-chip {
+  font-family: var(--mono, monospace);
+}
+
+.space-btn {
+  border-color: #cfe6da;
+  color: #1f8f5f;
+  background: #f1f6f4;
+}
+
+.space-evidence {
+  margin-top: 10px;
+}
+
+.space-evidence .muted {
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
 .report-foot {
   margin-top: 26px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 11px;
+}
+
+.report-compliance {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: 11px;
+  letter-spacing: 0.02em;
 }
 
 /* 窄屏：工具栏换行、报告页缩小内边距，避免打印区撑出横向滚动 */

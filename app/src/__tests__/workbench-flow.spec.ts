@@ -12,7 +12,11 @@ const message = vi.hoisted(() => ({
   error: vi.fn(),
 }))
 
-vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
+/* 视图层已引入 useRoute（?evidence= 双向锚点）；mock 保留真实模块其余导出，只固定 push 与空路由态。 */
+vi.mock('vue-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-router')>()
+  return { ...actual, useRouter: () => ({ push }), useRoute: () => ({ query: {}, hash: '' }) }
+})
 vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<typeof import('element-plus')>()
   return { ...actual, ElMessage: message }

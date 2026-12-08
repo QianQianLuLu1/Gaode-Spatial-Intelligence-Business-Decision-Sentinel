@@ -7,6 +7,13 @@ import { loadDemoData, type DemoData } from './data'
 import { confidenceText, demoTaskView, stepText, type DemoTaskView } from './site'
 import { focusFor, type DemoSelection } from './selection'
 import { pick, verdictLabel } from '@/domain/site/labels'
+import { compareParity } from '@/domain/site/mode-parity'
+import { evaluateTask } from '@/domain/site/task-clock'
+import { evaluateBatch } from '@/domain/site/batch'
+import { buildReport } from '@/domain/site/report'
+import { createStoryboard, STORY_STEPS, type StoryStep, type StoryboardState } from './storyboard'
+import { recordGeEvent } from '@/debug'
+import { loadTasks } from '@/services/task-store'
 import { useLocale } from '@/i18n/useLocale'
 import type { CandidateSite, Verdict } from '@/domain/site/types'
 
@@ -15,6 +22,15 @@ const data = ref<DemoData | null>(null)
 const settings = ref<InstanceType<typeof SettingsDialog> | null>(null)
 const view = ref<DemoTaskView | null>(null)
 const loading = ref(true)
+/* 两模式一致性：同一任务快照在工作台存储里跑一次域层，与本页 `demoTaskView()` 的结论逐项比对。 */
+const parity = ref<ReturnType<typeof compareParity> | null>(null)
+const parityLabel = computed(() => {
+  const state = parity.value?.state ?? 'unavailable'
+  if (state === 'match') return t('report.parityMatch')
+  if (state === 'drift') return t('report.parityDrift')
+  if (state === 'snapshot-differs') return t('report.paritySnapshot')
+  return t('report.parityUnavailable')
+})
 const error = ref('')
 const selected = ref<DemoSelection | null>(null)
 const mode = ref<'dark' | 'light'>('dark')
@@ -45,6 +61,100 @@ const detailConditions = computed(() => {
   return locale.value === 'en' && ev.conditionsEn?.length ? ev.conditionsEn : ev.conditions
 })
 
+/* ── P2-1 叙事分镜 ────────────────────────────────────────────────────────────
+   分镜只改"看哪儿/看哪层/看到第几段"，报告文字一律走同一个 buildReport，
+   所以结束停在结论卡时，文字必然与工作台逐字一致（不一致由 parity-badge 自测兜底）。 */
+const storyState = ref<StoryboardState>({ index: -1, playing: false, done: false })
+const storyStep = computed<StoryStep | null>(() => STORY_STEPS[storyState.value.index] ?? null)
+const storyLayers = ref<Partial<Record<'poi' | 'heat' | 'prism' | 'path', boolean>> | null>(null)
+const storyFocus = ref<{ lngLat: [number, number] } | null>(null)
+const storyReportOn = ref(false)
+
+const report = computed(() => {
+  const task = view.value?.task
+  if (!task) return null
+  const evaluations = evaluateTask(task)
+  const batch = evaluateBatch(task.candidates.map((candidate) => ({ candidate, evaluation: evaluations[candidate.id] })))
+  return buildReport(task, evaluations, batch, task.unroutedInputs, new Date(), locale.value)
+})
+
+const storyReport = computed(() =>
+  storyState.value.index >= STORY_STEPS.findIndex((step) => step.id === 'report') ? report.value : null,
+)
+
+function changshaCityId(): string | null {
+  const city = data.value?.cities.find((item) => item.zh.includes('长沙') || item.en.toLowerCase() === 'changsha')
+  return city?.id ?? null
+}
+
+function applyStoryStep(step: StoryStep, index: number): void {
+  recordGeEvent('story-step', { index, step: step.id })
+  if (!view.value || !data.value) return
+  if (step.id === 'city') {
+    storyReportOn.value = false
+    /* 证据图层此时全关：只有分镜走到「证据」才渐显，避免一开场就把四层堆在地图上。 */
+    storyLayers.value = { poi: false, heat: false, prism: false, path: false }
+    storyFocus.value = null
+    const cityId = changshaCityId()
+    if (cityId) select({ kind: 'city', id: cityId })
+    else selected.value = null
+    return
+  }
+  if (step.id === 'district') {
+    select({ kind: 'task', id: view.value.task.id })
+    return
+  }
+  if (step.id === 'candidate') {
+    const first = view.value.candidates[0]
+    if (first) pickCandidate(first)
+    return
+  }
+  if (step.id === 'evidence') {
+    /* 柱体默认关：演示快照没有评分，打开只会显示「无数据」，不如如实不给假柱。 */
+    storyLayers.value = { poi: true, heat: true, prism: false, path: true }
+    const anchor = (selected.value?.kind === 'site' && view.value.candidates.find((item) => item.candidate.id === selected.value?.id))
+      || view.value.candidates[0]
+    if (anchor) {
+      storyFocus.value = { lngLat: anchor.candidate.lngLat }
+      select({ kind: 'site', id: anchor.candidate.id })
+    }
+    return
+  }
+  if (step.id === 'report') {
+    storyReportOn.value = true
+    return
+  }
+  if (step.id === 'verdict') {
+    storyReportOn.value = true
+  }
+}
+
+const story = createStoryboard({
+  onStep: (step, index) => applyStoryStep(step, index),
+  onState: (state) => {
+    storyState.value = state
+  },
+})
+
+function toggleStory(): void {
+  if (storyState.value.playing) {
+    story.pause()
+    return
+  }
+  story.start()
+}
+
+function nextStoryStep(): void {
+  story.next()
+}
+
+function stopStory(): void {
+  story.stop()
+  storyLayers.value = null
+  storyFocus.value = null
+  storyReportOn.value = false
+}
+
 async function load(): Promise<void> {
   controller?.abort()
   controller = new AbortController()
@@ -53,6 +163,12 @@ async function load(): Promise<void> {
   selected.value = null
   try {
     view.value = demoTaskView()
+    /* 同一任务快照在工作台存储里跑一次域层，与「本页结论」逐项比对；无同 id 快照则如实报「无可比对」。 */
+    const sameTask = loadTasks().find((item) => item.id === view.value?.task.id) ?? null
+    parity.value = compareParity(sameTask, view.value.task)
+    if (parity.value.state === 'drift') {
+      recordGeEvent('parity-drift', { diffs: parity.value.diffs.length, ranked: parity.value.demo?.ranked.length ?? 0 })
+    }
     data.value = await loadDemoData(controller.signal)
   } catch (err) {
     if (controller.signal.aborted) return
@@ -90,6 +206,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   controller?.abort()
+  story.stop()
   window.removeEventListener('keydown', onKeydown)
 })
 </script>
@@ -106,6 +223,9 @@ onBeforeUnmount(() => {
         <span class="mode-tag">{{ t('demo.tag') }}</span>
       </div>
       <div class="topbar-actions">
+        <span class="parity-badge" :data-state="parity?.state ?? 'unavailable'" :title="t('report.parityHint')">
+          {{ parityLabel }}
+        </span>
         <button
           type="button"
           class="theme-toggle"
@@ -120,6 +240,30 @@ onBeforeUnmount(() => {
         <a class="work-link" href="index.html">{{ t('demo.backWork') }}</a>
       </div>
     </header>
+
+    <div v-if="view" class="story-bar">
+      <span class="story-title">{{ t('demo.story.title') }}</span>
+      <ol class="story-steps">
+        <li
+          v-for="(step, index) in STORY_STEPS"
+          :key="step.id"
+          :class="{ 'is-done': index < storyState.index, 'is-active': index === storyState.index }"
+          :data-step="step.id"
+        >
+          {{ t(step.labelKey) }}
+        </li>
+      </ol>
+      <div class="story-actions">
+        <button type="button" class="story-btn primary" @click="toggleStory">
+          {{ storyState.playing ? t('demo.story.pause') : storyState.done ? t('demo.story.replay') : t('demo.story.play') }}
+        </button>
+        <button type="button" class="story-btn" @click="nextStoryStep">{{ t('demo.story.next') }}</button>
+        <button type="button" class="story-btn" @click="stopStory">{{ t('demo.story.stop') }}</button>
+        <span class="story-state" :data-playing="storyState.playing">
+          {{ storyState.done ? t('demo.story.ended') : storyStep ? t(storyStep.labelKey) : t('demo.story.idle') }}
+        </span>
+      </div>
+    </div>
 
     <main class="demo-main">
       <div class="stage-stack">
@@ -150,6 +294,8 @@ onBeforeUnmount(() => {
             :candidates="candidates"
             :selected-id="selectedSiteId"
             :verdicts="verdicts"
+            :layers="storyLayers"
+            :focus="storyFocus"
           />
         </section>
       </div>
@@ -214,6 +360,31 @@ onBeforeUnmount(() => {
             <p class="detail-source">{{ t('demo.detailSource') }}</p>
           </section>
           <p v-else class="detail-empty">{{ t('demo.detailEmpty') }}</p>
+
+          <section v-if="storyReport" class="story-report" :data-step="storyStep?.id ?? ''">
+            <h2>{{ t('demo.story.reportTitle') }}</h2>
+            <p class="story-report-hint">{{ t('demo.story.reportHint') }}</p>
+            <article v-for="(section, index) in storyReport.sections" :key="index" class="story-section">
+              <h3>{{ section.title }}</h3>
+              <p v-for="(paragraph, pi) in section.paragraphs" :key="pi">{{ paragraph }}</p>
+            </article>
+            <p v-if="storyReport.demoWatermark" class="story-watermark">{{ t('report.watermarkFrozen') }}</p>
+
+            <div v-if="storyState.index >= STORY_STEPS.length - 1" class="story-verdict-card">
+              <p class="story-verdict-title">{{ t('demo.story.verdictTitle') }}</p>
+              <ul>
+                <li v-for="item in view.candidates" :key="item.candidate.id" :data-verdict="item.evaluation.verdict">
+                  <strong>{{ pick(item.candidate.name, item.candidate.nameEn, locale) }}</strong>
+                  <span class="verdict-chip" :data-verdict="item.evaluation.verdict">
+                    {{ verdictLabel(item.evaluation.verdict, locale) }}
+                  </span>
+                  <span class="story-verdict-headline">
+                    {{ pick(item.evaluation.headline, item.evaluation.headlineEn, locale) }}
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </section>
         </div>
 
         <div class="city-block">

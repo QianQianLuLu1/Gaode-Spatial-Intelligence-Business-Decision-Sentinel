@@ -5,7 +5,21 @@
 > 主版本地球底图的中国要素由阿里云 DataV GeoAtlas 官方行政区划口径重建，其余国家维持 Natural Earth 110m；逐源证据见 [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md)。
 > 数据源许可边界与待人工核实事项见 [LICENSE-NOTES.md](LICENSE-NOTES.md)。
 
-## 一、展台核心（天气 / 汇率）
+## 零、当前产品实际数据源（2026-12-08）
+
+> 当前交付是 `/workbench/` + `/demo`（`app/` 构建产物）。下表是它们真正消费的源；第一至第十一节是旧页 `legacy/` 的完整台账，只作归档与合规留档，不描述当前链路。
+
+| 数据源 | 入口 | 许可 / 归因 | 密钥 | 数据态 |
+|---|---|---|---|---|
+| 高德 Web 服务 REST（`restapi.amap.com/v3`） | `app/src/services/amap.ts`：`geocode/geo`、`place/around`、`direction/walking`、`direction/driving`、`weather`、`district` | 高德开放平台服务条款；界面不重复署名，底图归因统一由 `app/src/map/compliance.ts` 提供 | 使用者自填 Web 服务 Key（本机 `localStorage`） | 成功一律 `realtime`；失败 `unreachable` 且不带数据 |
+| 高德 JS API 2.0 + LOCA 2.0 | `app/src/map/loader.ts`、`map.ts`、`loca-evidence.ts` | 高德开放平台服务条款；常驻「© 高德地图(AutoNavi)」，审图号未核实 | JSAPI Key + 安全密钥（`securityJsCode`，本机 `localStorage`） | 能力灯 `basemap` / `loca` 槽 |
+| Open-Meteo Forecast / Flood | `app/src/services/climate.ts`（浏览器直连） | CC BY 4.0，页脚常驻署名；Free 层仅非商用 | 无 | `realtime` / `unreachable` |
+| 演示冻结数据 | `data/demo-source/geo.json`（176 要素，源自旧页 `data-geo`）、`cities.json`、`cities-en.json` | 见第六节归档条目 | 无 | `frozen-sample`（保留 2026-12-03 采集时间） |
+| 平台热度 / 评分 | 随高德 POI 返回 | 高德开放平台服务条款 | 同上 | 只登记 `observed`，不进入评分 |
+
+当前产品**不使用**：Cesium 上帝视角及其卫星/发射/火线/公交/单车图层、NASA FIRMS 用户密钥、OpenAI 语音问答、LLM 多智能体、汇率（`/api/rates`）。这些只存在于旧页归档页与可选服务端通道。
+
+## 一、展台核心（天气 / 汇率）· 旧页归档
 
 | 数据源 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |
 |---|---|---|---|---|---|---|---|
@@ -17,7 +31,7 @@
 
 | 项 | 口径 | 来源 / 核实方式 |
 |---|---|---|
-| 城市范围 | 23 省省会 + 5 自治区首府 + 4 直辖市 + 香港、澳门 = 34 个省级行政中心；不扩展到地级市，不含境外首都（境外由「全球首都」板块负责） | 项目方确认口径；实现为 `index.html` 内联 `data-china-cities`（唯一事实源，`work/locales-core.mjs::readChinaCities` 复用） |
+| 城市范围 | 23 省省会 + 5 自治区首府 + 4 直辖市 + 香港、澳门 = 34 个省级行政中心；不扩展到地级市，不含境外首都（境外由「全球首都」板块负责） | 项目方确认口径；实现为 `legacy/index-2026-12-05.html` 内联 `data-china-cities`（旧页唯一事实源，`work/locales-core.mjs::readChinaCities` 复用） |
 | 省名 / 类型 | 23 省（含台湾省）+ 5 自治区 + 4 直辖市 + 2 特别行政区，共 34 个省级行政区；类型分省会 / 首府 / 直辖市 / 特别行政区 | 行政区划名称按公开通用写法，六语键 `china.provinces.*`、`china.kind.*` |
 | 坐标 | 城市中心／市级行政中心常用公开值，WGS-84，保留 4 位小数；与既有八城同一精度量级，**仅用于球面点位展示，非测绘成果** | 2026-12-01 用 Open-Meteo Geocoding（GeoNames 派生）逐城交叉核对：34 城全部落在同城市域内，最大偏差 0.1466°（海口经度，GeoNames 点为城市东缘），无跨市/跨省错位。Wikipedia / OSM Nominatim 在本机网络不可达，未能二次核对（见未决项） |
 | `adcode` | 占位字段，统一 `null`，前端不消费；接入高德行政区划时再按权威来源补齐 | 未编造编号；`readChinaCities()` 允许 null、拒绝非 6 位非空值 |
@@ -70,10 +84,10 @@
 
 | 数据源 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |
 |---|---|---|---|---|---|---|---|
-| 自然资源部标准地图服务网（合规基准） | http://bzdt.ch.mnr.gov.cn | 官方标准地图发布渠道（地图管理条例） | 是 | 否 | 主版本三维地球底图的唯一合规基准来源：中国边界（含台湾省、藏南、南海诸岛、钓鱼岛、港澳）依据其官方标准地图口径整理核对；审图号待人工核实后补录 | `index.html` 内 GeoJSON 装载处的来源注记（只记数据集名，不含 URL）+ MAP-COMPLIANCE-NOTES.md 与本台账留档 | 2026-12-01 |
+| 自然资源部标准地图服务网（合规基准） | http://bzdt.ch.mnr.gov.cn | 官方标准地图发布渠道（地图管理条例） | 是 | 否 | 旧页三维地球底图的唯一合规基准来源：中国边界（含台湾省、藏南、南海诸岛、钓鱼岛、港澳）依据其官方标准地图口径整理核对；审图号待人工核实后补录 | 地理数据装载处的来源注记（只记数据集名，不含 URL）+ MAP-COMPLIANCE-NOTES.md 与本台账留档 | 2026-12-01 |
 | 浙江省标准地图服务平台（合规基准） | https://zhejiang.tianditu.gov.cn/standard | 浙江省自然资源主管部门官方标准地图发布渠道 | 是 | 否 | 同上（省级合规基准登记；本项目无浙江省级地图产出，登记备查） | 同上 | 2026-10-08 |
-| Natural Earth 110m Admin-0 | https://www.naturalearthdata.com/ | 公有领域（public domain） | 是 | 否 | 主版本三维地球陆地网格与海岸/国界轮廓（`index.html` `data-geo` 合计 176 个要素，含中国单一要素，即除中国外 175 个要素） | —（公有领域免强制署名；来源只写在 `index.html` 的 GeoJSON 装载注记与本台账——`data-geo` 脚本块本身没有上方注释） | 2026-12-01 |
-| DataV GeoAtlas areas_v3（官方行政区划数据衍生） | https://geo.datav.aliyun.com/areas_v3/bound/100000.json | 阿里云 DataV 托管的官方行政区划数据衍生集（中国边界口径含台湾省、藏南、南海诸岛、钓鱼岛、港澳） | 是 | 否 | 中国要素替换源（构建期经 `work/fix-china-boundary.mjs` 合规断言后内联，含台湾并入、藏南入华、印度剔藏南、南海诸岛/钓鱼岛补全） | `index.html` GeoJSON 装载注记记明 DataV GeoAtlas areas_v3（无 URL；审图号待人工核实） | 2026-12-01 |
+| Natural Earth 110m Admin-0 | https://www.naturalearthdata.com/ | 公有领域（public domain） | 是 | 否 | 旧页三维地球陆地网格与海岸/国界轮廓（旧页 `data-geo` 合计 176 个要素，含中国单一要素，即除中国外 175 个要素）；当前演示底图为同一口径导出的 `data/demo-source/geo.json` | —（公有领域免强制署名；来源只写在地理数据装载注记与本台账） | 2026-12-01 |
+| DataV GeoAtlas areas_v3（官方行政区划数据衍生） | https://geo.datav.aliyun.com/areas_v3/bound/100000.json | 阿里云 DataV 托管的官方行政区划数据衍生集（中国边界口径含台湾省、藏南、南海诸岛、钓鱼岛、港澳） | 是 | 否 | 中国要素替换源（构建期经 `work/legacy/fix-china-boundary.mjs` 合规断言后内联，含台湾并入、藏南入华、印度剔藏南、南海诸岛/钓鱼岛补全） | 地理数据装载注记记明 DataV GeoAtlas areas_v3（无 URL；审图号待人工核实） | 2026-12-01 |
 | Esri World Imagery | https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9 （条目页；实际瓦片端点 `server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`） | Esri Master Agreement（零密钥影像底图口径，禁止遮盖 credit） | 是 | 否 | 上帝视角 Cesium 影像底图（不使用 Cesium ion；影像无行政界线与注记） | Cesium credit 容器屏显 Esri 署名（不可移除） | 2026-12-01 |
 | Three.js 0.185.0（本地 vendor 主路径 / jsDelivr 回退镜像） | https://threejs.org/ | MIT | 是 | 否 | Three.js 舞台渲染（`import('three')` importmap 锁定版本，本地 `vendor/three/0.185.0/` 为主路径） | —（MIT 免强制署名，importmap 版本锁定即来源声明） | 2026-10-04 |
 | Cesium 1.124.0 | https://cesium.com/platform/cesiumjs/ | Apache-2.0 | 是 | 否 | 上帝视角影像地球引擎（本地 vendor `vendor/cesium/1.124.0/` 懒加载，jsDelivr 仅回退） | Cesium credit 容器屏显 | 2026-10-04 |
@@ -82,7 +96,7 @@
 | i18next 27.2.7 | https://www.i18next.com/ | MIT | 是 | 否 | 六语言资源初始化、回退与插值；UMD 本地路径 `vendor/i18next/27.2.7/i18next.min.js`，许可证随附于 `vendor/i18next/27.2.7/LICENSE` | 随本地依赖保留版本与 MIT 许可证文件 | 2026-11-27 |
 | jsDelivr CDN | https://www.jsdelivr.com/ | CDN 服务条款 | 是 | 否 | 数据中心/大坝 pinned 快照的分发网络（快照寄存于 gods-eye-view 仓库）、本地库的同版本 CDN 回退镜像（主路径为 `vendor/`） | — | 2026-12-01 |
 | npm registry / npmmirror（构建期） | https://registry.npmjs.org/ ；兜底镜像 https://registry.npmmirror.com/ | npm 使用条款；包体仍按各自开源许可 | 是 | 否 | `work/fetch-vendor.mjs` 构建期解出 Cesium、i18next tarball 落地 `vendor/`；校验 registry SRI 与 tarball SHA-256 | 随 `vendor/VENDORS.md` 与 `vendor/vendor-lock.json` 记录 | 2026-12-01 |
-| gods-eye-view（上游项目） | https://github.com/bilawalsidhu/gods-eye-view （pin `aa16b7c3` / v0.2.1） | MIT License © Bilal Sidhu | 是 | 否 | 上帝视角核心逻辑移植来源 | `index.html` GE 区段头部与 `serve.mjs` 头部署名注释（不可移除） | 2026-10-04 |
+| gods-eye-view（上游项目） | https://github.com/bilawalsidhu/gods-eye-view （pin `aa16b7c3` / v0.2.1） | MIT License © Bilal Sidhu | 是 | 否 | 上帝视角核心逻辑移植来源 | `legacy/index-2026-12-05.html` GE 区段头部与 `serve.mjs` 头部署名注释（不可移除） | 2026-10-04 |
 
 ## 七、气候风险数据工具箱（/api/climate/*）
 
@@ -118,15 +132,17 @@
 | 阿里云百炼（通义千问兼容模式） | https://dashscope.aliyuncs.com/compatible-mode/ | 阿里云服务条款（OpenAI 兼容） | 否（同上） | 是 | 白名单备选 provider（qwen-turbo/plus/max） | 同上 | 2026-10-05 |
 | SiliconFlow 硅基流动 | https://api.siliconflow.cn/ | 硅基流动服务条款（OpenAI 兼容聚合） | 否（同上） | 是 | 白名单备选 provider（DeepSeek-V3 / Qwen2.5-72B 等） | 同上 | 2026-10-05 |
 
-## 九、高德地图与出行（MCP 服务端代理，2026-12-01 接入）
+## 九、高德地图与出行（通道登记；当前产品走浏览器直调 REST，服务端 MCP 代理为旧页归档）
+
+> 读法：本节表格登记的是**两条通道的全部事实来源与许可边界**。当前工作台与 `/demo` 只走浏览器直调 REST + JS API 2.0 + LOCA 2.0（见 §零）；`/api/amap/*` 服务端 MCP 代理与 `@amap-lbs/amap-gui` 只作旧页归档与 `serve.mjs` 本地兼容，静态部署不依赖。
 
 | 服务 / 工具 | 官方 URL | 许可证 / 条款 | 密钥要求 | 当前用途与边界 | 核实日期 |
 |---|---|---|---|---|---|
 | 高德 MCP / Web 服务（`/api/amap/*`） | https://lbs.amap.com/api/mcp-server/summary ；Streamable HTTP `https://mcp.amap.com/mcp?key=<Web服务Key>` | 高德开放平台服务条款（托管服务，**不是**开源许可证）；具体配额/计费以控制台为准 | Web 服务 Key（`AMAP_MCP_WEB_SERVICE_KEY`，回退 `AMAP_WEBSERVICE_KEY`） | 服务端代理 15 项能力（12 核心 + 专属地图/导航/打车唤端）；工具名与入参以 `tools/list` 实测冻结在 `shared/amap-spec.mjs`；Key 只在服务端拼 URL，前端只见 `/api/amap/*` | 2026-12-01 |
 | 高德数据模式（四态） | — | — | — | `realtime`（本次上游成功）/ `cached`（TTL 内或 stale 回退）/ `frozen-sample`（离线重放 `data/samples/amap/`）/ `unreachable`（Key 缺失、端点被拒、超时、网络失败且无缓存、样例缺失、限流）。不可达响应**没有** `data` 字段，不写 0 分、不写“无风险” | 2026-12-01 |
 | 自建限流 | — | 本项目自建防护 | — | 单进程令牌桶（容量 6、补充 12/min）与 TTL 缓存均属**本项目自建防护**，**不是**高德官方配额；官方配额以控制台为准 | 2026-12-01 |
-| 坐标系统 | — | — | — | 高德返回坐标一律 GCJ-02；任何投到 Cesium/Three 图层的路径必须先经 `supabase/functions/shared/coord.mjs` 转为 WGS84，不得混用 | 2026-12-01 |
-| 高德 JS API 2.0 | https://lbs.amap.com | 高德开放平台服务条款；技能包许可另见 `LICENSE-NOTES.md` | JS API Key + 安全密钥（`AMAP_JSAPI_KEY` / `AMAP_SECURITY_JS_CODE`） | `amap-jsapi-skill` 编程指导；GUI 容器本地验证。**Web JS API Key 不能调用 MCP**（实测返回 `USERKEY_PLAT_NOMATCH`） | 2026-12-01 |
+| 坐标系统 | — | — | — | 高德返回坐标一律 GCJ-02。当前工作台地图本身就是高德底图，直接使用、不做转换；只有旧页 God's eye view（Cesium / Three）才需要先经 `supabase/functions/shared/coord.mjs` 转为 WGS84，不得混用 | 2026-12-01 |
+| 高德 JS API 2.0 | https://lbs.amap.com | 高德开放平台服务条款；技能包许可另见 `LICENSE-NOTES.md` | 当前产品由使用者在页面设置页填入 JS API Key + 安全密钥，只存本机 `localStorage`；旧页用 `AMAP_JSAPI_KEY` / `AMAP_SECURITY_JS_CODE` 服务端注入 | 工作台 3D 地图、`PlaceSearch`、LOCA 2.0 图层；旧页另含 3D 商业视图 | `amap-jsapi-skill` 编程指导；GUI 容器本地验证。**Web JS API Key 不能调用 MCP**（实测返回 `USERKEY_PLAT_NOMATCH`） | 2026-12-08 |
 | `@amap-lbs/amap-gui` | https://www.npmjs.com/package/@amap-lbs/amap-gui | MIT（包元数据） | `AMAP_KEY`；新版 Key 通常需 `AMAP_SECURITY_KEY` | 本地 Electron 地图容器与 CLI 开发工具，不是浏览器运行时依赖；装在 `node_modules/`，不进 `vendor/`、预览产物与 ZIP | 2026-12-01 |
 | ClawHub 高德 Skill | https://clawhub.ai/lbs-amap | ClawHub 注册表元数据报告 MIT-0；包内声明存在差异，详见 `LICENSE-NOTES.md` | 按各 Skill 原生变量 | 设置面板只做「声明/推荐」开关，前端不 import 任何 Skill；能力本身不构成地图数据或合规批准 | 2026-12-01 |
 | 冻结样例 | `data/samples/amap/manifest.json` | 同高德服务条款 | 不含 Key | 15 项能力（12 核心 + 3 唤端）的采集快照（含 `captured_at` 与逐条 `fetched_at`），仅用于离线演示与契约测试；数值为采集时快照，不代表当前实况 | 2026-12-01 |
@@ -143,7 +159,7 @@
 | 长沙三选点实测块（`data-amap-demo`） | 高德 MCP `maps_geo` 逐点重测，取回时间 2026-12-03T17:25:57Z（+08:00 12-04 01:25）；2026-12-01 23:55 的 CLI `searchPOI` 初测坐标已被本次重测整体替换，不再使用 | 高德开放平台服务条款（点位数据不在本项目再分发许可范围内，仅作演示坐标） | 仅本地实测写入 JSON，运行期不重新取点 | 五一广场 (112.987363,28.194129)、洋湖国家湿地公园 (112.920564,28.133661)、梅溪湖 (112.892936,28.192540)，`measured:true`；只提供点位，不含风险、客流或韧性结论 | 2026-12-03 |
 
 **归因与审图号**：3D 视图容器内常驻「© 高德地图（AutoNavi）」；审图号未核实，不填写、不推断（见 `MAP-COMPLIANCE-NOTES.md` 第九节）。
-**密钥模型**：Web端 Key 由 `serve.mjs` 在主版本页面响应中注入；安全密钥只存在于服务端环境变量，不写入源码、`vendor/`、预览产物、ZIP 与 git；浏览器侧只拿到 `serviceHost` 地址。状态位见 `/api/health` 的 `jsapi` 字段。
+**密钥模型（旧页/代理通道）**：该口径只适用于 `legacy/` 归档页；当前工作台的 Key 由使用者在页面填写并只存本机 `localStorage`，见第零节。旧页 Web 端 Key 由 `serve.mjs` 在主版本页面响应中注入；安全密钥只存在于服务端环境变量，不写入源码、`vendor/`、预览产物、ZIP 与 git；浏览器侧只拿到 `serviceHost` 地址。状态位见 `/api/health` 的 `jsapi` 字段。
 
 ## 十、商业评估模型口径（本项目自算，2026-12-01）
 
@@ -157,7 +173,7 @@
 | 缺证据规则 | 缺证据权重 ≥ 0.30 → `score === null`，输出「证据不足」 | 证据不足不等于低风险或高韧性，不得用 0 分兜底 |
 | 不可达处理 | `unreachable` 维度不计权、不补值，单列展示 | 不可达 ≠ 0 分；不得把失败项塞进加权分母 |
 | 平台评分 | 高德返回的平台自带评分/热度（如 POI 评分）只登记为 `observed`，**不进入任何评分** | 避免用第三方主观评分冒充本模型结论 |
-| 坐标 | 高德坐标（GCJ-02）只作为文本证据与本项目空间锚点 | 投到 Cesium/Three 前仍须经 `coord.mjs` 转 WGS84 |
+| 坐标 | 高德坐标（GCJ-02）只作为文本证据与本项目空间锚点 | 当前工作台与 `/demo` 不转换、不投 WGS84 图层；旧页投到 Cesium/Three 前仍须经 `supabase/functions/shared/coord.mjs` 转 WGS84 |
 | 限流 | 令牌桶与 TTL 缓存为**本项目自建防护** | 不是高德官方配额 |
 | 气候子工具 | 原七类气候风险降为「经营韧性」子工具，SDG 权重恒为 0 | SDG 是国家层面背景，不参与商业评级 |
 | 样例覆盖 | `data/samples/amap/samples/*.json` 仅覆盖北京固定参数 | POI 样例不含 `location`/`distance`，此口径下可达维度落「缺证据」并如实标注；不得改用样例参数重试凑分 |
@@ -166,7 +182,9 @@
 
 气候响应包含 assessment_status、data_mode、sample、fetched_at、missing；样例另含 captured_at。缺证据不再默认低风险，SDG 为国家背景快照并排除城市综合风险。WFIGS 空结果不代表北京低风险；FIRMS 未配置或子源失败如实记录。GDACS 按事件去重并保留位置缺失与灾种失败。离线样例保留原始日期，不平移到今天。详细接入约定见 [AGENTS.md](AGENTS.md)；许可核实以本表登记为依据。
 
-## 高德三类来源与长沙三选点（2026-12-04 新增）
+## 高德三类来源与长沙三选点（2026-12-04 新增 · 旧页归档）
+
+> 本节描述旧页链路。当前工作台与 `/demo` 改为浏览器直调 REST（`app/src/services/amap.ts`），不经 `/api/amap/<工具名>` 的服务端 MCP，也没有 `amap-gui` 的 `/api/amap-gui/*` 转发；归因由 `app/src/map/compliance.ts` 统一提供。
 
 | 来源 | 调用路径 | 本项目如何使用 | 归因与商标 |
 |---|---|---|---|
@@ -174,7 +192,7 @@
 | 高德 JS API 2.0 | 浏览器运行时加载 + `/_AMapService/*` / `/_AMapStyles` 代理 | 3D 商业视图的标准/卫星/路网图层与 DistrictSearch/POI/路径服务 | 3D 容器常显「© 高德地图（AutoNavi）」；品牌位不复制官方标识 |
 | `amap-gui` CLI 1.0.3 | `serve.mjs` 的 `/api/amap-gui/*` 白名单子命令 | 本机容器内的实测点位与地图状态（不开放 start/stop） | 依赖本身为 MIT；本项目只转发、不再分发 |
 
-长沙三选点（离线演示位，`index.html` 内嵌 `data-amap-demo`）：
+长沙三选点（离线演示位，旧页 `legacy/index-2026-12-05.html` 内嵌 `data-amap-demo`；当前产品用 `app/src/domain/site/fixtures.ts` 的同组坐标）：
 
 - 录制时间：`captured_at = 2026-12-03T17:25:57.226Z`，`mode = measured`，`measured: true`。
 - 点位与枢纽：五一广场 `112.987363,28.194129` / 芙蓉广场(地铁站) `112.984666,28.194886`；洋湖国家湿地公园 `112.920564,28.133661` / 博才中海小学(公交站) `112.918824,28.135918`；梅溪湖 `112.892936,28.19254` / 麓云路(地铁站) `112.892164,28.190729`。

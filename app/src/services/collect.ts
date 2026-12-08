@@ -17,6 +17,7 @@ import type {
 } from '@/domain/site/types'
 import { AmapError, callAmapTool, type AmapToolResult } from './amap'
 import { ClimateError, fetchFlood, fetchHeat } from './climate'
+import { normalizePoiList, parseLngLat, toEvidencePoi } from './poi-facts'
 
 type Bi = { zh: string; en: string }
 
@@ -56,13 +57,7 @@ interface Hub {
 }
 
 function coordOf(value: unknown): [number, number] | null {
-  if (typeof value !== 'string') return null
-  const parts = value.split(',')
-  if (parts.length !== 2) return null
-  const lng = Number(parts[0])
-  const lat = Number(parts[1])
-  if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null
-  return [lng, lat]
+  return parseLngLat(value)
 }
 
 function haversine(a: [number, number], b: [number, number]): number {
@@ -98,26 +93,14 @@ function poiCount(data: unknown): number | null {
 
 /**
  * 周边检索 → POI 摘要（业态图表与热力图数据源）。
- * 只取 name/type/location 三字段；缺坐标的条目如实丢弃，无有效条目返回 undefined。
+ * 解析统一走 poi-facts 归一化层：与 PlaceSearch 结果同一套字段口径与 uid。
  * 数量与 poiCount 同源（pois.length），不另发请求。
  */
 function poiSummaries(data: unknown): EvidencePoi[] | undefined {
   if (!data || typeof data !== 'object') return undefined
-  const pois = (data as { pois?: unknown }).pois
-  if (!Array.isArray(pois) || pois.length === 0) return undefined
-  const out: EvidencePoi[] = []
-  for (const poi of pois) {
-    if (!poi || typeof poi !== 'object') continue
-    const record = poi as { name?: unknown; type?: unknown; location?: unknown }
-    const location = coordOf(record.location)
-    if (!location) continue
-    out.push({
-      name: typeof record.name === 'string' ? record.name : '',
-      type: typeof record.type === 'string' ? record.type : '',
-      lngLat: location,
-    })
-  }
-  return out.length > 0 ? out : undefined
+  const facts = normalizePoiList((data as { pois?: unknown }).pois, 'rest')
+  if (facts.length === 0) return undefined
+  return facts.map(toEvidencePoi)
 }
 
 function routeMetrics(data: unknown): { distance: number; duration: number } | null {

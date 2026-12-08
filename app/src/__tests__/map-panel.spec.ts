@@ -46,9 +46,11 @@ describe('地图面板图例', () => {
       props: { candidates: [candidate], selectedId: null, verdicts: { c1: 'drop' } },
     })
     await flushPromises()
-    const items = wrapper.findAll('.map-legend li')
-    /* 图例固定六层：候选、商圈、竞争、可达、应急驾车、热力图；应急与热力无证据时如实记缺口。 */
+    const items = wrapper.findAll('.map-legend li[data-kind]')
+    /* 图例固定六层：候选、商圈、竞争、可达、应急驾车、热力图；应急与热力无证据时如实记缺口。
+       末尾另有一行 `legend-note`（代理指标口径），不是图层项，故按 data-kind 过滤。 */
     expect(items).toHaveLength(6)
+    expect(wrapper.findAll('.map-legend .legend-note')).toHaveLength(1)
     const text = wrapper.find('.map-legend').text()
     expect(text).toContain('高德 MCP')
     expect(text).toContain('实时')

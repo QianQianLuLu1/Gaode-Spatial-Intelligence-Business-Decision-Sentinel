@@ -1920,7 +1920,7 @@
   "settings.amapSkillNoPath": "لا مجلد تثبيت محلي",
   "settings.amapSkillNotWeb": "غير متاح على الويب",
   "settings.amapSkillPanelAria": "إعلان القدرات المثبّتة",
-  "settings.amapSkillPanelNote": "القائمة مأخوذة من سجل التثبيت المقيس في work/AMAP-SKILLS.md؛ لا تستورد الصفحة أي شيفرة Skill وتخبر الوكيل المنفّذ فقط بما هو متاح وكيف يُستخدم.",
+  "settings.amapSkillPanelNote": "القائمة مأخوذة من سجل التثبيت المقيس محليًا (إعداد صفحة قديمة، ليس قدرة حالية)؛ لا تستورد الصفحة أي شيفرة Skill وتخبر الوكيل المنفّذ فقط بما هو متاح وكيف يُستخدم.",
   "settings.amapSkillPanelTitle": "القدرات المثبّتة (إعلان فقط، دون تحميل)",
   "settings.amapStatus": "قناة AMap: {{mode}}{{reason}} · {{tools}} قدرة · عينات {{captured}}",
   "settings.amapStatusLocked": "في معاينة الملف الواحد تعيد قناة AMap العينات المجمدة فقط؛ الوكيل عبر الإنترنت مستبعد",

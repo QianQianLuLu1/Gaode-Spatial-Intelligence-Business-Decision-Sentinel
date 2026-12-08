@@ -1920,7 +1920,7 @@
   "settings.amapSkillNoPath": "Sin directorio de instalación local",
   "settings.amapSkillNotWeb": "No disponible en la web",
   "settings.amapSkillPanelAria": "Declaración de capacidades instaladas",
-  "settings.amapSkillPanelNote": "La lista proviene del registro de instalación medido en work/AMAP-SKILLS.md; la página no importa ningún código de Skill y solo informa al agente ejecutor de lo disponible y de cómo se usa.",
+  "settings.amapSkillPanelNote": "La lista proviene del registro local de instalación medido (un ajuste de la página antigua, no una capacidad actual); la página no importa ningún código de Skill y solo informa al agente ejecutor de lo disponible y de cómo se usa.",
   "settings.amapSkillPanelTitle": "Capacidades instaladas (solo declaradas, nunca cargadas)",
   "settings.amapStatus": "Canal AMap: {{mode}}{{reason}} · {{tools}} capacidades · muestras {{captured}}",
   "settings.amapStatusLocked": "En la vista previa de un solo archivo, el canal AMap solo reproduce muestras congeladas; el proxy en línea está excluido",

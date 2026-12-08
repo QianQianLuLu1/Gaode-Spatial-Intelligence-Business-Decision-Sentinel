@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { useLocale } from '@/i18n/useLocale'
 import type { Locale } from '@/i18n'
 import { clearAmapKeys, keysStatus, loadAmapKeys, saveAmapKeys, type AmapKeys } from '@/services/keys'
+import { resetCapabilities } from '@/map/capabilities'
+import { readMapConfig } from '@/map/config'
 
 const dialog = ref<HTMLDialogElement | null>(null)
 const { locale, setLocale, t } = useLocale()
@@ -10,6 +12,8 @@ const { locale, setLocale, t } = useLocale()
 /* ── 高德密钥：本机 localStorage，保存后提示刷新以重建地图实例 ── */
 const keysForm = ref<AmapKeys>({ ...loadAmapKeys() })
 const keysState = computed(() => keysStatus(keysForm.value))
+/* 静态托管/无后端通道才需要提示“安全密钥明文进浏览器”的固有代价；代理通道由服务端兜住。 */
+const staticChannel = computed(() => readMapConfig().channel === 'local')
 
 function choose(next: Locale): void {
   setLocale(next)
@@ -18,11 +22,14 @@ function choose(next: Locale): void {
 function saveKeys(): void {
   saveAmapKeys(keysForm.value)
   keysForm.value = { ...loadAmapKeys() }
+  /* 五槽按“已配置/未配置”重算，灯即时反映；地图实例仍按加载时 Key 建图，需刷新。 */
+  resetCapabilities()
 }
 
 function clearKeys(): void {
   clearAmapKeys()
   keysForm.value = { jsapiKey: '', securityJsCode: '', webServiceKey: '' }
+  resetCapabilities()
 }
 
 function open(): void {
@@ -71,8 +78,14 @@ defineExpose({ open, close })
 
       <fieldset>
         <legend>{{ t('settings.keysTitle') }}</legend>
+        <p class="note">{{ t('settings.keysPlatformHint') }}</p>
         <label class="key-field">
-          <span class="key-label">{{ t('settings.jsapiKey') }}</span>
+          <span class="key-head">
+            <span class="key-label">{{ t('settings.jsapiKey') }}</span>
+            <span class="key-flag" :class="keysForm.jsapiKey ? 'ok' : 'warn'">
+              {{ keysForm.jsapiKey ? t('settings.keysConfigured') : t('settings.keysMissing') }}
+            </span>
+          </span>
           <input
             v-model="keysForm.jsapiKey"
             type="password"
@@ -83,7 +96,12 @@ defineExpose({ open, close })
           />
         </label>
         <label class="key-field">
-          <span class="key-label">{{ t('settings.securityJsCode') }}</span>
+          <span class="key-head">
+            <span class="key-label">{{ t('settings.securityJsCode') }}</span>
+            <span class="key-flag" :class="keysForm.securityJsCode ? 'ok' : 'warn'">
+              {{ keysForm.securityJsCode ? t('settings.keysConfigured') : t('settings.keysMissing') }}
+            </span>
+          </span>
           <input
             v-model="keysForm.securityJsCode"
             type="password"
@@ -94,7 +112,12 @@ defineExpose({ open, close })
           />
         </label>
         <label class="key-field">
-          <span class="key-label">{{ t('settings.webServiceKey') }}</span>
+          <span class="key-head">
+            <span class="key-label">{{ t('settings.webServiceKey') }}</span>
+            <span class="key-flag" :class="keysForm.webServiceKey ? 'ok' : 'warn'">
+              {{ keysForm.webServiceKey ? t('settings.keysConfigured') : t('settings.keysMissing') }}
+            </span>
+          </span>
           <input
             v-model="keysForm.webServiceKey"
             type="password"
@@ -111,9 +134,12 @@ defineExpose({ open, close })
             {{ keysState.complete ? t('settings.keysComplete') : t('settings.keysIncomplete') }}
           </span>
         </div>
+        <p class="note">{{ t('settings.keysRefreshHint') }}</p>
       </fieldset>
 
       <p class="note">{{ t('settings.note') }}</p>
+      <p v-if="staticChannel" class="note">{{ t('settings.keysStaticHint') }}</p>
+      <p class="note">{{ t('settings.quotaHint') }}</p>
       <p class="note">{{ t('settings.keysNote') }}</p>
 
       <footer>
@@ -211,6 +237,25 @@ legend {
 .key-field {
   display: grid;
   gap: 4px;
+}
+
+.key-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.key-flag {
+  font-size: 11px;
+}
+
+.key-flag.ok {
+  color: #2f7a3d;
+}
+
+.key-flag.warn {
+  color: #a05a1f;
 }
 
 .key-label {
