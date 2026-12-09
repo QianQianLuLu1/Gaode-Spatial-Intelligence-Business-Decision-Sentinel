@@ -19,16 +19,16 @@
 | 能力（官方接口/参数） | 落点 | 归属 | 数据态 | 缺口 | 优先级 |
 |---|---|---|---|---|---|
 | 3D 视图 `viewMode:'3D'`（需 JS API ≥ v1.4.0） | `app/src/map/map.ts` `createMap()`（`version:'2.0'` 由 `loader.ts` 传入） | 当前工作台 + `/demo` | — | 无 | 已完成 |
-| `pitch`（0–83） | `map/view-evidence.ts` 三档预设 + `MapPanel.vue` 工具条；`map.ts` 初始 45° | 当前工作台 | — | 无（镜头已知变化写入视角证据） | 已完成（P1-1） |
-| `rotation`（0–360） | `map.ts` 初始 0°；`AMap.ControlBar` 旋转；视角证据记录归一化角度 | 当前工作台 | — | 「对齐道路朝向／门店入口」预设（本轮未做） | 部分（控件已接） |
+| `pitch`（0–83） | `map/view-evidence.ts` 四相机预设（格局 0°/临街 45°/入口 60°/竞品 30°）+ `MapPanel.vue` 工具条；`map.ts` 初始 45° | 当前工作台 | — | 无（镜头已知变化写入视角证据） | 已实测（2026-12-09：14/0/0、17/45/108、18/60/108、16/30/0） |
+| `rotation`（0–360） | 四个预设里 street/entrance 取步行 LineString 主轴方位角（`accessBearing()`）；无几何回落 0° 并标 `proxy`；`AMap.ControlBar` 仍可手调 | 当前工作台 | — | 入口文本尚未转坐标（主轴取的是「步行线首→尾」，不是门店门朝向） | 已实测（临街/入口 rotation=108°，与步行轨迹一致） |
 | `rotateEnable` / `pitchEnable`（默认 true） | 未显式设置（用官方默认） | 当前工作台 | — | 无 | 已确认（沿用默认） |
 | `AMap.ControlBar`（旋转控件） | `MapPanel.vue` `attachNavigationControls()` 异步 `AMap.plugin` 挂载右上角 | 当前工作台 | — | 无 | 已完成（P1-1） |
 | `AMap.ToolBar`（缩放控件） | 同上 | 当前工作台 | — | 无 | 已完成（P1-1） |
 | 3D 楼块 `buildings:true` | `map/layers.ts` `setBuildingsVisible()`（官方 `setFeatures` 运行时切换） | 当前工作台 | — | 无 | 已完成（默认开，可切） |
 | 实时路况 `AMap.TileLayer.Traffic` | `map/layers.ts` `createTrafficLayer()` + `MapPanel.vue` 开关；类缺失/挂载失败标「不可用」 | 当前工作台 | — | 路况数据是否真有返回未逐个 tile 校验 | 部分（默认关，可切） |
 | 无级别缩放 `zooms:[2,20]` | 未显式；用官方默认缩放范围 | 当前工作台 | — | 仅需在图层/镜头面板显示当前 zoom（视角证据已带 zoom） | 部分（证据含 zoom） |
-| 3D 地形 `terrain:true`（仅 v2.1Beta） | 无 | 未使用 | — | **开关默认关且不接线（P2-2）**：`map/compliance.ts` `TERRAIN_EXPERIMENT_ENABLED=false`；官方 v2.1Beta 参数未逐字核实，禁止成为判定前置 | 不做 |
-| 底图/卫星/路网 TileLayer | 无显式图层；仅官方默认底图 | 当前工作台 | — | 本轮不做图层多元化，避免与归因遮挡冲突 | 不做 |
+| 3D 地形 `terrain:true`（仅 v2.1Beta） | 无 | 未使用 | — | **设置页只写「实验项默认关」，开关不接线（P2-2）**：官方 v2.1Beta 参数未逐字核实，禁止成为判定前置 | 不做 |
+| 底图/卫星/路网 TileLayer | `map/layers.ts` `createBaseLayerController()`（标准 `TileLayer` / 卫星 `Satellite` + `RoadNet` 叠路网）→ `MapPanel` 底图切换；`setLayers` 失败即标不可用 | 当前工作台 | 随底图 | 无 | 已实测（2026-12-09：卫星影像+路网整屏、切回标准正常，归因常驻） |
 
 ## 三、UI 组件类（海量数据与行政区）
 
@@ -58,10 +58,11 @@
 |---|---|---|---|---|---|
 | LOCA 加载（官方 loader `Loca:{version:'2.0.0'}`） | `loader.ts` `loadAmap()`；`getLoca()` 暴露 `window.Loca` | 当前工作台 + `/demo` | 随底图 | 加载本身可用（`window.Loca.version = 2.0.0`）；图层层见下一行 | 已完成（加载） |
 | 热力层（**点位密度口径**） | `map/heat.ts` 纯数据（`heatPointsOf()`/`heatFeatureCollection()`）；图层由 `map/loca-evidence.ts` 的单容器适配器挂 `Loca.HeatMapLayer`（`setSource`+`setStyle{radius,unit,gradient,opacity}`+`show/hide`） | 当前工作台 + `/demo` | 随底图（实测 `realtime`） | 运行时已实测成图（27 点，Key 环境），能力灯 `loca = realtime/OK`；口径仍是点位密度，**不是客流** | 已完成（P1-3） |
-| 点位层（LOCA 实现） | `map/loca-evidence.ts` `Loca.PointLayer`，数据来自证据 POI 摘要（按 uid/名称+坐标去重） | 当前工作台 + `/demo` | 随底图（实测 `realtime`） | 已实测 27 点成图；>3000 点时应改官方 PointSimplifier（仅记录阈值，未实现） | 已完成（P1-3） |
+| 点位层（LOCA 实现） | `map/loca-evidence.ts` `Loca.PointLayer`，数据来自证据 POI 摘要（按 uid/名称+坐标去重）；>3000 点按等距抽样真降采样并标 `SIMPLIFIED` | 当前工作台 + `/demo` | 随底图（实测 `realtime`） | 降采样后统计数与实际绘制数一致；3000+ 压测仍只在单测覆盖 | 已实测（2026-12-09：27 点成图；`SIMPLIFIED` 单测） |
 | 线层（步行路径） | `map/loca-evidence.ts` `Loca.LineLayer`，数据来自 `Evidence.geometry` 的 LineString | 当前工作台 + `/demo` | 随底图（实测 `realtime`） | 只有真实采集到 LineString 才画；无该几何的证据不产线（实测 demo 1 条） | 已完成（P1-3，数据依赖） |
-| 面层（商圈范围） | 仍用 AMap 原生 `Polygon`；LOCA `PolygonLayer` 未启用 | 当前工作台（原生） | 随底图 | LOCA 面层未迁移：现有商圈是代理圆/多边形，无需 3D 面 | 部分（P2-2 再评） |
-| 柱状层（候选评分高度） | `map/loca-evidence.ts` `Loca.PrismLayer`，高度 = 评分/10×40 m；俯仰 <45° 自动隐藏 | 当前工作台 | 随底图 | 评分来自 `BatchOutcome.ranked`；demo 任务无评分时如实「无数据」不画柱（实测 NO_DATA） | 已完成（P1-3，逻辑+单测；评分数据到位后可见） |
+| 面层（范围面 / 网格） | `map/loca-evidence.ts`：`districtFeatures()` 取证据 Polygon（商圈/行政区）→ `Loca.PolygonLayer`；`gridFeatures()` 按约 160 m 格计数 → `Loca.PolygonLayer`（网格密度，不是客流）；原生 `Polygon` 仍画商圈边界 | 当前工作台 | 随底图 | 网格/范围面用已核实的 `PolygonLayer` 实现（2.0 手册未给出 Grid/District 构造契约，不编造类名）；demo 无 Polygon 证据时范围面如实 NO_DATA | 已实测（网格 21 格成图；范围面无数据如实标灰） |
+| 柱状层（候选评分高度） | `map/loca-evidence.ts` `Loca.PrismLayer`，高度 = 评分/10×40 m；俯仰 <45° 自动隐藏；`addAnimate` 呼吸动画失败只记事件不影响图层 | 当前工作台 | 随底图 | 评分来自 `BatchOutcome.ranked`；动画参数仍待有评分场景复测 | 部分实测（2026-12-09：无评分时 NO_DATA 不画柱） |
+| 连线层（候选↔步行起点） | `map/loca-evidence.ts` `linkFeatures()` → `Loca.LineLayer`（虚线）；只连真实走过的线段 | 当前工作台 | 随底图 | 无路径证据不画线 | 已实测（demo 1 条连线成图） |
 | 建筑层 / 轨迹层 | 无 | 未使用 | — | 叙事镜头，仅 `/demo` | P2-1 |
 | `GLCustomLayer`（Three.js 共享上下文） | 无；legacy 实验项 `earth.amap_glcustom` 默认关 | legacy | — | 与 LOCA 抢上下文：LOCA 启用时强制关 | P2-2 |
 
@@ -72,9 +73,9 @@
 | 能力 | 落点 | 归属 | 数据态 | 缺口 | 优先级 |
 |---|---|---|---|---|---|
 | Web 端 Key + 安全密钥闭环 | `services/keys.ts`（`sentinel.amap-keys.v1`）→ `map/config.ts` `readMapConfig()` → `map/loader.ts` `loadAmap()`（load 前设 `window._AMapSecurityConfig`：`serviceHost` 优先，否则 `securityJsCode`）；`map/capabilities.ts` `applyEnvironment()` / `markJsapiFailed()` 同步写槽 | 当前工作台 + `/demo` | 槽内 `realtime`/`unreachable` | 无（原因码 `NO_JSAPI_KEY`/`NO_SECURITY_CODE`/`SECURITY_FAILED`/`LOAD_FAILED`/`WEBGL_UNAVAILABLE`/`FILE_PROTOCOL`） | 已完成（P0-1/P0-3） |
-| Web 服务 Key（REST 直调） | `services/amap.ts` `callAmapTool()`（`restapi.amap.com/v3`：geo / place around / direction walking / driving / weather / district）；`markRestSuccess()` / `markRestFailure()` 写 `rest` 槽 | 当前工作台 | 成功一律 `realtime`；失败抛 `AmapError` 并落 `unreachable`（无 `cached` 层，`app/README.md` 已写明） | 无 | 已完成（P0-1） |
+| Web 服务 Key（REST 直调） | `services/amap.ts` `callAmapTool()`（`restapi.amap.com/v3`，**12 个工具**：geo / regeo / place around / place text / place polygon / place detail / inputtips / direction walking / driving / distance / weather / district）；`markRestSuccess()` / `markRestFailure()` 写 `rest` 槽；代理通道缺本机 Key 记 `PROXY_SAFE` | 当前工作台 | 成功一律 `realtime`；失败抛 `AmapError` 并落 `unreachable`（无 `cached` 层，`app/README.md` 已写明） | 开发测试 Key QPS 较低：连续验收时曾触发 `CUQPS_HAS_EXCEEDED_THE_LIMIT`，代码如实标「未穷尽」而非伪造精确值 | 已实测（2026-12-09：6 工具逐个有响应，8 类路径进真实采集链路） |
 | 四态 `data_mode` | 事实证据：`services/collect.ts` `evidenceOf()`、`services/climate.ts`；展示：`legend.ts` + `MapPanel` 徽标；能力槽：`capabilities.ts` 每槽 `{ mode, reason, at }` | 当前工作台 | `realtime`/`cached`/`frozen-sample`/`unreachable` | 无 | 已完成（P0-1） |
-| 能力健康灯 / 五槽 | `map/capabilities.ts` `CAPABILITY_SLOTS = ['basemap','poi','loca','rest','tileFallback']` + 13 个原因码；`components/CapabilityLamp.vue` 挂在 `AppShell.vue` | 当前工作台 + `/demo` | 随各槽 | 无（`unreachable` 不显示数值） | 已完成（P0-1） |
+| 能力健康灯 / 五槽 | `map/capabilities.ts` `CAPABILITY_SLOTS = ['basemap','poi','loca','rest','tileFallback']` + 15 个原因码（含 `PROXY_SAFE` / `KEY_EXPOSED`）；`components/CapabilityLamp.vue` 挂在 `AppShell.vue` | 当前工作台 + `/demo` | 随各槽 | 无（`unreachable` 不显示数值） | 已完成（P0-1 / P2-1） |
 | 离线草图（无 Key 兜底） | `MapPanel.vue` `status='disabled'` 分支：坐标列表占位，不发请求、不伪装加载；`markSketch()` 写 `tileFallback`（有坐标 `cached` / 无坐标 `unreachable`） | 当前工作台 + `/demo` | `cached` / `unreachable` | 无 | 已完成（P0-1） |
 
 ## 七、合规：归因与审图号
@@ -91,10 +92,20 @@
 | 能力 | 落点 | 归属 | 数据态 | 缺口 | 优先级 |
 |---|---|---|---|---|---|
 | REST 地理编码 `geocode/geo` | `services/amap.ts` `maps_geo` → `collect.ts` `geoPoint()` | 当前工作台 | `realtime` | 无 | 已完成 |
-| REST 周边检索 `place/around` | `maps_around_search` → `firstPoi()` / `poiCount()` / `poiSummaries()` | 当前工作台 | `realtime` | REST 结果与 PlaceSearch 的 uid 口径不同（`normalizePoiList()` 统一成 `PoiFact`），跨源比对只按名称+坐标去重 | 已完成（口径已说明） |
+| REST 周边检索 `place/around` | `maps_around_search` → `firstPoi()` / `poiCount()` / `poiSummaries()`；竞争计数走 `services/competition.ts` `countCompetitors()`（按 `page_num/page_size` 翻页、按 uid 去重） | 当前工作台 | `realtime` | 分页上限以官方文档为准：`page_size` 实测 25、`page_num` 上限未核实；上游忽略分页时按「重复页即停」降为下界（`truncated`）。REST 与 PlaceSearch 统一经 `normalizePoiList()` 成 `PoiFact` | 已完成（P0，2026-12-09） |
+| POI 事实字段（分类码／标签／评分／人均／营业时间／电话／照片） | `services/poi-facts.ts` `sharedPoi()` → `PoiFact` / `toEvidencePoi()`；`EvidenceDrawer` 单条展开，`PoiSearchPanel` 行摘要 | 当前工作台 | `realtime` | `biz_ext` 脏值逐字段丢弃（不写 0）；照片取 3 张；字段只供下钻，不参与判定 | 已完成（P0，2026-12-09） |
+| 数据源门禁（演示模式不发起实时检索） | `PoiSearchPanel` `dataMode` prop ← `store.dataMode`；demo 下禁用检索并说明原因，关键词与分页快照保留 | 当前工作台 | — | 门禁只挡 POI 检索；冻结结论本身仍由演示夹具提供 | 已完成（P0，2026-12-09） |
+| 来源徽标（模式／来源／时间／代理／原因） | `components/SourceBadge.vue`，VerdictCard 结论卡内置；颜色+形状+文字三重编码，`role="status"` | 当前工作台 | 跟随证据 `dataMode` | `dominantMode()` 混口径取最弱一档，避免把冻结样例说成实时 | 已完成（P0，2026-12-09） |
+| 图例行联动图层 | `map/legend.ts` `layerId` + `MapPanel` `onLegendItem()`：点行显隐对应 Loca 图层并 `emit('focus-layer')` | 当前工作台 + `/demo` | 跟随图层统计 | 无统计的图层行仍如实标缺口且不可点 | 已完成（P0，2026-12-09） |
 | REST 步行 `direction/walking` | `maps_direction_walking` → `routeMetrics()` | 当前工作台 | `realtime` | 无 | 已完成 |
 | REST 驾车（应急就医）`direction/driving` | `maps_direction_driving` → `drivingPath()`，`overlays.ts` 红色虚线 | 当前工作台 | `realtime` | 无 | 已完成 |
 | REST 天气实况 / 行政区边界 | `maps_weather` / `maps_district_search` | 当前工作台 | `realtime` | 无 | 已完成 |
+| REST 输入提示 `assistant/inputtips` | `maps_input_tips` → `services/discover.ts` `suggestPlaces()`/`parseTips()`；`PlaceSuggest.vue` 300 ms 防抖下拉 | 当前工作台 | `realtime`（失败不阻断，标 `degraded:'inputtips'`） | 纯分类提示无坐标，选中不产详情（设计如此） | 已实测（2026-12-09：5 条提示，含地址项） |
+| REST 关键字检索 `place/text` | `maps_text_search` → `discover.ts` `discoverCandidates()`（分类 Tab 用 keyword+typecode） | 当前工作台 | 同上（标 `degraded:'text-search'`） | 无 | 已实测（2026-12-09：茶饮 Tab 命中 89 个点位，首屏 20 条） |
+| REST POI 详情 `place/detail` | `maps_place_detail` → 选中提示词置顶（按 uid 去重） | 当前工作台 | `realtime` | 空详情显示「无详情」不补字段 | 已实测（2026-12-09：星巴克 24 品店置顶，评分/人均/营业时间齐全） |
+| REST 距离矩阵 `distance` | `maps_distance`（type 只接受 1/3）→ `services/access.ts` `parseStraightDistance()`；可达步骤附加 `proxy:true` 直线距离证据 + `detourRatio()` | 当前工作台 | `realtime`（失败只写 note，不改步行阈值） | 直线距离是道路距离代理，不进硬门槛 | 已实测（2026-12-09：`/v3/distance` 进采集链路，status=1） |
+| REST 逆地理 `geocode/regeo` | `maps_regeocode`（extensions=all）→ `collect.ts` `aoiOf()` 取 `aois[0]` 名称/类型作商圈附加证据 | 当前工作台 | `realtime`（空/失败写 `regeoEmpty`/`regeoNote`） | AOI 只作附加证据，行政区边界仍是首条 | 已实测（2026-12-09：`aois` 返回 3 项，进商圈步骤） |
+| REST 多边形检索 `place/polygon` | `maps_polygon_search` 端点已实现；`tradePolygon` 任务入口未接（无输入不发请求） | 当前工作台 | — | 无多边形输入时不调用，避免死代码与空请求 | 端点已实测（2026-12-09：25 条）；任务入口待接 |
 
 ## 九、调试入口
 

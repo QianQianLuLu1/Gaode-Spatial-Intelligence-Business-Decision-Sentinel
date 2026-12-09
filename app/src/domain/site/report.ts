@@ -1,14 +1,60 @@
 import { countDataModes } from './evidence'
 import { categoryLabel, cityLabel, dataModeLabel, pick, stepLabel, taskTypeLabel, verdictLabel } from './labels'
 import { translate } from '@/i18n/translate'
-import type { BatchOutcome, DataMode, LocaleLike, ReportModel, SiteEvaluation, SiteTask } from './types'
+import type {
+  BatchOutcome,
+  DataMode,
+  Evidence,
+  LocaleLike,
+  ReportChip,
+  ReportModel,
+  SiteEvaluation,
+  SiteTask,
+} from './types'
 
 type Locale = 'zh' | 'en'
 function loc(value: LocaleLike): Locale {
   return value === 'en' ? 'en' : 'zh'
 }
 
-export const REPORT_VERSION = 'mwp-0.1'
+/** 报告版本：每段带数据模式/时间戳与缺口补证后升版，旧 PDF 才能与新版区分归档。 */
+export const REPORT_VERSION = 'mwp-0.2'
+
+/** 「弱档优先」的展示顺序：同段混多档时按最弱的一档标，避免把冻结样例说成实时。 */
+const MODE_ORDER: readonly DataMode[] = ['frozen-sample', 'unreachable', 'cached', 'realtime']
+
+/** 单段数据口径：证据里最弱的一档 + 最新取数时刻（无证据则缺省，界面显示「未附带证据」）。 */
+function sectionFacts(evidence: Evidence[]): { dataMode?: DataMode; asOf?: string | null } {
+  if (evidence.length === 0) return {}
+  const modes = new Set(evidence.map((item) => item.dataMode))
+  const dataMode = MODE_ORDER.find((mode) => modes.has(mode))
+  let asOf: string | null = null
+  for (const item of evidence) {
+    if (!item.asOf) continue
+    const time = new Date(item.asOf).getTime()
+    if (!Number.isFinite(time)) continue
+    if (asOf === null || time > new Date(asOf).getTime()) asOf = item.asOf
+  }
+  return { ...(dataMode ? { dataMode } : {}), asOf }
+}
+
+/**
+ * 证据 chip：优先显示 POI 名（用户认得店名，不认 ev-xxx 编号），
+ * 但跳转目标仍是证据 id —— 展示名与锚点解耦，编号变了 chip 自动跟着走。
+ */
+function chipsOf(evidence: Evidence[], max = 8): ReportChip[] {
+  const chips: ReportChip[] = []
+  for (const item of evidence) {
+    if (chips.length >= max) break
+    const poi = item.pois?.[0]?.name
+    chips.push({
+      label: item.label,
+      evidenceId: item.id,
+      ...(poi ? { poi } : {}),
+    })
+  }
+  return chips
+}
 
 function nextActions(task: SiteTask, evaluations: Record<string, SiteEvaluation>, locale: Locale): string[] {
   const actions: string[] = []
@@ -73,7 +119,8 @@ export function buildReport(
         }),
         translate(locale, 'domain.report.modeLine', { modes: modeText }),
       ],
-      evidenceIds: [],
+      evidenceIds: [] as string[],
+      ...sectionFacts([]),
     },
     {
       title: translate(locale, 'domain.report.section2'),
@@ -89,6 +136,8 @@ export function buildReport(
         })
       }),
       evidenceIds: hardEvidenceIds(task),
+      ...sectionFacts(hardEvidence(task)),
+      chips: chipsOf(hardEvidence(task)),
     },
     {
       title: translate(locale, 'domain.report.section3'),
@@ -105,6 +154,8 @@ export function buildReport(
           ),
       ),
       evidenceIds: hardEvidenceIds(task),
+      ...sectionFacts(hardEvidence(task)),
+      chips: chipsOf(hardEvidence(task)),
     },
     {
       title: translate(locale, 'domain.report.section4'),
@@ -132,9 +183,13 @@ export function buildReport(
             ? [`${pick(candidate.name, candidate.nameEn, locale)}${translate(locale, 'domain.colon')}${parts.join(translate(locale, 'domain.semicolon'))}`]
             : []
         }),
+        ...gapLines(task, locale),
         translate(locale, 'domain.report.override'),
       ],
-      evidenceIds: [],
+      evidenceIds: [] as string[],
+      ...sectionFacts([]),
+      /* 缺口段：每个 unknown 步骤单独一行「不可达 + 原因 + 补证」，让报告本身能指导下一轮采集。 */
+      chips: [],
     },
     {
       title: translate(locale, 'domain.report.section5'),
@@ -143,6 +198,7 @@ export function buildReport(
           ? unroutedNotes.map((note) => translate(locale, 'domain.report.unrouted', { note }))
           : [translate(locale, 'domain.report.noUnrouted')],
       evidenceIds: [],
+      ...sectionFacts([]),
     },
     {
       title: translate(locale, 'domain.report.section6'),
@@ -170,16 +226,43 @@ function pickList(zh: string[], en: string[] | undefined, locale: Locale): strin
   return zh
 }
 
-/** 硬门槛步骤的证据 id（P1-4 锚定索引）：只做定位，不参与判定。 */
-function hardEvidenceIds(task: SiteTask): string[] {
-  const ids: string[] = []
+function hardEvidence(task: SiteTask): Evidence[] {
+  const list: Evidence[] = []
   for (const candidate of task.candidates) {
     for (const step of candidate.steps) {
       if (step.gate !== 'hard') continue
-      for (const evidence of step.evidence) ids.push(evidence.id)
+      list.push(...step.evidence)
     }
   }
-  return ids
+  return list
+}
+
+/** 硬门槛步骤的证据 id（P1-4 锚定索引）：只做定位，不参与判定。 */
+function hardEvidenceIds(task: SiteTask): string[] {
+  return hardEvidence(task).map((evidence) => evidence.id)
+}
+
+/**
+ * 缺口行：状态为 unknown 的步骤逐条写「不可达 + 原因 + 补证方法」。
+ * 原因取自 blocker（最具体），没有 blocker 时退回该步摘要；补证方法按步骤固定，
+ * 因为这一步失败时几乎总是同一类数据没拿到（例如锚点失败＝地址没解析出来）。
+ */
+function gapLines(task: SiteTask, locale: Locale): string[] {
+  const lines: string[] = []
+  for (const candidate of task.candidates) {
+    for (const step of candidate.steps) {
+      if (step.status !== 'unknown') continue
+      lines.push(
+        translate(locale, 'domain.report.gapLine', {
+          name: pick(candidate.name, candidate.nameEn, locale),
+          step: pick(step.label, step.labelEn, locale),
+          reason: pick(step.blocker ?? step.summary, step.blockerEn ?? step.summaryEn, locale),
+          hint: translate(locale, `domain.report.gapHint.${step.id}`),
+        }),
+      )
+    }
+  }
+  return lines.length > 0 ? lines : [translate(locale, 'domain.report.noGap')]
 }
 
 /** 反向锚定：证据 id → 报告段落下标（找不到返回 -1）。 */

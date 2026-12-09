@@ -1,11 +1,16 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import type { CandidateSite, Evidence, EvidencePoi, StepId, StepResult } from '@/domain/site/types'
 import {
+  LOCA_LAYER_IDS,
   POINT_SIMPLIFIER_THRESHOLD,
   createLocaEvidenceController,
+  districtFeatures,
+  gridFeatures,
+  linkFeatures,
   pathFeatures,
   poiFeatures,
   prismFeatures,
+  sampleFeatures,
 } from '@/map/loca-evidence'
 
 function poi(name: string, lng: number, lat: number, uid?: string): EvidencePoi {
@@ -125,6 +130,7 @@ function fakeLoca(failOn?: string): FakeLoca {
     HeatMapLayer: named('HeatMapLayer'),
     PrismLayer: named('PrismLayer'),
     LineLayer: named('LineLayer'),
+    PolygonLayer: named('PolygonLayer'),
   }
   ;(window as unknown as { Loca?: unknown }).Loca = state.api
   return state
@@ -201,9 +207,9 @@ describe('L3 证据图层：Loca 2.0 单容器生命周期', () => {
     expect(byId.prism.reason).toBe('OK')
     expect(byId.path.features).toBe(0)
     expect(byId.path.reason).toBe('NO_DATA')
-    /* 无数据不建图层：只允许 Point/Heat/Prism 三类被构造。 */
-    expect(state.created).toEqual(['PointLayer', 'HeatMapLayer', 'PrismLayer'])
-    expect(state.calls.filter((c) => c === 'add')).toHaveLength(3)
+    /* 无数据不建图层：只允许 Point/Heat/Prism/Grid 四类被构造。 */
+    expect(state.created).toEqual(['PointLayer', 'HeatMapLayer', 'PrismLayer', 'PolygonLayer'])
+    expect(state.calls.filter((c) => c === 'add')).toHaveLength(4)
   })
 
   it('俯仰低于 45° 柱状层隐藏并记 PITCH_LOW；回到 45° 以上重新显示', () => {
@@ -242,15 +248,93 @@ describe('L3 证据图层：Loca 2.0 单容器生命周期', () => {
     expect(stats.find((s) => s.id === 'poi')?.features).toBe(2)
   })
 
+  it('超过 3000 点真降采样，统计标 SIMPLIFIED 且数量等于实际绘制数', () => {
+    const pois = Array.from({ length: POINT_SIMPLIFIER_THRESHOLD + 500 }, (_, index) =>
+      poi(`p${index}`, 112.9 + (index % 40) * 0.0002, 28.1 + Math.floor(index / 40) * 0.0002, `uid-${index}`),
+    )
+    const state = fakeLoca()
+    const controller = createLocaEvidenceController({})
+    controller?.update([candidate('a', [step('competition', [ev('competition', pois)])])], { pitch: 60 })
+    const poiStat = controller?.stats().find((s) => s.id === 'poi')
+    expect(poiStat?.reason).toBe('SIMPLIFIED')
+    expect(poiStat?.features).toBeLessThanOrEqual(POINT_SIMPLIFIER_THRESHOLD)
+    expect(state.created).toContain('PolygonLayer')
+  })
+
   it('销毁逐层 remove/destroy 后再销毁容器', () => {
     const state = fakeLoca()
     const controller = createLocaEvidenceController({})
     controller?.update(sample(), { pitch: 60, scores: { a: 6 } })
     controller?.destroy()
-    expect(state.calls.filter((c) => c === 'remove')).toHaveLength(3)
+    expect(state.calls.filter((c) => c === 'remove')).toHaveLength(4)
     expect(state.calls[state.calls.length - 1]).toBe('container-destroy')
 
     expect(controller?.stats().every((s) => s.reason === 'NO_DATA')).toBe(true)
+  })
+})
+
+describe('新增三层：网格 / 范围面 / 连线', () => {
+  it('网格按约 160m 格子计数，格子高随数量递增', () => {
+    const candidates = [
+      candidate('a', [
+        step('competition', [
+          ev('competition', [poi('甲', 112.9800, 28.1900), poi('乙', 112.9801, 28.1901), poi('丙', 112.9900, 28.2000)]),
+        ]),
+      ]),
+    ]
+    const grid = gridFeatures(poiFeatures(candidates).collection)
+    expect(grid.cells).toBe(2)
+    expect(grid.collection.features[0].geometry.type).toBe('Polygon')
+    const counts = grid.collection.features.map((f) => Number(f.properties.count))
+    expect(counts.sort()).toEqual([1, 2])
+  })
+
+  it('只有证据里的 Polygon 才画范围面，且保留冻结样例标注', () => {
+    const candidates = [
+      candidate('a', [
+        step('trade_area', [
+          ev('trade_area', undefined, {
+            dataMode: 'frozen-sample',
+            geometry: { type: 'Polygon', coordinates: [[[112.9, 28.1], [112.92, 28.1], [112.92, 28.12], [112.9, 28.1]]] },
+          }),
+        ]),
+      ]),
+    ]
+    const district = districtFeatures(candidates)
+    expect(district.collection.features).toHaveLength(1)
+    expect(district.dataMode).toBe('frozen-sample')
+    expect(districtFeatures(sample()).collection.features).toHaveLength(0)
+  })
+
+  it('连线只连「候选 → 真实步行起点」，没有路径证据不画', () => {
+    const candidates = [
+      candidate('a', [
+        step('access', [
+          ev('access', undefined, { geometry: { type: 'LineString', coordinates: [[112.985, 28.195], [112.98, 28.19]] } }),
+        ]),
+      ]),
+    ]
+    const link = linkFeatures(candidates)
+    expect(link.collection.features).toHaveLength(1)
+    expect((link.collection.features[0].geometry.coordinates as Array<[number, number]>)[0]).toEqual([112.98, 28.19])
+    expect(linkFeatures(sample()).collection.features).toHaveLength(0)
+  })
+
+  it('超阈值按等距抽样到阈值内，保序且数量受控', () => {
+    const features = Array.from({ length: 9 }, (_, index) => ({
+      type: 'Feature' as const,
+      properties: { index },
+      geometry: { type: 'Point' as const, coordinates: [112.9 + index * 0.001, 28.1] as [number, number] },
+    }))
+    const sampled = sampleFeatures({ type: 'FeatureCollection', features }, 3)
+    expect(sampled.features).toHaveLength(3)
+    expect(sampled.features[0]).toBe(features[0])
+    const untouched = { type: 'FeatureCollection' as const, features }
+    expect(sampleFeatures(untouched, 9)).toBe(untouched)
+  })
+
+  it('图层全集固定为七层，统计与开关同源', () => {
+    expect([...LOCA_LAYER_IDS]).toEqual(['poi', 'heat', 'prism', 'path', 'grid', 'district', 'link'])
   })
 })
 
@@ -259,3 +343,4 @@ describe('海量点阈值', () => {
     expect(POINT_SIMPLIFIER_THRESHOLD).toBe(3000)
   })
 })
+

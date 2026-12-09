@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { CandidateSite, Verdict } from '@/domain/site/types'
 import { dataModeLabel, pick } from '@/domain/site/labels'
 import { useLocale } from '@/i18n/useLocale'
@@ -7,13 +7,14 @@ import { readMapConfig, type AmapJsapiConfig } from '@/map/config'
 import { markJsapiFailed, markJsapiReady, markLocaUnavailable, markSketch } from '@/map/capabilities'
 import { MapSecurityError, getLoca } from '@/map/loader'
 import { createMap, type MapHandle } from '@/map/map'
-import { createTrafficLayer, setBuildingsVisible, type TrafficLayerController } from '@/map/layers'
-import { PITCH_PRESETS, describeView, readView, recordView, type PitchPreset, type ViewEvidence } from '@/map/view-evidence'
+import { createBaseLayerController, createTrafficLayer, setBuildingsVisible, type BaseMode, type TrafficLayerController } from '@/map/layers'
+import { CAMERA_PRESETS, accessBearing, cameraFor, describeView, readView, recordView, type CameraPreset, type PitchPreset, type ViewEvidence } from '@/map/view-evidence'
 import { markMapInstance, recordGeEvent } from '@/debug'
 import { renderOverlays } from '@/map/overlays'
 import { buildLegend, type LegendItem, type LegendReason } from '@/map/legend'
 import { attributionLine } from '@/map/compliance'
 import {
+  LOCA_LAYER_IDS,
   createLocaEvidenceController,
   type LocaEvidenceController,
   type LocaLayerId,
@@ -32,9 +33,15 @@ const props = defineProps<{
   focus?: { lngLat: [number, number]; zoom?: number } | null
   /** 叙事分镜驱动的图层显隐（/demo 用）：不传时行为与工作台一致，用户仍可手动开关。 */
   layers?: Partial<Record<LocaLayerId, boolean>> | null
+  /** 深链直达俯仰角：只接受 PITCH_PRESETS 里的档位，地图就绪后应用一次。 */
+  pitch?: PitchPreset | null
 }>()
 
-const emit = defineEmits<{ ready: [map: unknown]; 'focus-evidence': [hit: LocaPickResult] }>()
+const emit = defineEmits<{
+  ready: [map: unknown]
+  'focus-evidence': [hit: LocaPickResult]
+  'focus-layer': [layerId: LocaLayerId]
+}>()
 
 const { locale, t } = useLocale()
 /* 归因固定悬浮在地图右下角；审图号未核实只显示「待核实」，不填号。 */
@@ -48,18 +55,25 @@ const legend = ref<LegendItem[]>([])
 const fullscreen = ref(false)
 /* L3 证据图层（单 Loca 容器）：点位/热力默认开，柱体随俯仰，路径无数据则不可用；
    Loca 不可用时开关如实置灰，不影响地图本体与判定。 */
-const layerOn = ref<Record<LocaLayerId, boolean>>({ poi: true, heat: true, prism: true, path: true })
+const layerOn = ref<Record<LocaLayerId, boolean>>({ poi: true, heat: true, prism: true, path: true, grid: false, district: true, link: true })
 const layerStats = ref<LocaLayerStat[]>([])
 const locaAvailable = ref(false)
-const locaLayers = ['poi', 'heat', 'prism', 'path'] as const
+const locaLayers = LOCA_LAYER_IDS
 /* L2 3D 研判：三档 pitch、楼块开关默认开、路况默认关；不可用时如实标 unavailable。 */
 const view = ref<ViewEvidence | null>(null)
+/* 当前镜头预设：只用于按钮高亮与「主轴缺失」提示，不参与判定。 */
+const activePreset = ref<CameraPreset['id'] | null>(null)
+const presetProxy = ref(false)
 const buildingsOn = ref(true)
 const trafficOn = ref(false)
 const trafficAvailable = ref(true)
+/* 底图模式：标准/卫星；卫星不可用时按钮标 unavailable，不静默切回。 */
+const baseMode = ref<BaseMode>('standard')
+const baseAvailable = ref(true)
 let handle: MapHandle | null = null
 let loca: LocaEvidenceController | null = null
 let traffic: TrafficLayerController | null = null
+let baseLayers: ReturnType<typeof createBaseLayerController> = null
 /* 程序化切换镜头时高德会做缓动，缓动期间的中间帧不得当成视角证据。 */
 let settling = false
 let settleTimer: number | null = null
@@ -69,18 +83,58 @@ function captureView(reason: string): void {
   recordView(view.value, reason)
 }
 
+/**
+ * 缓动结束再记录视角：固定 900ms 会在地图较慢时抓到中间帧（实测 19.7°），
+ * 这里按 150ms 轮询俯仰是否到位，最多约 2.4s；超时就按实际值记录，不阻塞交互。
+ */
+function settleTo(targetPitch: number, reason: string, attempt = 0): void {
+  if (settleTimer !== null) window.clearTimeout(settleTimer)
+  settleTimer = window.setTimeout(() => {
+    settleTimer = null
+    const actual = readView(handle?.map ?? null)?.pitch
+    if (typeof actual === 'number' && Math.abs(actual - targetPitch) > 1 && attempt < 15) {
+      settleTo(targetPitch, reason, attempt + 1)
+      return
+    }
+    settling = false
+    captureView(reason)
+  }, 150)
+}
+
+/**
+ * 四个业务镜头：一次同时设缩放/俯仰/旋转并切换配套图层。
+ * 主轴优先取当前候选的步行 LineString；取不到时旋转回落 0 并标 proxy（不假装有主轴）。
+ */
+function applyCameraPreset(id: CameraPreset['id']): void {
+  if (!handle) return
+  const candidate = props.candidates.find((item) => item.id === props.selectedId) ?? props.candidates[0] ?? null
+  const camera = cameraFor(id, accessBearing(candidate))
+  try {
+    settling = true
+    handle.map.setZoom(camera.zoom)
+    handle.map.setPitch(camera.pitch)
+    handle.map.setRotation(camera.rotation)
+    for (const layerId of locaLayers) {
+      const wanted = camera.layers[layerId as keyof CameraPreset['layers']]
+      if (typeof wanted !== 'boolean') continue
+      layerOn.value[layerId] = wanted
+      loca?.setVisible(layerId, wanted)
+    }
+    activePreset.value = id
+    presetProxy.value = camera.rotationSource === 'proxy'
+    settleTo(camera.pitch, `preset-${id}`)
+  } catch {
+    settling = false
+    /* 镜头设置失败不改变已有证据。 */
+  }
+}
+
 function applyPitch(preset: PitchPreset): void {
   if (!handle) return
   try {
     settling = true
     handle.map.setPitch(preset)
-    if (settleTimer !== null) window.clearTimeout(settleTimer)
-    /* 缓动结束后只记录最终姿态，避免把 44.0° 这类中间帧写进证据。 */
-    settleTimer = window.setTimeout(() => {
-      settleTimer = null
-      settling = false
-      captureView(`pitch-${preset}`)
-    }, 900)
+    settleTo(preset, `pitch-${preset}`)
   } catch {
     settling = false
     /* 镜头设置失败不改变已有证据。 */
@@ -94,8 +148,15 @@ function toggleBuildings(): void {
   if (ok) buildingsOn.value = next
 }
 
-function toggleTraffic(): void {
-  if (!traffic) {
+/** 底图切换：只有官方 setLayers 成功才改状态；失败把按钮标为不可用，不留「看起来切了」的假象。 */
+function setBaseMode(mode: BaseMode): void {
+  if (baseMode.value === mode) return
+  const ok = baseLayers ? baseLayers.setMode(mode) : false
+  if (ok) baseMode.value = mode
+  else baseAvailable.value = false
+}
+
+function toggleTraffic(): void {  if (!traffic) {
     trafficAvailable.value = false
     return
   }
@@ -113,6 +174,15 @@ function viewText(): string {
   return describeView(view.value)
 }
 
+function cameraLabel(id: CameraPreset['id']): string {
+  return {
+    overview: t('map.cameraOverview'),
+    street: t('map.cameraStreet'),
+    entrance: t('map.cameraEntrance'),
+    rivals: t('map.cameraRivals'),
+  }[id]
+}
+
 function toggleLayer(id: LocaLayerId): void {
   const stat = layerStats.value.find((item) => item.id === id)
   if (!stat || stat.features === 0) return
@@ -126,6 +196,9 @@ function layerLabel(id: LocaLayerId): string {
     heat: t('map.layerHeat'),
     prism: t('map.layerPrism'),
     path: t('map.layerPath'),
+    grid: t('map.layerGrid'),
+    district: t('map.layerDistrict'),
+    link: t('map.layerLink'),
   }[id]
 }
 
@@ -143,11 +216,15 @@ function statOf(id: LocaLayerId): LocaLayerStat {
 
 function layerHint(id: LocaLayerId): string {
   if (!locaAvailable.value) return t('map.locaUnavailable')
+  const stat = statOf(id)
+  /* 无数据不是「灰掉不解释」：把原因码写进 title，与图例里的原因同源。 */
+  if (stat.features === 0) return t('map.layerNoDataReason', { code: stat.reason })
   if (id === 'prism') return t('map.prismHint')
   return t('map.layerHint')
 }
 
 function layerFrozen(stat: LocaLayerStat): string {
+  if (stat.reason === 'SIMPLIFIED' && stat.features > 0) return ` · ${t('map.simplifiedNote')}`
   return stat.dataMode === 'frozen-sample' && stat.features > 0 ? ` · ${t('map.layerFrozen')}` : ''
 }
 
@@ -182,6 +259,27 @@ function syncLoca(): void {
   layerStats.value = loca.stats()
 }
 
+/* 工具条只留三个高频动作，参数进弹出层：11 个按钮平铺时 375 px 宽下点不准也读不清。 */
+const panel = ref<'view' | 'layers' | null>(null)
+
+function togglePanel(next: 'view' | 'layers'): void {
+  panel.value = panel.value === next ? null : next
+}
+
+const layersOn = computed(
+  () => locaLayers.filter((id) => layerOn.value[id] && statOf(id).features > 0).length,
+)
+
+function fitCandidates(): void {
+  handle?.fitView?.()
+}
+
+function onLegendItem(item: LegendItem): void {
+  if (!item.layerId) return
+  toggleLayer(item.layerId)
+  emit('focus-layer', item.layerId)
+}
+
 /* 全屏切换：fixed 铺满视口；ESC 退出；退出/进入后触发 resize 让高德画布自适应。 */
 function toggleFullscreen(): void {
   fullscreen.value = !fullscreen.value
@@ -189,8 +287,15 @@ function toggleFullscreen(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && fullscreen.value) fullscreen.value = false
-  window.setTimeout(() => handle?.resize(), 60)
+  if (event.key !== 'Escape') return
+  if (panel.value) {
+    panel.value = null
+    return
+  }
+  if (fullscreen.value) {
+    fullscreen.value = false
+    window.setTimeout(() => handle?.resize(), 60)
+  }
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -267,6 +372,8 @@ async function setup() {
     if (!locaAvailable.value) markLocaUnavailable(getLoca() ? 'API_MISMATCH' : 'LOAD_FAILED')
     traffic = createTrafficLayer(handle.AMap, handle.map)
     trafficAvailable.value = traffic !== null
+    baseLayers = createBaseLayerController(handle.AMap, handle.map)
+    baseAvailable.value = baseLayers !== null
     attachNavigationControls(handle.AMap, handle.map)
     bindCameraEvents(handle.map)
     /* 图层拾取只写「当前聚焦证据 id」，不参与判定。 */
@@ -285,6 +392,8 @@ async function setup() {
     captureView('init')
     emit('ready', handle.map)
     redraw()
+    /* 深链要求的角度在地图就绪后才能落地；失败只回落到当前角度，不报错。 */
+    if (typeof props.pitch === 'number') applyPitch(props.pitch)
   } catch (err) {
     status.value = 'error'
     /* 安全密钥校验失败给用户看结论，不把上游 info 原文糊到界面上。 */
@@ -375,6 +484,13 @@ watch(
   { deep: true },
 )
 
+watch(
+  () => props.pitch,
+  (next) => {
+    if (typeof next === 'number') applyPitch(next)
+  },
+)
+
 watch(locale, () => {
   message.value = offline.value ? t('map.offline') : message.value
   redraw()
@@ -386,6 +502,8 @@ onBeforeUnmount(() => {
   loca = null
   traffic?.destroy()
   traffic = null
+  baseLayers?.destroy()
+  baseLayers = null
   if (cameraTimer !== null) window.clearTimeout(cameraTimer)
   if (settleTimer !== null) window.clearTimeout(settleTimer)
   handle?.destroy()
@@ -417,60 +535,139 @@ onBeforeUnmount(() => {
       <p>{{ message }}</p>
       <ul>
         <li v-for="candidate in candidates" :key="candidate.id">
-          <span class="dot" :style="{ background: verdicts[candidate.id] === 'go' ? '#1f8f5f' : verdicts[candidate.id] === 'drop' ? '#b9473f' : '#c6861a' }" />
+          <span class="dot" :style="{ background: verdicts[candidate.id] === 'go' ? 'var(--color-primary)' : verdicts[candidate.id] === 'drop' ? 'var(--color-destructive)' : 'var(--color-accent)' }" />
           {{ pick(candidate.name, candidate.nameEn, locale) }} · {{ candidate.lngLat[0] }}, {{ candidate.lngLat[1] }}
         </li>
       </ul>
     </div>
 
     <div class="map-stage">
-      <div v-if="status === 'ready'" class="map-tools" :aria-label="t('map.judge3d')">
-        <span class="tools-label">{{ t('map.judge3d') }}</span>
-        <button
-          v-for="preset in PITCH_PRESETS"
-          :key="preset"
-          type="button"
-          class="tool-btn"
-          :class="{ active: view?.pitch === preset }"
-          :title="t('map.pitchHint')"
-          @click="applyPitch(preset)"
-        >
-          {{ t('map.pitchPreset', { deg: preset }) }}
-        </button>
-        <button type="button" class="tool-btn" :class="{ active: buildingsOn }" @click="toggleBuildings">
-          {{ t('map.buildings') }} {{ buildingsOn ? t('map.on') : t('map.off') }}
-        </button>
-        <button
-          type="button"
-          class="tool-btn"
-          :class="{ active: trafficOn, unavailable: !trafficAvailable }"
-          :disabled="!trafficAvailable"
-          :title="trafficAvailable ? t('map.trafficHint') : t('map.layerUnavailable')"
-          @click="toggleTraffic"
-        >
-          {{ t('map.traffic') }} {{ trafficAvailable ? (trafficOn ? t('map.on') : t('map.off')) : t('map.layerUnavailable') }}
-        </button>
-        <span class="view-evidence">{{ t('map.viewEvidence') }} {{ viewText() }}</span>
-        <span class="tools-sep" />
-        <span class="tools-label">{{ t('map.evidenceLayers') }}</span>
-        <button
-          v-for="id in locaLayers"
-          :key="id"
-          type="button"
-          class="tool-btn"
-          :class="{ active: layerOn[id] && statOf(id).features > 0, unavailable: !statOf(id).features }"
-          :disabled="!locaAvailable || !statOf(id).features"
-          :title="layerHint(id)"
-          @click="toggleLayer(id)"
-        >
-          {{ layerLabel(id) }}
-          {{ statOf(id).features ? `${statOf(id).features} ${layerOn[id] ? t('map.on') : t('map.off')}${layerFrozen(statOf(id))}` : locaAvailable ? t('map.layerNoData') : t('map.layerUnavailable') }}
-        </button>
+      <div v-if="status === 'ready'" class="map-tools">
+        <div class="tools-actions" role="group" :aria-label="t('map.judge3d')">
+          <button
+            type="button"
+            class="tool-action"
+            :class="{ active: panel === 'view' }"
+            :aria-expanded="panel === 'view'"
+            aria-controls="map-tools-view"
+            :title="t('map.pitchHint')"
+            @click="togglePanel('view')"
+          >
+            <span>{{ t('map.judge3d') }}</span>
+            <span class="tool-state">{{ view ? t('map.pitchPreset', { deg: view.pitch }) : t('map.pitchHint') }}</span>
+          </button>
+          <button
+            type="button"
+            class="tool-action"
+            :class="{ active: panel === 'layers' }"
+            :aria-expanded="panel === 'layers'"
+            aria-controls="map-tools-layers"
+            @click="togglePanel('layers')"
+          >
+            <span>{{ t('map.evidenceLayers') }}</span>
+            <span class="tool-state">{{ layersOn }}/{{ locaLayers.length }}</span>
+          </button>
+          <button type="button" class="tool-action" :title="t('map.locateHint')" @click="fitCandidates">
+            <span>{{ t('map.locate') }}</span>
+            <span class="tool-state">{{ candidates.length }}</span>
+          </button>
+        </div>
+
+        <div v-if="panel === 'view'" id="map-tools-view" class="tools-popover" role="group" :aria-label="t('map.judge3d')">
+          <div class="popover-row">
+            <span class="tools-label">{{ t('map.cameraGroup') }}</span>
+            <button
+              v-for="preset in CAMERA_PRESETS"
+              :key="preset.id"
+              type="button"
+              class="tool-btn"
+              :class="{ active: activePreset === preset.id }"
+              :aria-pressed="activePreset === preset.id"
+              :title="t('map.cameraHint')"
+              @click="applyCameraPreset(preset.id)"
+            >
+              {{ cameraLabel(preset.id) }}
+            </button>
+          </div>
+          <p v-if="presetProxy" class="tools-note">{{ t('map.cameraProxy') }}</p>
+          <div class="popover-row">
+            <span class="tools-label">{{ t('map.baseGroup') }}</span>
+            <button
+              type="button"
+              class="tool-btn"
+              :class="{ active: baseMode === 'standard' }"
+              :aria-pressed="baseMode === 'standard'"
+              :disabled="!baseAvailable"
+              @click="setBaseMode('standard')"
+            >
+              {{ t('map.baseStandard') }}
+            </button>
+            <button
+              type="button"
+              class="tool-btn"
+              :class="{ active: baseMode === 'satellite', unavailable: !baseAvailable }"
+              :aria-pressed="baseMode === 'satellite'"
+              :disabled="!baseAvailable"
+              :title="baseAvailable ? t('map.baseHint') : t('map.layerUnavailable')"
+              @click="setBaseMode('satellite')"
+            >
+              {{ baseAvailable ? t('map.baseSatellite') : t('map.layerUnavailable') }}
+            </button>
+          </div>
+          <div class="popover-row">
+            <button type="button" class="tool-btn" :class="{ active: buildingsOn }" :aria-pressed="buildingsOn" @click="toggleBuildings">
+              {{ t('map.buildings') }} {{ buildingsOn ? t('map.on') : t('map.off') }}
+            </button>
+            <button
+              type="button"
+              class="tool-btn"
+              :class="{ active: trafficOn, unavailable: !trafficAvailable }"
+              :disabled="!trafficAvailable"
+              :title="trafficAvailable ? t('map.trafficHint') : t('map.layerUnavailable')"
+              @click="toggleTraffic"
+            >
+              {{ t('map.traffic') }} {{ trafficAvailable ? (trafficOn ? t('map.on') : t('map.off')) : t('map.layerUnavailable') }}
+            </button>
+          </div>
+          <p class="view-evidence">{{ t('map.viewEvidence') }} {{ viewText() }}</p>
+        </div>
+
+        <div v-if="panel === 'layers'" id="map-tools-layers" class="tools-popover" role="group" :aria-label="t('map.evidenceLayers')">
+          <div class="popover-row wrap">
+            <button
+              v-for="id in locaLayers"
+              :key="id"
+              type="button"
+              class="tool-btn"
+              role="switch"
+              :aria-checked="Boolean(layerOn[id] && statOf(id).features > 0)"
+              :class="{ active: layerOn[id] && statOf(id).features > 0, unavailable: !statOf(id).features }"
+              :disabled="!locaAvailable || !statOf(id).features"
+              :title="layerHint(id)"
+              @click="toggleLayer(id)"
+            >
+              {{ layerLabel(id) }}
+              {{ statOf(id).features ? `${statOf(id).features} ${layerOn[id] ? t('map.on') : t('map.off')}${layerFrozen(statOf(id))}` : locaAvailable ? t('map.layerNoData') : t('map.layerUnavailable') }}
+            </button>
+          </div>
+          <p class="tools-note">{{ t('map.layersNote') }}</p>
+        </div>
       </div>
       <div ref="container" class="map-canvas" :class="{ hidden: status === 'disabled' || status === 'error' }" />
       <p v-if="status === 'loading'" class="map-loading">{{ t('map.loading') }}</p>
       <ol v-if="legend.length" class="map-legend" :aria-label="t('map.legendAria')">
-        <li v-for="item in legend" :key="item.id" :data-kind="item.kind">
+        <li
+          v-for="item in legend"
+          :key="item.id"
+          :data-kind="item.kind"
+          :class="{ clickable: item.layerId }"
+          :tabindex="item.layerId ? 0 : -1"
+          :role="item.layerId ? 'button' : undefined"
+          :aria-label="item.layerId ? t('map.legendToggle', { label: item.label }) : undefined"
+          @click="onLegendItem(item)"
+          @keydown.enter.prevent="onLegendItem(item)"
+          @keydown.space.prevent="onLegendItem(item)"
+        >
           <span class="legend-label">{{ item.label }}</span>
           <span class="legend-meta">{{ pick(item.source, item.sourceEn, locale) }} · {{ timeText(item.asOf) }} · {{ dataModeLabel(item.dataMode, locale) }}</span>
           <span v-if="item.reason" class="legend-reason">{{ reasonText(item.reason) }}</span>
@@ -605,7 +802,13 @@ h3 {
   max-width: min(54%, 260px);
   max-height: 148px;
   overflow-y: auto;
-  font-size: 10px;
+  font-size: var(--text-meta);
+}
+
+/* 紧凑地图只有 240 px 高：弹出层内部滚动，绝不把地图挤没。 */
+.map-panel.compact .tools-popover {
+  max-height: 176px;
+  overflow-y: auto;
 }
 
 .map-stage {
@@ -621,41 +824,102 @@ h3 {
   top: 10px;
   left: 12px;
   display: flex;
-  /* 单行横向滚动：折行会把工具条撑到半张地图上，点不到下面的图层要素。 */
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
+  /* 三个动作一行放得下，不再横向滚动：滚动条会把「图层」藏到屏幕外。 */
   max-width: calc(100% - 96px);
-  max-height: 40px;
-  padding: 6px 8px;
+}
+
+.tools-actions {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: rgb(255 255 255 / 92%);
   box-shadow: 0 2px 10px rgb(0 0 0 / 6%);
-  scrollbar-width: thin;
 }
 
-.tools-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--line);
-  margin: 0 2px;
+/* 一级动作：主指/触控都至少 44 px 高，避免 375 px 宽下点错。 */
+.tool-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-height: var(--touch-target);
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-meta);
+  cursor: pointer;
+}
+
+.tool-action.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tool-action:focus-visible,
+.tool-btn:focus-visible,
+.map-legend li.clickable:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.tool-state {
+  font-size: var(--text-meta);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tools-popover {
+  display: grid;
+  gap: 6px;
+  width: min(320px, 100%);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 10%);
+}
+
+.popover-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.popover-row.wrap {
+  flex-wrap: wrap;
 }
 
 .tools-label {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-meta);
+}
+
+.tools-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-meta);
+  line-height: 1.4;
 }
 
 .tool-btn {
-  padding: 3px 8px;
+  min-height: var(--touch-target);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--color-card);
   color: var(--ink);
-  font-size: 11px;
+  font-size: var(--text-meta);
   font-family: inherit;
   cursor: pointer;
 }
@@ -674,9 +938,10 @@ h3 {
 }
 
 .view-evidence {
+  margin: 0;
   color: var(--muted);
-  font-size: 11px;
-  white-space: nowrap;
+  font-size: var(--text-meta);
+  white-space: normal;
 }
 
 .map-legend {
@@ -692,16 +957,31 @@ h3 {
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  font-size: 11px;
+  font-size: var(--text-meta);
   line-height: 1.45;
-  pointer-events: none;
+  /* 图例现在可点：不再 pointer-events:none，点行即显隐对应图层。 */
+  pointer-events: auto;
+}
+
+.map-legend li.clickable {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 4px 6px;
+  margin: 0 -6px;
+}
+
+.map-legend li.clickable:hover {
+  background: var(--accent-soft);
 }
 
 .map-legend li {
   display: grid;
   gap: 1px;
-  padding: 3px 0;
-  border-top: 1px dashed rgba(0, 0, 0, 0.06);
+  padding: var(--space-1) 0;
+  /* 图例行可点：行高撑到触控下限，避免在平板上点中相邻图层。 */
+  min-height: var(--touch-target);
+  align-content: center;
+  border-top: 1px dashed rgb(0 0 0 / 6%);
 }
 
 .map-legend li:first-child {
@@ -718,7 +998,7 @@ h3 {
 }
 
 .legend-reason {
-  color: #a05a1f;
+  color: var(--color-accent-strong);
 }
 
 .legend-note {
@@ -737,8 +1017,8 @@ h3 {
   padding: 2px 6px;
   border-radius: 4px;
   background: rgb(255 255 255 / 82%);
-  color: #4a5560;
-  font-size: 10px;
+  color: var(--color-ink-deep);
+  font-size: var(--text-meta);
   line-height: 1.4;
   pointer-events: none;
   white-space: nowrap;

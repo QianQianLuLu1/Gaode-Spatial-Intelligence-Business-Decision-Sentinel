@@ -1,0 +1,99 @@
+/**
+ * 设计系统令牌。
+ *
+ * 三层口径：
+ * 1. `--color-*` 是设计系统对外的语义名（组件只允许引用这一层）；
+ * 2. `--status-*` 是四种数据模式的专用色（徽标/图例用，语义比通用色更强）；
+ * 3. `--accent / --warn / --danger` 是 base.css 里的旧名，继续指向同名色值，
+ *    既有组件零视觉变化；新代码优先用 `--color-*`，旧名不再扩面。
+ *
+ * 裸 hex 只允许出现在本文件（色值唯一定义处）；组件样式里写裸 hex 会被
+ * `npm run check:design` 拦下。
+ */
+:root {
+  /* ── 四种数据模式 ── */
+  --status-realtime: #1f5f46;
+  --status-realtime-soft: #e7f0ea;
+  --status-cached: #c6861a;
+  --status-cached-soft: #fbf1dd;
+  --status-frozen: #3d5a80;
+  --status-frozen-soft: #e8eef7;
+  --status-unreachable: #b9473f;
+  --status-unreachable-soft: #f9e8e6;
+  --status-neutral: #5b655c;
+  --status-neutral-soft: #f1f3f0;
+
+  /* ── 通用色 ── */
+  --color-primary: #1f8f5f;
+  --color-primary-strong: #2f7a3d;
+  --color-primary-deep: #2a7d5d;
+  --color-primary-soft: #eef1ec;
+  --color-primary-mute: #f1f6f4;
+  --color-primary-line: #cfe6da;
+  --color-on-primary: #ffffff;
+
+  --color-accent: #c6861a;
+  --color-accent-strong: #a05a1f;
+  --color-accent-line: #eedaae;
+  --color-accent-bg: #f6e6c4;
+  --color-accent-bg-soft: #fdf6e6;
+
+  --color-destructive: #b9473f;
+  --color-destructive-soft: #f9e8e6;
+  --color-destructive-line: #ecc7c3;
+
+  --color-info: #3d7fb5;
+  --color-info-soft: #e8eef7;
+
+  /* 成功/警示的中间色阶：只用于灯与渐变，不参与判定配色。 */
+  --color-success-mid: #2f8f5b;
+  --color-amber-mid: #e0b25c;
+  --color-amber-light: #f4e3bf;
+  --color-amber-deep: #d8b26a;
+
+  --color-background: #f4f5f2;
+  --color-background-subtle: #f4f6f2;
+  --color-background-faint: #f6f7f4;
+  --color-background-softest: #fafbf9;
+  --color-card: #ffffff;
+  --color-stage-dark: #0b1118;
+  --color-stage-ink: #d6dde2;
+  --color-ink: #1c211d;
+  --color-ink-soft: #374151;
+  --color-ink-muted: #667066;
+  --color-ink-deep: #4a5560;
+  --color-line: #dfe3dc;
+  --color-muted: #6b7280;
+  --color-muted-strong: #9aa39a;
+  --color-muted-line: #b9c8bd;
+  --color-border: #c9cfc7;
+  --color-border-strong: #d8ded6;
+  --color-border-mute: #c9cdd2;
+  --color-border-faint: #b9bec4;
+  --color-ring: #1f5f46;
+
+  /* ── 间距（4 的倍数；页面级留白用 5/6） ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* ── 字阶 ── */
+  --text-caption: 11px;
+  --text-meta: 12px;
+  --text-body: 14px;
+  --text-title: 16px;
+  --text-display: 22px;
+
+  /* ── 动效：组件只引用时长，不自己写 ms ── */
+  --motion-fast: 150ms;
+  --motion-medium: 250ms;
+  --motion-slow: 400ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ── 可达性 ── */
+  --touch-target: 44px;
+  --focus-ring: 0 0 0 3px rgb(31 95 70 / 28%);
+}

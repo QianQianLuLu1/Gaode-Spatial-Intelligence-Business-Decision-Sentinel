@@ -16,6 +16,18 @@ export interface LegendItem {
   proxy: boolean
   /** 缺口原因码：有值就表示这一层没画，不是失败而是如实缺口。 */
   reason: LegendReason
+  /** 对应 Loca 图层；用户点图例行即显隐该层。无对应图层的条目不可点。 */
+  layerId?: 'poi' | 'heat' | 'prism' | 'path'
+}
+
+/** 图例 → 图层映射：图例不是只读清单，点一下就能核对「这层到底画没画」。 */
+const LAYER_OF_KIND: Record<LegendItem['kind'], LegendItem['layerId']> = {
+  candidate: 'poi',
+  competition: 'poi',
+  trade_area: 'prism',
+  access: 'path',
+  emergency: 'path',
+  heat: 'heat',
 }
 
 export interface LegendSource {
@@ -113,6 +125,7 @@ function base(
     dataMode: evidence?.dataMode || 'unreachable',
     proxy: evidence?.proxy === true,
     reason,
+    layerId: LAYER_OF_KIND[kind],
   }
 }
 
@@ -181,6 +194,7 @@ export function buildLegend(
       dataMode: emergencyEvidence?.dataMode || 'unreachable',
       proxy: emergencyEvidence?.proxy === true,
       reason: emergencyLines.length > 0 ? null : 'NO_GEOMETRY',
+      layerId: LAYER_OF_KIND.emergency,
     })
   }
   /* 热力图（全局一项）：POI 密度分布，数据源为全部候选证据的 POI 摘要；无点如实记 NO_GEOMETRY。 */
@@ -200,6 +214,7 @@ export function buildLegend(
     dataMode: heatEvidence?.dataMode || 'unreachable',
     proxy: false,
     reason: heatPois.length > 0 ? null : 'NO_GEOMETRY',
+    layerId: LAYER_OF_KIND.heat,
   })
   return legend
 }

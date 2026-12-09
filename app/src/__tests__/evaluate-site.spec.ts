@@ -71,4 +71,16 @@ describe('evaluateSite', () => {
     expect(result.confidence).toBe('low')
     expect(result.verdict).toBe('supplement')
   })
+
+  it('计数未穷尽（truncated）按降置信处理，不当作精确达标', () => {
+    const task = demoTask()
+    const candidate = task.candidates[0]
+    const competition = candidate.steps.find((step) => step.id === 'competition')
+    expect(competition).toBeDefined()
+    if (competition) competition.truncated = true
+    const result = evaluateSite(candidate, NOW)
+    expect(result.confidence).toBe('medium')
+    expect(result.verdict).toBe('go')
+    expect(result.conditions.join('')).toContain('置信')
+  })
 })

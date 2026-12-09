@@ -16,7 +16,13 @@ export interface LineFeature {
   geometry: { type: 'LineString'; coordinates: LngLat[] }
 }
 
-export type GeoFeature = PointFeature | LineFeature
+export interface PolygonFeature {
+  type: 'Feature'
+  properties: Record<string, unknown>
+  geometry: { type: 'Polygon'; coordinates: LngLat[][] }
+}
+
+export type GeoFeature = PointFeature | LineFeature | PolygonFeature
 
 export interface FeatureCollection<F extends GeoFeature = GeoFeature> {
   type: 'FeatureCollection'

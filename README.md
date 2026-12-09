@@ -137,9 +137,9 @@ npm run check:workbench:live   # Edge 无头浏览器 + 真实高德/气候采�
 | Web 服务 Key | REST 采集（地理编码、周边检索、步行路径），随请求暴露给浏览器 | 同上；请配额白名单 + 演示后重置 |
 | `AMAP_KEY` / `AMAP_SECURITY_KEY` | `amap-gui` 容器（CLI / GUI 本地验证，可选） | 本机 Shell 环境或 `.env` |
 
-未配置 Key 时采集与地图如实降级：REST 调用返回 `unreachable` 且不带数据，3D 视图不加载在线底图，页面按缺省状态记录，不做占位值。**安全边界**：Web 服务 Key 与安全密钥在纯前端架构下必然随请求暴露给浏览器，属无后端方案的固有代价；缓解措施为控制台配额上限、Referer 白名单与演示结束后立即重置。旧 `serve.mjs` 代理通道（`/_AMapService/*` 安全密钥不出前端）保留兼容，本地代理模式下仍可用。
+未配置 Key 时采集与地图如实降级：REST 调用返回 `unreachable` 且不带数据，3D 视图不加载在线底图，页面按缺省状态记录，不做占位值。**安全边界与通道推荐**：静态托管（`local` 通道）下 Web 服务 Key 与安全密钥必然随请求暴露给浏览器，设置页标注原因码 `KEY_EXPOSED`；正式部署与多人使用推荐 `proxy` 通道（`node serve.mjs` 注入 `__GE_AMAP_JSAPI__` + `/_AMapService/*`），Key 不进浏览器，REST 槽标 `PROXY_SAFE`。无论哪种通道都应设配额上限、Referer 白名单，演示结束后重置（详见 [ENVIRONMENT.md](ENVIRONMENT.md) 3.3 节）。
 
-高德空间事实经浏览器直调 Web 服务 REST API 进入工具链（`restapi.amap.com/v3`：地理编码、周边检索、步行路径、驾车路径、天气实况、行政区边界），工具名保留 MCP 口径（`maps_geo`、`maps_around_search`、`maps_direction_walking`、`maps_direction_driving`、`maps_weather`、`maps_district_search`）并在前端归一化响应形状；返回统一带四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`），REST 直调成功一律 `realtime`。未配置 Key、Key 平台不匹配或上游不可达时如实返回 `unreachable` 且不带数据，不伪造观测。旧服务端 MCP 代理（`/api/amap/*`，15 项白名单）保留在 `serve.mjs` 兼容通道，静态部署不依赖它。设置面板里的 6 个 `earth.amap_*` 开关只存在于旧页 `legacy/index-2026-12-05.html`，当前工作台与演示页不读取它们。详见 [AGENTS.md](AGENTS.md) 与 [DATA_SOURCES.md](DATA_SOURCES.md) 第九节。
+高德空间事实经浏览器直调 Web 服务 REST API 进入工具链（`restapi.amap.com/v3`，共 **12** 个工具：地理编码、逆地理、周边检索、关键字检索、多边形检索、POI 详情、输入提示、步行路径、驾车路径、距离矩阵、天气实况、行政区边界），工具名保留 MCP 口径（`maps_geo`、`maps_regeocode`、`maps_around_search`、`maps_text_search`、`maps_polygon_search`、`maps_place_detail`、`maps_input_tips`、`maps_direction_walking`、`maps_direction_driving`、`maps_distance`、`maps_weather`、`maps_district_search`）并在前端归一化响应形状；返回统一带四态 `data_mode`（`realtime` / `cached` / `frozen-sample` / `unreachable`），REST 直调成功一律 `realtime`。未配置 Key、Key 平台不匹配或上游不可达时如实返回 `unreachable` 且不带数据，不伪造观测。旧服务端 MCP 代理（`/api/amap/*`，15 项白名单）保留在 `serve.mjs` 兼容通道，静态部署不依赖它。设置面板里的 6 个 `earth.amap_*` 开关只存在于旧页 `legacy/index-2026-12-05.html`，当前工作台与演示页不读取它们。详见 [AGENTS.md](AGENTS.md) 与 [DATA_SOURCES.md](DATA_SOURCES.md) 第九节。
 
 高德开发工具为可选能力，`amap-gui` 只用于本地容器验证，不是浏览器运行时依赖：
 

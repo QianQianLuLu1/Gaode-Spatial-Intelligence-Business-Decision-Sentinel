@@ -4,6 +4,7 @@ import { useLocale } from '@/i18n/useLocale'
 import type { Locale } from '@/i18n'
 import { clearAmapKeys, keysStatus, loadAmapKeys, saveAmapKeys, type AmapKeys } from '@/services/keys'
 import { resetCapabilities } from '@/map/capabilities'
+import { channelReason } from '@/map/capabilities'
 import { readMapConfig } from '@/map/config'
 
 const dialog = ref<HTMLDialogElement | null>(null)
@@ -14,6 +15,7 @@ const keysForm = ref<AmapKeys>({ ...loadAmapKeys() })
 const keysState = computed(() => keysStatus(keysForm.value))
 /* 静态托管/无后端通道才需要提示“安全密钥明文进浏览器”的固有代价；代理通道由服务端兜住。 */
 const staticChannel = computed(() => readMapConfig().channel === 'local')
+const channelCode = computed(() => channelReason(staticChannel.value ? 'local' : 'proxy'))
 
 function choose(next: Locale): void {
   setLocale(next)
@@ -77,6 +79,16 @@ defineExpose({ open, close })
       </fieldset>
 
       <fieldset>
+        <legend>{{ t('settings.channelTitle') }}</legend>
+        <p class="note">{{ staticChannel ? t('settings.channelLocal') : t('settings.channelProxy') }}</p>
+        <p class="note">
+          <span class="key-flag" :class="staticChannel ? 'warn' : 'ok'">{{ channelCode }}</span>
+          <span> {{ staticChannel ? t('settings.channelExposed') : t('settings.channelSafe') }}</span>
+        </p>
+        <p class="note">{{ staticChannel ? t('settings.channelLocalHint') : t('settings.channelProxyHint') }}</p>
+      </fieldset>
+
+      <fieldset>
         <legend>{{ t('settings.keysTitle') }}</legend>
         <p class="note">{{ t('settings.keysPlatformHint') }}</p>
         <label class="key-field">
@@ -137,6 +149,7 @@ defineExpose({ open, close })
         <p class="note">{{ t('settings.keysRefreshHint') }}</p>
       </fieldset>
 
+      <p class="note">{{ t('settings.experimentsHint') }}</p>
       <p class="note">{{ t('settings.note') }}</p>
       <p v-if="staticChannel" class="note">{{ t('settings.keysStaticHint') }}</p>
       <p class="note">{{ t('settings.quotaHint') }}</p>
@@ -220,7 +233,7 @@ legend {
   padding: 9px 11px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-card);
   font-size: 13px;
   cursor: pointer;
 }
@@ -247,15 +260,15 @@ legend {
 }
 
 .key-flag {
-  font-size: 11px;
+  font-size: var(--text-meta);
 }
 
 .key-flag.ok {
-  color: #2f7a3d;
+  color: var(--color-primary-strong);
 }
 
 .key-flag.warn {
-  color: #a05a1f;
+  color: var(--color-accent-strong);
 }
 
 .key-label {
@@ -269,7 +282,7 @@ legend {
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-card);
   color: var(--ink);
   font-size: 13px;
   font-family: inherit;
@@ -289,22 +302,22 @@ legend {
 }
 
 .keys-state {
-  font-size: 11px;
+  font-size: var(--text-meta);
 }
 
 .keys-state.ok {
-  color: #2f7a3d;
+  color: var(--color-primary-strong);
 }
 
 .keys-state.warn {
-  color: #a05a1f;
+  color: var(--color-accent-strong);
 }
 
 .ghost {
   padding: 7px 12px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: #fff;
+  background: var(--color-card);
   color: var(--muted);
   font-size: 12px;
   cursor: pointer;
@@ -318,7 +331,7 @@ legend {
 .note {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-meta);
   line-height: 1.6;
 }
 
@@ -332,7 +345,7 @@ footer {
   border: 0;
   border-radius: 7px;
   background: var(--accent);
-  color: #fff;
+  color: var(--color-card);
   font-size: 12px;
   cursor: pointer;
 }

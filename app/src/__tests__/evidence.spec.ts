@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  dominantMode,
   evidenceCoverage,
   hashPayload,
   isValidEvidence,
@@ -7,7 +8,7 @@ import {
   proxyRatio,
 } from '@/domain/site/evidence'
 import { demoTask } from '@/domain/site/fixtures'
-import type { Evidence } from '@/domain/site/types'
+import type { Evidence, StepResult } from '@/domain/site/types'
 
 function valid(): Evidence {
   return {
@@ -48,4 +49,21 @@ describe('evidence', () => {
     expect(proxyRatio(task.candidates[0].steps)).toBeCloseTo(1 / 7)
     expect(newestAsOf(task.candidates[0].steps)).toBe('2026-12-03T17:25:57.226Z')
   })
+
+  it('候选级来源取最弱一档：混合口径不说成实时', () => {
+    const task = demoTask()
+    expect(dominantMode(task.candidates[0].steps)).toBe('frozen-sample')
+
+    const mixed = [
+      { ...stepOf('anchor'), evidence: [valid()] },
+      { ...stepOf('competition'), evidence: [{ ...valid(), dataMode: 'cached' as const }] },
+    ]
+    expect(dominantMode(mixed)).toBe('cached')
+    expect(dominantMode([{ ...stepOf('anchor'), evidence: [] }])).toBeNull()
+  })
 })
+
+/** 最小步骤壳：只带 dominantMode 读取的 evidence 字段。 */
+function stepOf(id: StepResult['id']): StepResult {
+  return { id, label: id, gate: 'hard', status: 'pass', summary: id, evidence: [] }
+}

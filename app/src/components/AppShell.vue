@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { Setting } from '@element-plus/icons-vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import en from 'element-plus/es/locale/lang/en'
 import SettingsDialog from '@/components/SettingsDialog.vue'
@@ -60,7 +61,7 @@ const inWorkbench = computed(() => String(route.name || '').startsWith('workbenc
           :title="t('settings.open')"
           @click="settings?.open()"
         >
-          <span aria-hidden="true">⚙</span>
+          <el-icon aria-hidden="true"><Setting /></el-icon>
           <span>{{ t('app.settings') }}</span>
         </button>
       </header>
@@ -102,7 +103,7 @@ const inWorkbench = computed(() => String(route.name || '').startsWith('workbenc
   height: 32px;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  color: var(--color-card);
   font-weight: 700;
 }
 
@@ -115,7 +116,7 @@ const inWorkbench = computed(() => String(route.name || '').startsWith('workbenc
 .brand small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-meta);
 }
 
 nav {
@@ -147,8 +148,8 @@ nav a.active {
   border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn);
-  font-size: 11px;
-  border: 1px solid #eedaae;
+  font-size: var(--text-meta);
+  border: 1px solid var(--color-accent-line);
 }
 
 .mode-switch {
@@ -170,7 +171,7 @@ nav a.active {
 
 .mode-pill.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--color-card);
   font-weight: 600;
 }
 
@@ -195,16 +196,16 @@ a.mode-pill:hover {
 
 .settings-btn:hover {
   color: var(--ink);
-  border-color: #b9c8bd;
+  border-color: var(--color-muted-line);
   background: var(--accent-soft);
 }
 
 .demo-stripe {
   padding: 4px 28px;
-  background: repeating-linear-gradient(135deg, #f6e6c4 0 10px, #fdf6e6 10px 20px);
-  border-bottom: 1px solid #eedaae;
+  background: repeating-linear-gradient(135deg, var(--color-accent-bg) 0 10px, var(--color-accent-bg-soft) 10px 20px);
+  border-bottom: 1px solid var(--color-accent-line);
   color: var(--warn);
-  font-size: 11px;
+  font-size: var(--text-meta);
   letter-spacing: 0.04em;
   text-align: center;
 }

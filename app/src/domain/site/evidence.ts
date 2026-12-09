@@ -75,3 +75,15 @@ export function countDataModes(steps: StepResult[]): Record<DataMode, number> {
   for (const ev of validEvidence(steps)) out[ev.dataMode] += 1
   return out
 }
+
+/** 越靠前越「不当成实时」：混合口径时按最弱的一档展示，避免把冻结样例说成实时。 */
+const MODE_WEAKNESS: readonly DataMode[] = ['frozen-sample', 'unreachable', 'cached', 'realtime']
+
+/** 候选级单一来源口径：取存在的模式里最弱的一档；无有效证据返回 null（界面显示「模式未知」）。 */
+export function dominantMode(steps: StepResult[]): DataMode | null {
+  const counts = countDataModes(steps)
+  for (const mode of MODE_WEAKNESS) {
+    if (counts[mode] > 0) return mode
+  }
+  return null
+}

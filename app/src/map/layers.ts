@@ -11,6 +11,59 @@ const FEATURES_WITHOUT_BUILDING = ['bg', 'point', 'road']
 
 interface MapLike {
   setFeatures?: (features: string[]) => void
+  setLayers?: (layers: unknown[]) => void
+}
+
+/** 底图切换只依赖官方 TileLayer 系列与 `setLayers`；任何一步不可用都返回 false。 */
+export type BaseMode = 'standard' | 'satellite'
+
+interface TileCtor {
+  new (opts?: Record<string, unknown>): unknown
+}
+
+export function createBaseLayerController(amap: unknown, map: MapLike): {
+  mode: () => BaseMode
+  setMode: (mode: BaseMode) => boolean
+  destroy: () => void
+} | null {
+  const tile = (amap as { TileLayer?: TileCtor & { Satellite?: TileCtor; RoadNet?: TileCtor } } | null)?.TileLayer
+  if (!tile || typeof map.setLayers !== 'function') return null
+  let layers: unknown[] = []
+  let current: BaseMode = 'standard'
+
+  const clear = (): void => {
+    for (const layer of layers) {
+      const destroy = (layer as { destroy?: () => void }).destroy
+      if (typeof destroy === 'function') destroy.call(layer)
+    }
+    layers = []
+  }
+
+  return {
+    mode: () => current,
+    setMode(mode): boolean {
+      try {
+        clear()
+        if (mode === 'satellite' && typeof tile.Satellite === 'function') {
+          layers.push(new tile.Satellite({ zIndex: 1 }))
+          /* 卫星影像不带道路标注，叠一层官方路网保证「能认路」。 */
+          if (typeof tile.RoadNet === 'function') layers.push(new tile.RoadNet({ zIndex: 2, opacity: 0.8 }))
+        } else {
+          layers.push(new tile({ zIndex: 1 }))
+        }
+        map.setLayers!(layers)
+        current = mode
+        return true
+      } catch {
+        clear()
+        return false
+      }
+    },
+    destroy(): void {
+      clear()
+      current = 'standard'
+    },
+  }
 }
 
 /** 能挂图层的宿主：路况图层只依赖 add/remove 两个官方方法。 */

@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { evaluateBatch } from '@/domain/site/batch'
 import { validateCost } from '@/domain/site/cost'
-import { MALL_LIMITS, SITE_BUDGET } from '@/domain/site/constants'
+import { CITY_LABEL, MALL_LIMITS, SITE_BUDGET } from '@/domain/site/constants'
 import { demoTask, normalizeDemoClock, normalizeDemoLocale } from '@/domain/site/fixtures'
 import { evaluateTask } from '@/domain/site/task-clock'
 import { assertTaskScope } from '@/domain/site/route-task'
@@ -172,7 +172,11 @@ export const useTaskStore = defineStore('task', () => {
     persist()
   }
 
-  async function collect(taskId: string, candidateId: string): Promise<CollectResult> {
+  async function collect(
+    taskId: string,
+    candidateId: string,
+    onProgress?: (info: { calls: number; budget: number }) => void,
+  ): Promise<CollectResult> {
     const task = tasks.value.find((item) => item.id === taskId)
     const candidate = task?.candidates.find((item) => item.id === candidateId)
     if (!task || !candidate) throw new Error(tt('domain.store.taskMissing'))
@@ -192,7 +196,12 @@ export const useTaskStore = defineStore('task', () => {
     task.status = 'collecting'
     persist()
     try {
-      const result = await collectLive(candidate, task.taskType, task.category, { budgetPerSite: SITE_BUDGET })
+      const result = await collectLive(candidate, task.taskType, task.category, {
+        budgetPerSite: SITE_BUDGET,
+        /* 城市是任务参数：不把「长沙」写死进采集链，换城市只改任务数据。 */
+        city: CITY_LABEL[task.city],
+        onProgress,
+      })
       task.candidates = task.candidates.map((item) =>
         item.id === candidateId ? { ...item, steps: result.steps } : item,
       )

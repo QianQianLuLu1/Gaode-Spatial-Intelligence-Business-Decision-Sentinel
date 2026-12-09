@@ -6,16 +6,21 @@ import WorkbenchView from '@/views/WorkbenchView.vue'
 import ReportView from '@/views/ReportView.vue'
 
 const push = vi.hoisted(() => vi.fn())
+/* 深链测试要能改 query：路由状态抽成可变对象，默认空路由保持其余用例不变。 */
+const routeState = vi.hoisted(() => ({
+  query: {} as Record<string, unknown>,
+  hash: '',
+}))
 const message = vi.hoisted(() => ({
   warning: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
 }))
 
-/* 视图层已引入 useRoute（?evidence= 双向锚点）；mock 保留真实模块其余导出，只固定 push 与空路由态。 */
+/* 视图层已引入 useRoute（?evidence= 双向锚点）；mock 保留真实模块其余导出，只固定 push 与路由态。 */
 vi.mock('vue-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-router')>()
-  return { ...actual, useRouter: () => ({ push }), useRoute: () => ({ query: {}, hash: '' }) }
+  return { ...actual, useRouter: () => ({ push }), useRoute: () => routeState }
 })
 vi.mock('element-plus', async (importOriginal) => {
   const actual = await importOriginal<typeof import('element-plus')>()
@@ -27,7 +32,8 @@ const stubs = {
   ElButton: { template: '<button type="button" v-bind="$attrs"><slot /></button>' },
   ElDialog: { template: '<div><slot /><slot name="footer" /></div>' },
   ElInput: { template: '<input />' },
-  MapPanel: true,
+  /* MapPanel 是 defineAsyncComponent：保留 prop 声明才能断言深链传值。 */
+  MapPanel: { name: 'MapPanel', props: ['layers', 'pitch', 'focus'], template: '<div class="map-stub" />' },
   BudgetBar: true,
   EvidenceDrawer: true,
 }
@@ -43,6 +49,8 @@ describe('workbench flow', () => {
   beforeEach(() => {
     push.mockClear()
     message.warning.mockClear()
+    routeState.query = {}
+    routeState.hash = ''
   })
 
   it('展示三候选并可切换，默认选中 A（可谈）', async () => {
@@ -94,6 +102,70 @@ describe('workbench flow', () => {
     await button?.trigger('click')
     expect(collect).not.toHaveBeenCalled()
     expect(message.warning).toHaveBeenCalled()
+  })
+
+  it('深链 ?candidate=&layer=&pitch= 直接摆到指定候选、单层与俯仰', async () => {
+    const store = seed()
+    const task = store.tasks[0]
+    routeState.query = { candidate: task.candidates[1].id, layer: 'heat', pitch: '45' }
+    const wrapper = mount(WorkbenchView, {
+      props: { id: task.id },
+      global: { stubs },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.candidate-tab.active').text()).toContain(task.candidates[1].name)
+    const map = wrapper.findComponent({ name: 'MapPanel' })
+    expect(map.props('layers')).toEqual({ poi: false, heat: true, prism: false, path: false })
+    expect(map.props('pitch')).toBe(45)
+  })
+
+  it('深链非法参数一律忽略：回到默认候选与默认图层', async () => {
+    const store = seed()
+    const task = store.tasks[0]
+    routeState.query = { candidate: 'no-such-candidate', layer: 'volcano', pitch: '999' }
+    const wrapper = mount(WorkbenchView, {
+      props: { id: task.id },
+      global: { stubs },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.candidate-tab.active').text()).toContain(task.candidates[0].name)
+    const map = wrapper.findComponent({ name: 'MapPanel' })
+    expect(map.props('layers')).toBeNull()
+    expect(map.props('pitch')).toBeNull()
+  })
+
+  it('≥1280px 证据栏常驻，<1280px 默认滑出（收起）', async () => {
+    const store = seed()
+    const task = store.tasks[0]
+    const originalMatch = window.matchMedia
+    const stubMatch = (matches: boolean) => {
+      window.matchMedia = ((query: string) => ({
+        matches,
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      })) as unknown as typeof window.matchMedia
+    }
+
+    try {
+      stubMatch(true)
+      const wide = mount(WorkbenchView, { props: { id: task.id }, global: { stubs } })
+      await flushPromises()
+      expect(wide.findAllComponents({ name: 'EvidenceDrawer' })).toHaveLength(1)
+      wide.unmount()
+
+      stubMatch(false)
+      const narrow = mount(WorkbenchView, { props: { id: task.id }, global: { stubs } })
+      await flushPromises()
+      expect(narrow.findAllComponents({ name: 'EvidenceDrawer' })).toHaveLength(0)
+      narrow.unmount()
+    } finally {
+      window.matchMedia = originalMatch
+    }
   })
 })
 

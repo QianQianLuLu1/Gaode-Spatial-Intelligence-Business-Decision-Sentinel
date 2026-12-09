@@ -32,7 +32,7 @@ const percent = computed(() => Math.min(100, Math.round((props.calls / Math.max(
 .budget-line {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--muted);
 }
 </style>

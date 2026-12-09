@@ -277,7 +277,7 @@ function reset() {
   border-radius: 10px;
   padding: 12px;
   margin-bottom: 10px;
-  background: #fafbf9;
+  background: var(--color-background-softest);
 }
 
 .candidate-title {

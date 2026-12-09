@@ -69,6 +69,8 @@ export interface PoiSearchQuery {
   city?: string
   pageIndex?: number
   pageSize?: number
+  /** 六位分类码；只做分类收窄，不影响关键词本身。 */
+  typecode?: string
 }
 
 export interface PoiSearchOutcome {
@@ -147,6 +149,8 @@ export async function searchPoi(
         panel: false,
         extensions: 'all',
       }
+      /* 分类码只在调用方显式给出时下发：写错码会把「0 家」变成假结论。 */
+      if (query.typecode && /^\d{6}$/.test(query.typecode)) searchOptions.type = query.typecode
       if (canUseMap) {
         searchOptions.map = options.map
         searchOptions.autoFitView = options.autoFitView === true

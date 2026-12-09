@@ -61,4 +61,19 @@ describe('地图面板图例', () => {
     expect(text).toContain('热力图（0 点）')
     expect(wrapper.text()).toContain('坐标列表模式')
   })
+
+  it('图例行可点并发出图层聚焦；说明行不可点', async () => {
+    const wrapper = mount(MapPanel, {
+      props: { candidates: [candidate], selectedId: null, verdicts: { c1: 'drop' } },
+    })
+    await flushPromises()
+    const row = wrapper.find('.map-legend li[data-kind="competition"]')
+    expect(row.classes()).toContain('clickable')
+    expect(row.attributes('tabindex')).toBe('0')
+    await row.trigger('click')
+    expect(wrapper.emitted('focus-layer')).toEqual([['poi']])
+    const note = wrapper.find('.map-legend .legend-note')
+    expect(note.classes()).not.toContain('clickable')
+    expect(note.attributes('role')).toBeUndefined()
+  })
 })

@@ -14,9 +14,12 @@ import { getLoca } from './loader'
  * - 没数据的图层**不创建**（不是创建空图层），状态如实记为 NO_DATA；
  * - 客流类指标只能标成「代理」，本模块只画点位密度，不产出客流结论。
  */
-export type LocaLayerId = 'poi' | 'heat' | 'prism' | 'path'
+export type LocaLayerId = 'poi' | 'heat' | 'prism' | 'path' | 'grid' | 'district' | 'link'
 
-export type LocaLayerReason = 'OK' | 'NO_DATA' | 'NO_LOCA' | 'PITCH_LOW' | 'LAYER_FAILED'
+/** 图层全集：图层面板与统计按此顺序展开，新增图层只改这一处。 */
+export const LOCA_LAYER_IDS: readonly LocaLayerId[] = ['poi', 'heat', 'prism', 'path', 'grid', 'district', 'link']
+
+export type LocaLayerReason = 'OK' | 'NO_DATA' | 'NO_LOCA' | 'PITCH_LOW' | 'LAYER_FAILED' | 'SIMPLIFIED'
 
 export interface LocaLayerStat {
   id: LocaLayerId
@@ -118,6 +121,87 @@ export function pathFeatures(candidates: CandidateSite[]): { collection: Feature
   return { collection: { type: 'FeatureCollection', features }, dataMode: mode }
 }
 
+/**
+ * 点位 → 网格密度块：把每个 POI 落到约 160m 的格子里计数，格子高 = 该格 POI 数。
+ * 网格只反映「点位密度」，不是客流；为空的格子不画（避免整片假热区）。
+ */
+export function gridFeatures(collection: FeatureCollection): { collection: FeatureCollection; cells: number } {
+  const CELL = 0.0016
+  const counts = new Map<string, number>()
+  for (const feature of collection.features) {
+    const coordinates = feature.geometry.coordinates
+    if (!Array.isArray(coordinates)) continue
+    const lng = Number(coordinates[0])
+    const lat = Number(coordinates[1])
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue
+    const key = `${Math.floor(lng / CELL)}:${Math.floor(lat / CELL)}`
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  const features: GeoFeature[] = []
+  for (const [key, count] of counts) {
+    const [ix, iy] = key.split(':').map(Number)
+    const west = ix * CELL
+    const south = iy * CELL
+    features.push({
+      type: 'Feature',
+      properties: { count, name: `${count} 个点位` },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [[[west, south], [west + CELL, south], [west + CELL, south + CELL], [west, south + CELL], [west, south]]],
+      },
+    })
+  }
+  return { collection: { type: 'FeatureCollection', features }, cells: features.length }
+}
+
+/** 证据里记录为 Polygon 的面（商圈范围/行政区边界）→ 面图层要素。 */
+export function districtFeatures(candidates: CandidateSite[]): { collection: FeatureCollection; dataMode: DataMode } {
+  const features: GeoFeature[] = []
+  let mode: DataMode = 'realtime'
+  for (const candidate of candidates) {
+    for (const step of candidate.steps) {
+      for (const evidence of step.evidence) {
+        if (evidence.dataMode === 'frozen-sample') mode = 'frozen-sample'
+        const geometry = evidence.geometry
+        if (!geometry || geometry.type !== 'Polygon') continue
+        const rings = geometry.coordinates
+        if (!Array.isArray(rings) || !rings.length) continue
+        features.push({
+          type: 'Feature',
+          properties: { evidenceId: evidence.id, name: evidence.label },
+          geometry: { type: 'Polygon', coordinates: rings as Array<[number, number]>[] },
+        })
+      }
+    }
+  }
+  return { collection: { type: 'FeatureCollection', features }, dataMode: mode }
+}
+
+/**
+ * 候选 → 步行线起点 的连线（link）：只连接「真实走过」的线段，没有路径证据的候选不画。
+ * 用途是看清「候选与到达口的关系」，不是直线距离结论。
+ */
+export function linkFeatures(candidates: CandidateSite[]): { collection: FeatureCollection; dataMode: DataMode } {
+  const features: GeoFeature[] = []
+  let mode: DataMode = 'realtime'
+  const paths = pathFeatures(candidates)
+  for (const candidate of candidates) {
+    if (!isLngLat(candidate.lngLat)) continue
+    const line = paths.collection.features.find((feature) => feature.properties?.candidateId === candidate.id)
+    const coordinates = line?.geometry.coordinates
+    if (!Array.isArray(coordinates) || !coordinates.length) continue
+    const start = coordinates[0]
+    if (!Array.isArray(start)) continue
+    features.push({
+      type: 'Feature',
+      properties: { candidateId: candidate.id, name: candidate.name },
+      geometry: { type: 'LineString', coordinates: [[candidate.lngLat[0], candidate.lngLat[1]], [Number(start[0]), Number(start[1])]] },
+    })
+  }
+  if (paths.dataMode === 'frozen-sample') mode = 'frozen-sample'
+  return { collection: { type: 'FeatureCollection', features }, dataMode: mode }
+}
+
 /** 候选评分 → 柱状层要素；高度 = 评分归一（10 分制）× 40m，评分缺失的候选不画柱。 */
 export function prismFeatures(
   candidates: CandidateSite[],
@@ -148,13 +232,36 @@ export function evidenceMode(evidenceList: Evidence[]): DataMode {
   return evidenceList.some((evidence) => evidence.dataMode === 'realtime') ? 'realtime' : 'frozen-sample'
 }
 
+/** 等距抽样到 limit 条以内（保序），用于超阈值点位的真降采样。 */
+export function sampleFeatures(collection: FeatureCollection, limit: number): FeatureCollection {
+  const total = collection.features.length
+  if (total <= limit || limit <= 0) return collection
+  const stride = Math.ceil(total / limit)
+  const features: GeoFeature[] = []
+  for (let index = 0; index < total; index += stride) features.push(collection.features[index])
+  return { type: 'FeatureCollection', features }
+}
+
 interface LocaLayerLike {
   setSource: (source: unknown) => void
   setStyle: (style: Record<string, unknown>) => void
   show: () => void
   hide: () => void
+  addAnimate?: (opts: Record<string, unknown>) => void
   queryFeature?: (pixel: [number, number]) => unknown
   destroy?: () => void
+}
+
+/** 柱体呼吸动画：只做高度缩放，不改数据；官方 addAnimate 各版本参数有差异，
+ *  失败就当作「无动画」并记事件，绝不让动画异常影响图层本身。 */
+function animatePrism(layer: LocaLayerLike): void {
+  if (typeof layer.addAnimate !== 'function') return
+  try {
+    layer.addAnimate({ key: 'height', value: [0.9, 1.1], duration: 3000, easing: 'Linear', loop: true })
+    recordGeEvent('loca-animate', { layer: 'prism', ok: 1 })
+  } catch {
+    recordGeEvent('loca-animate', { layer: 'prism', ok: 0 })
+  }
 }
 
 interface LocaContainerLike {
@@ -205,7 +312,8 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
     typeof Loca.PointLayer !== 'function' ||
     typeof Loca.HeatMapLayer !== 'function' ||
     typeof Loca.PrismLayer !== 'function' ||
-    typeof Loca.LineLayer !== 'function'
+    typeof Loca.LineLayer !== 'function' ||
+    typeof Loca.PolygonLayer !== 'function'
   ) {
     return null
   }
@@ -236,6 +344,7 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
       const source = new Loca.GeoJSONSource({ data: collection }) as LocaSourceLike
       layer.setSource(source)
       applyStyle(id, layer)
+      if (id === 'prism') animatePrism(layer)
       container?.add(layer)
       slots.set(id, {
         id,
@@ -272,6 +381,15 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
     if (id === 'poi') return new Loca.PointLayer({ zIndex: 110, visible: true, zooms: [2, 20] }) as LocaLayerLike
     if (id === 'heat') return new Loca.HeatMapLayer({ zIndex: 100, visible: true, depth: false, zooms: [2, 20] }) as LocaLayerLike
     if (id === 'prism') return new Loca.PrismLayer({ zIndex: 105, visible: true, zooms: [2, 20] }) as LocaLayerLike
+    /* 网格/行政面都用官方 PolygonLayer（GridLayer、DistrictLayer 在 2.0 参考手册里没有
+       已核实的构造契约，按 PolygonLayer 画同一份几何，接口只依赖已验证类）。 */
+    if (id === 'grid') {
+      return new Loca.PolygonLayer({ zIndex: 95, visible: true, zooms: [2, 20], opacity: 0.75, depth: true }) as LocaLayerLike
+    }
+    if (id === 'district') {
+      return new Loca.PolygonLayer({ zIndex: 90, visible: true, zooms: [2, 20], opacity: 0.35, depth: false }) as LocaLayerLike
+    }
+    if (id === 'link') return new Loca.LineLayer({ zIndex: 118, visible: true, zooms: [2, 20] }) as LocaLayerLike
     return new Loca.LineLayer({ zIndex: 120, visible: true, zooms: [2, 20] }) as LocaLayerLike
   }
 
@@ -299,6 +417,24 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
       })
       return
     }
+    if (id === 'grid') {
+      layer.setStyle({
+        topColor: '#2a9d8f',
+        sideTopColor: '#48b8d0',
+        sideBottomColor: '#2a9d8f',
+        altitude: 0,
+        height: (_index: number, feature: unknown) => Math.min(40, 4 + Number(readProperties(feature)?.count ?? 1) * 4),
+      })
+      return
+    }
+    if (id === 'district') {
+      layer.setStyle({ topColor: '#48b8d0', sideTopColor: '#48b8d0', sideBottomColor: '#48b8d0', altitude: 0, height: 0 })
+      return
+    }
+    if (id === 'link') {
+      layer.setStyle({ color: '#c1443c', lineWidth: 2, dash: [10, 6], borderWidth: 0, altitude: 0 })
+      return
+    }
     layer.setStyle({ color: '#48b8d0', lineWidth: 4, borderColor: '#ffffff', borderWidth: 1, altitude: 0 })
   }
 
@@ -311,15 +447,34 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
 
   const controller: LocaEvidenceController = {
     update(candidates, view): void {
-      const poi = poiFeatures(candidates)
+      const raw = poiFeatures(candidates)
+      /* 超过阈值不再「画全量但记一笔」：按等距抽样真降采样，图层状态标 SIMPLIFIED，
+         用户在图层面板看到的要素数就是实际绘制数。 */
+      const simplified = raw.collection.features.length > POINT_SIMPLIFIER_THRESHOLD
+      const poi = simplified
+        ? { collection: sampleFeatures(raw.collection, POINT_SIMPLIFIER_THRESHOLD), dataMode: raw.dataMode }
+        : raw
       const heat = poi.collection
       lastPoi = poi.collection.features.map((feature) => feature.geometry.coordinates as [number, number])
       const prism = prismFeatures(candidates, view.scores)
       const path = pathFeatures(candidates)
+      const grid = gridFeatures(poi.collection)
+      const district = districtFeatures(candidates)
+      const link = linkFeatures(candidates)
       ensureLayer('poi', poi.collection, poi.dataMode)
       ensureLayer('heat', heat, poi.dataMode)
       ensureLayer('prism', prism.collection, 'realtime')
       ensureLayer('path', path.collection, path.dataMode)
+      ensureLayer('grid', grid.collection, poi.dataMode)
+      ensureLayer('district', district.collection, district.dataMode)
+      ensureLayer('link', link.collection, link.dataMode)
+
+      if (simplified) {
+        for (const id of ['poi', 'heat', 'grid'] as const) {
+          const slot = slots.get(id)
+          if (slot && slot.features > 0) slot.reason = 'SIMPLIFIED'
+        }
+      }
 
       /* 柱状层只在 3D 俯视角度有效；低于阈值隐藏而不是画成扁片误导判读。 */
       const prismSlot = slots.get('prism')
@@ -336,8 +491,11 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
         heat: heat.features.length,
         prism: prism.collection.features.length,
         path: path.collection.features.length,
+        grid: grid.cells,
+        district: district.collection.features.length,
+        link: link.collection.features.length,
         pitch: Math.round(view.pitch),
-        simplified: poi.collection.features.length > POINT_SIMPLIFIER_THRESHOLD ? 1 : 0,
+        simplified: simplified ? 1 : 0,
       })
     },
     setVisible(id, visible): void {
@@ -351,8 +509,7 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
       return slots.get(id)?.visible ?? false
     },
     stats(): LocaLayerStat[] {
-      const ids: LocaLayerId[] = ['poi', 'heat', 'prism', 'path']
-      return ids.map((id) => {
+      return LOCA_LAYER_IDS.map((id) => {
         const slot = slots.get(id)
         if (slot) {
           return {
@@ -374,7 +531,7 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
     },
     pick(pixel): LocaPickResult | null {
       /* queryFeature 是官方唯一拾取入口；按视觉层次从上往下问，先命中先返回。 */
-      const order: LocaLayerId[] = ['prism', 'poi', 'path']
+      const order: LocaLayerId[] = ['prism', 'poi', 'path', 'link']
       for (const id of order) {
         const slot = slots.get(id)
         if (!slot || !slot.visible || typeof slot.layer.queryFeature !== 'function') continue
@@ -396,7 +553,7 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
       return null
     },
     debugPick(pixel): Array<{ id: LocaLayerId; hasMethod: boolean; rawType: string; keys: string[] }> {
-      const order: LocaLayerId[] = ['prism', 'poi', 'path']
+      const order: LocaLayerId[] = ['prism', 'poi', 'path', 'link']
       return order.map((id) => {
         const slot = slots.get(id)
         if (!slot || typeof slot.layer.queryFeature !== 'function') {

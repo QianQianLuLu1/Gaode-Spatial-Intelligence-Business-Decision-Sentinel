@@ -19,6 +19,24 @@ export interface PoiFact {
   address?: string
   /** 直线距离（米），上游给了才填。 */
   distanceM?: number
+  /** 六位分类码（如 050500 咖啡厅）；高德分类体系的机器可读口径。 */
+  typecode?: string
+  /** 行政区划码。 */
+  adcode?: string
+  /** 标签串拆成数组，便于逐条展示。 */
+  tag?: string[]
+  /** 电话；`tel` 顶层与 `biz_ext.tel` 两处都可能出现。 */
+  tel?: string
+  /** 照片 url，最多 3 张。 */
+  photos?: string[]
+  /** 评分 0–5；脏值（"N/A" / 负数 / 超界）一律丢弃，不写 0。 */
+  rating?: number
+  /** 人均消费（元），脏值同样丢弃。 */
+  cost?: number
+  /** 营业时间原文。 */
+  openTime?: string
+  /** 高德细分类串（biz_type）。 */
+  bizType?: string
   source: PoiSource
   dataMode: DataMode
   capturedAt: string | null
@@ -72,14 +90,83 @@ function parseDistance(value: unknown): number | undefined {
   return Number.isFinite(num) && num >= 0 ? num : undefined
 }
 
-/** REST `place/around` 单条 → 事实；缺坐标直接丢弃（与旧 poiSummaries 口径一致）。 */
-export function normalizeRestPoi(raw: unknown, capturedAt: string | null = null): PoiFact | null {
+/** 区间校验：越界或非数字一律当缺失，宁可少一个字段也不写错值。 */
+function parseInRange(value: unknown, min: number, max: number): number | undefined {
+  const num = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN
+  if (!Number.isFinite(num) || num < min || num > max) return undefined
+  return num
+}
+
+function parseTags(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : typeof value === 'string' ? value.split(/[,，;；]/) : []
+  const tags: string[] = []
+  for (const item of raw) {
+    const text = asText(item)
+    if (text && !tags.includes(text)) tags.push(text)
+  }
+  return tags
+}
+
+function parsePhotos(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const urls: string[] = []
+  for (const item of value) {
+    const url =
+      typeof item === 'string'
+        ? asText(item)
+        : item && typeof item === 'object'
+          ? asText((item as { url?: unknown }).url)
+          : ''
+    if (url && urls.length < 3 && !urls.includes(url)) urls.push(url)
+  }
+  return urls
+}
+
+interface BizExtFacts {
+  rating?: number
+  cost?: number
+  openTime?: string
+  tel?: string
+}
+
+/** `biz_ext` 是对象才解析；null / 字符串 / 数组一律当没有，不构造空壳。 */
+function parseBizExt(value: unknown): BizExtFacts {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const record = value as Record<string, unknown>
+  const rating = parseInRange(record.rating, 0, 5)
+  const cost = parseInRange(record.cost, 0, 10_000)
+  const openTime = asText(record.open_time)
+  const tel = asText(record.tel)
+  return {
+    ...(rating === undefined ? {} : { rating }),
+    ...(cost === undefined ? {} : { cost }),
+    ...(openTime ? { openTime } : {}),
+    ...(tel ? { tel } : {}),
+  }
+}
+
+/**
+ * 两条通道共用的字段解析：REST 与 PlaceSearch 的键名本就一致（location 形状由 parseLngLat 吸收），
+ * 分开写只会让 uid / tag / photos 的清洗规则各漂一份。
+ */
+function sharedPoi(
+  raw: unknown,
+  source: PoiSource,
+  capturedAt: string | null,
+): PoiFact | null {
   if (!raw || typeof raw !== 'object') return null
   const record = raw as Record<string, unknown>
   const lngLat = parseLngLat(record.location)
   if (!lngLat) return null
   const distanceM = parseDistance(record.distance)
   const address = asText(record.address)
+  const typecode = asText(record.typecode)
+  const adcode = asText(record.adcode)
+  const bizType = asText(record.biz_type)
+  const tags = parseTags(record.tag)
+  const photos = parsePhotos(record.photos)
+  const biz = parseBizExt(record.biz_ext)
+  const tel = asText(record.tel) || biz.tel || ''
   return {
     uid: asText(record.id),
     name: asText(record.name),
@@ -87,31 +174,29 @@ export function normalizeRestPoi(raw: unknown, capturedAt: string | null = null)
     lngLat,
     ...(address ? { address } : {}),
     ...(distanceM === undefined ? {} : { distanceM }),
-    source: 'rest',
+    ...(typecode ? { typecode } : {}),
+    ...(adcode ? { adcode } : {}),
+    ...(tags.length ? { tag: tags } : {}),
+    ...(tel ? { tel } : {}),
+    ...(photos.length ? { photos } : {}),
+    ...(biz.rating === undefined ? {} : { rating: biz.rating }),
+    ...(biz.cost === undefined ? {} : { cost: biz.cost }),
+    ...(biz.openTime ? { openTime: biz.openTime } : {}),
+    ...(bizType ? { bizType } : {}),
+    source,
     dataMode: 'realtime',
     capturedAt,
   }
 }
 
+/** REST `place/around` 单条 → 事实；缺坐标直接丢弃（与旧 poiSummaries 口径一致）。 */
+export function normalizeRestPoi(raw: unknown, capturedAt: string | null = null): PoiFact | null {
+  return sharedPoi(raw, 'rest', capturedAt)
+}
+
 /** PlaceSearch 回调里的 POI → 事实；`location` 多为 AMap.LngLat，故走同一解析器。 */
 export function normalizePlaceSearchPoi(raw: unknown, capturedAt: string | null = null): PoiFact | null {
-  if (!raw || typeof raw !== 'object') return null
-  const record = raw as Record<string, unknown>
-  const lngLat = parseLngLat(record.location)
-  if (!lngLat) return null
-  const distanceM = parseDistance(record.distance)
-  const address = asText(record.address)
-  return {
-    uid: asText(record.id),
-    name: asText(record.name),
-    type: asText(record.type),
-    lngLat,
-    ...(address ? { address } : {}),
-    ...(distanceM === undefined ? {} : { distanceM }),
-    source: 'placesearch',
-    dataMode: 'realtime',
-    capturedAt,
-  }
+  return sharedPoi(raw, 'placesearch', capturedAt)
 }
 
 export function normalizePoiList(
@@ -182,13 +267,24 @@ export function mergePoiFacts(
   return { facts: merged, conflicts }
 }
 
-/** 事实 → 证据摘要（域层只认 name/type/lngLat，uid/来源是可选的溯源标注）。 */
+/** 事实 → 证据摘要（域层只认 name/type/lngLat；其余字段只作溯源与下钻展示）。 */
 export function toEvidencePoi(fact: PoiFact): EvidencePoi {
   return {
     name: fact.name,
     type: fact.type,
     lngLat: fact.lngLat,
     ...(fact.uid ? { uid: fact.uid } : {}),
+    ...(fact.address ? { address: fact.address } : {}),
+    ...(fact.distanceM === undefined ? {} : { distanceM: fact.distanceM }),
+    ...(fact.typecode ? { typecode: fact.typecode } : {}),
+    ...(fact.adcode ? { adcode: fact.adcode } : {}),
+    ...(fact.tag ? { tag: fact.tag } : {}),
+    ...(fact.tel ? { tel: fact.tel } : {}),
+    ...(fact.photos ? { photos: fact.photos } : {}),
+    ...(fact.rating === undefined ? {} : { rating: fact.rating }),
+    ...(fact.cost === undefined ? {} : { cost: fact.cost }),
+    ...(fact.openTime ? { openTime: fact.openTime } : {}),
+    ...(fact.bizType ? { bizType: fact.bizType } : {}),
     sources: [fact.source],
   }
 }

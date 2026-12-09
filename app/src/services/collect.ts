@@ -16,6 +16,8 @@ import type {
   TaskType,
 } from '@/domain/site/types'
 import { AmapError, callAmapTool, type AmapToolResult } from './amap'
+import { detourRatio, parseStraightDistance } from './access'
+import { countCompetitors } from './competition'
 import { ClimateError, fetchFlood, fetchHeat } from './climate'
 import { normalizePoiList, parseLngLat, toEvidencePoi } from './poi-facts'
 
@@ -48,6 +50,10 @@ export interface CollectResult {
 interface CollectOptions {
   budgetPerSite?: number
   now?: Date
+  /** 城市名（高德 REST 的 `city` 参数口径）；缺省长沙，仅为兼容旧调用与单测。 */
+  city?: string
+  /** 每发起一次请求回调一次：UI 用它显示「采集 3/18」这类实数进度。 */
+  onProgress?: (info: { calls: number; budget: number }) => void
 }
 
 interface Hub {
@@ -153,8 +159,20 @@ function districtBoundary(data: unknown): { name: string; ring: Array<[number, n
   return { name, ring, adcode }
 }
 
-/** 高德天气实况：lives[0] 的 weather/temperature/reporttime，取不到返回 null。 */
-function weatherLive(data: unknown): { weather: string; temperature: string; reporttime: string } | null {
+/** 逆地理 AOI：regeocode.aois[0] 的名称与类型；纯道路点位没有 AOI 时返回 null。 */
+function aoiOf(data: unknown): { name: string; type: string } | null {
+  if (!data || typeof data !== 'object') return null
+  const regeocode = (data as { regeocode?: unknown }).regeocode
+  if (!regeocode || typeof regeocode !== 'object') return null
+  const aois = (regeocode as { aois?: unknown }).aois
+  if (!Array.isArray(aois) || aois.length === 0) return null
+  const first = aois[0] as { name?: unknown; type?: unknown }
+  const name = typeof first.name === 'string' ? first.name.trim() : ''
+  if (!name) return null
+  return { name, type: typeof first.type === 'string' ? first.type : '' }
+}
+
+/** 高德天气实况：lives[0] 的 weather/temperature/reporttime，取不到返回 null。 */function weatherLive(data: unknown): { weather: string; temperature: string; reporttime: string } | null {
   if (!data || typeof data !== 'object') return null
   const lives = (data as { lives?: unknown }).lives
   if (!Array.isArray(lives) || lives.length === 0) return null
@@ -228,6 +246,7 @@ export async function collectLive(
 ): Promise<CollectResult> {
   const now = options.now ?? new Date()
   const budget = options.budgetPerSite ?? SITE_BUDGET
+  const cityName = (options.city ?? '').trim() || '长沙'
   const steps = routeTask(taskType)
   const notes: string[] = []
   const notesEn: string[] = []
@@ -245,6 +264,8 @@ export async function collectLive(
       throw new BudgetExceededError(budget)
     }
     calls += 1
+    /* 进度按真实请求数走：不按步骤猜，免得「第 3 步」与实际第几次调用对不上。 */
+    options.onProgress?.({ calls, budget })
     return callAmapTool<T>(tool, args)
   }
 
@@ -291,7 +312,7 @@ export async function collectLive(
   let anchorDistrict: string | null = null
   try {
     const location = `${base.lngLat[0]},${base.lngLat[1]}`
-    const geo = await call('maps_geo', { address: `${base.address || base.name}`, city: '长沙' })
+    const geo = await call('maps_geo', { address: `${base.address || base.name}`, city: cityName })
     const point = geoPoint(geo.data)
     if (!point) {
       setStep(steps, 'anchor', 'unknown', bi('domain.collect.anchorNoGeo'))
@@ -319,7 +340,7 @@ export async function collectLive(
       const metro = await call('maps_around_search', { keywords: '地铁站', location, radius: String(ACCESS.hubRadius) })
       const poi = firstPoi(metro.data)
       if (poi) {
-        const hubGeo = await call('maps_geo', { address: `${poi.name} 长沙`, city: '长沙' })
+        const hubGeo = await call('maps_geo', { address: `${poi.name} ${cityName}`, city: cityName })
         const hubPoint = geoPoint(hubGeo.data)
         if (hubPoint) hub = { name: poi.name, nameEn: poi.nameEn, location: hubPoint.location }
         anchorEvidence.push(
@@ -384,7 +405,7 @@ export async function collectLive(
 
       if (mallName) {
         /* MCP 的 around_search 归一化结果不带坐标，父级商场用地理编码拿精确点位。 */
-        const geo = await call('maps_geo', { address: `${mallName} 长沙`, city: '长沙' })
+        const geo = await call('maps_geo', { address: `${mallName} ${cityName}`, city: cityName })
         const point = geoPoint(geo.data)
         if (point) {
           mallLocation = point.location
@@ -406,7 +427,7 @@ export async function collectLive(
           if (poi.location) {
             mallLocation = poi.location
           } else {
-            const geo = await call('maps_geo', { address: `${poi.name} 长沙`, city: '长沙' })
+            const geo = await call('maps_geo', { address: `${poi.name} ${cityName}`, city: cityName })
             const point = geoPoint(geo.data)
             if (point) {
               mallLocation = point.location
@@ -524,10 +545,46 @@ export async function collectLive(
       }
     }
     try {
+      /* 逆地理 AOI：给「商圈」一个真实面名（如「××广场」），比行政区边界更贴近门店所在街区。 */
+      let aoiEvidence: Evidence | null = null
+      try {
+        const regeo = await call<unknown>('maps_regeocode', { location, radius: 300 })
+        const aoi = aoiOf(regeo.data)
+        if (aoi) {
+          aoiEvidence = evidenceOf(
+            'trade_area',
+            'maps_regeocode',
+            {
+              zh: translate('zh', 'domain.collect.regeoEvidence', { name: aoi.name, type: aoi.type }),
+              en: translate('en', 'domain.collect.regeoEvidence', { name: aoi.name, type: aoi.type }),
+            },
+            regeo,
+            { type: 'Point', coordinates: [base.lngLat[0], base.lngLat[1]] },
+          )
+        } else {
+          note(
+            translate('zh', 'domain.collect.regeoEmpty', { name: base.name }),
+            translate('en', 'domain.collect.regeoEmpty', { name: base.nameEn || base.name }),
+          )
+        }
+      } catch (err) {
+        const reason = reasonOf(err, bi('domain.collect.failSearch'))
+        note(
+          translate('zh', 'domain.collect.regeoNote', { name: base.name, reason: reason.zh }),
+          translate('en', 'domain.collect.regeoNote', { name: base.nameEn || base.name, reason: reason.en }),
+        )
+      }
+
       const malls = await call('maps_around_search', { keywords: '商场', location, radius: String(TRADE_AREA.radius) })
       const count = poiCount(malls.data)
       if (count === null) {
-        setStep(steps, 'trade_area', 'unknown', bi('domain.collect.tradeNoReturn'), boundaryEvidence ? [boundaryEvidence] : [])
+        setStep(
+          steps,
+          'trade_area',
+          'unknown',
+          bi('domain.collect.tradeNoReturn'),
+          [...(boundaryEvidence ? [boundaryEvidence] : []), ...(aoiEvidence ? [aoiEvidence] : [])],
+        )
       } else {
         setStep(
           steps,
@@ -536,6 +593,7 @@ export async function collectLive(
           count > 0 ? bi('domain.collect.tradeCount', { count }) : bi('domain.collect.tradeZero'),
           [
             ...(boundaryEvidence ? [boundaryEvidence] : []),
+            ...(aoiEvidence ? [aoiEvidence] : []),
             evidenceOf(
               'trade_area',
               'maps_around_search',
@@ -551,10 +609,16 @@ export async function collectLive(
       }
     } catch (err) {
       const reason = reasonOf(err, bi('domain.collect.failSearch'))
-      setStep(steps, 'trade_area', 'unknown', {
-        zh: translate('zh', 'domain.collect.tradeFail', { reason: reason.zh }),
-        en: translate('en', 'domain.collect.tradeFail', { reason: reason.en }),
-      }, boundaryEvidence ? [boundaryEvidence] : [])
+      setStep(
+        steps,
+        'trade_area',
+        'unknown',
+        {
+          zh: translate('zh', 'domain.collect.tradeFail', { reason: reason.zh }),
+          en: translate('en', 'domain.collect.tradeFail', { reason: reason.en }),
+        },
+        boundaryEvidence ? [boundaryEvidence] : [],
+      )
       note(
         translate('zh', 'domain.collect.tradeNote', { name: base.name, reason: reason.zh }),
         translate('en', 'domain.collect.tradeNote', { name: base.nameEn || base.name, reason: reason.en }),
@@ -562,51 +626,146 @@ export async function collectLive(
     }
   }
 
-  /* ── 竞争：1,000 m 内同类门店密度 ── */
+  /* ── 竞争：1,000 m 内同类门店密度（分页累加 + uid 去重，穷不尽时标下界） ── */
   try {
-    const location = `${base.lngLat[0]},${base.lngLat[1]}`
-    const keyword = category === 'tea' ? '茶饮' : '咖啡'
-    const keywordEn = translate('en', `domain.category.${category}`)
-    const competition = await call('maps_around_search', {
-      keywords: keyword,
-      location,
-      radius: String(COMPETITION.radius),
+    /* 记录最近一页的取数时刻/模式：TypeScript 不跟踪闭包内的赋值，故用数组承接。 */
+    const fetchedPages: AmapToolResult<unknown>[] = []
+    const counter = await countCompetitors(
+      {
+        location,
+        keywords: COMPETITION.keywords[category],
+        types: COMPETITION.types[category],
+        radius: COMPETITION.radius,
+        pageSize: COMPETITION.pageSize,
+        maxPages: COMPETITION.maxPages,
+      },
+      async (keyword, pageNum, pageSize, types) => {
+        const page = await call<unknown>('maps_around_search', {
+          keywords: keyword,
+          location,
+          radius: String(COMPETITION.radius),
+          page_num: pageNum,
+          page_size: pageSize,
+          ...(types ? { types } : {}),
+        })
+        fetchedPages.push(page)
+        return page.data
+      },
+    )
+    const lastPage = fetchedPages[fetchedPages.length - 1] ?? null
+
+    const facts = normalizePoiList(counter.pois, 'rest')
+    const evidencePois = facts.map(toEvidencePoi)
+    const count = counter.count
+    const threshold = COMPETITION.thresholds[category]
+    const pageLimitZh = translate('zh', 'domain.collect.competitionPageLimit', {
+      pages: COMPETITION.maxPages,
+      size: COMPETITION.pageSize,
     })
-    const count = poiCount(competition.data)
-    if (count === null) {
-      setStep(steps, 'competition', 'unknown', bi('domain.collect.competitionNoReturn'))
-    } else {
-      const threshold = COMPETITION.thresholds[category]
-      const capped = count >= COMPETITION.pageCap
-      const countTextZh = capped ? translate('zh', 'domain.collect.competitionCapped', { cap: COMPETITION.pageCap }) : `${count}`
-      const countTextEn = capped ? translate('en', 'domain.collect.competitionCapped', { cap: COMPETITION.pageCap }) : `${count}`
-      const radiusLabel = COMPETITION.radius.toLocaleString('en-US')
-      const status: StepResult['status'] = count === 0 ? 'warn' : count <= threshold ? 'pass' : 'fail'
-      setStep(
-        steps,
-        'competition',
-        status,
-        count === 0
-          ? bi('domain.collect.competitionZero', { radius: radiusLabel })
+    const pageLimitEn = translate('en', 'domain.collect.competitionPageLimit', {
+      pages: COMPETITION.maxPages,
+      size: COMPETITION.pageSize,
+    })
+    /* 截断原因优先说上游事实（失败/未生效），没有具体原因时才说「取满页数上限」。 */
+    const reasonZh = counter.reason ?? pageLimitZh
+    const reasonEn = counter.reason ?? pageLimitEn
+    const keywordZh = counter.keywords.join(translate('zh', 'domain.listSeparator'))
+    const keywordEn = translate('en', `domain.category.${category}`)
+
+    const status: StepResult['status'] =
+      count === 0 ? 'warn' : count > threshold ? 'fail' : counter.truncated ? 'unknown' : 'pass'
+
+    /* 分类码生效（且没回退）时补一句口径，让人复算对得上；回退时由 note 交代，不写在这里。 */
+    const withTypeSuffix = (value: Bi): Bi =>
+      counter.fallback || !COMPETITION.types[category]
+        ? value
+        : {
+            zh: `${value.zh}${translate('zh', 'domain.collect.competitionTypeTag', { type: COMPETITION.types[category] })}`,
+            en: `${value.en}${translate('en', 'domain.collect.competitionTypeTag', { type: COMPETITION.types[category] })}`,
+          }
+
+    const summary: Bi =
+      count === 0
+        ? bi('domain.collect.competitionZero', { radius: COMPETITION.radius.toLocaleString('en-US') })
+        : counter.truncated
+          ? status === 'unknown'
+            ? {
+                zh: translate('zh', 'domain.collect.competitionLowerBoundUnknown', { count, reason: reasonZh }),
+                en: translate('en', 'domain.collect.competitionLowerBoundUnknown', { count, reason: reasonEn }),
+              }
+            : {
+                zh: translate('zh', 'domain.collect.competitionLowerBound', { count, reason: reasonZh, threshold }),
+                en: translate('en', 'domain.collect.competitionLowerBound', { count, reason: reasonEn, threshold }),
+              }
           : {
-              zh: translate('zh', 'domain.collect.competitionCount', { radius: radiusLabel, count: countTextZh, threshold }),
-              en: translate('en', 'domain.collect.competitionCount', { radius: radiusLabel, count: countTextEn, threshold }),
-            },
-        [
-          evidenceOf(
-            'competition',
-            'maps_around_search',
-            {
-              zh: translate('zh', 'domain.collect.competitionEvidence', { keyword, count: countTextZh }),
-              en: translate('en', 'domain.collect.competitionEvidence', { keyword: keywordEn, count: countTextEn }),
-            },
-            competition,
-            undefined,
-            false,
-            undefined,
-            poiSummaries(competition.data),
-          ),
-        ],
+              zh: translate('zh', 'domain.collect.competitionCount', {
+                radius: COMPETITION.radius.toLocaleString('en-US'),
+                count,
+                threshold,
+              }),
+              en: translate('en', 'domain.collect.competitionCount', {
+                radius: COMPETITION.radius.toLocaleString('en-US'),
+                count,
+                threshold,
+              }),
+            }
+
+    const evidence: Evidence = {
+      id: `${base.id}-competition-${calls}`,
+      stepId: 'competition',
+      source: translate('zh', 'domain.collect.sourceAmap'),
+      sourceEn: translate('en', 'domain.collect.sourceAmap'),
+      tool: 'maps_around_search',
+      label: translate('zh', 'domain.collect.competitionEvidence', {
+        keyword: keywordZh,
+        count: counter.truncated ? `≥${count}` : `${count}`,
+      }),
+      labelEn: translate('en', 'domain.collect.competitionEvidence', {
+        keyword: keywordEn,
+        count: counter.truncated ? `≥${count}` : `${count}`,
+      }),
+      asOf: lastPage?.fetchedAt || now.toISOString(),
+      dataMode: lastPage?.dataMode ?? 'realtime',
+      proxy: false,
+      pois: evidencePois,
+      /* 多页时单页 raw 已不是全集：哈希改按聚合结果算，才能真正校验「这份计数」没被改过。 */
+      payloadHash: hashPayload({
+        count,
+        truncated: counter.truncated,
+        pages: counter.pages,
+        keywords: counter.keywords,
+        uids: facts.map((fact) => fact.uid),
+      }),
+    }
+
+    setStep(steps, 'competition', status, withTypeSuffix(summary), [evidence])
+    const competitionStep = steps.find((item) => item.id === 'competition')
+    if (competitionStep) competitionStep.truncated = counter.truncated
+    if (counter.fallback) {
+      /* 分类码没返回时口径已换成纯关键词：这行必须留在说明里，否则用户按分类码复算会对不上。 */
+      note(
+        translate('zh', 'domain.collect.competitionTypeFallback', {
+          name: base.name,
+          type: COMPETITION.types[category],
+        }),
+        translate('en', 'domain.collect.competitionTypeFallback', {
+          name: base.nameEn || base.name,
+          type: COMPETITION.types[category],
+        }),
+      )
+    }
+    if (counter.truncated) {
+      note(
+        translate('zh', 'domain.collect.competitionTruncatedNote', {
+          name: base.name,
+          reason: reasonZh,
+          count,
+        }),
+        translate('en', 'domain.collect.competitionTruncatedNote', {
+          name: base.nameEn || base.name,
+          reason: reasonEn,
+          count,
+        }),
       )
     }
   } catch (err) {
@@ -637,6 +796,47 @@ export async function collectLive(
         const status: StepResult['status'] =
           metrics.distance <= 800 ? 'pass' : metrics.distance <= 1_200 ? 'warn' : 'fail'
         const minutes = Math.round(metrics.duration / 60)
+        /* 直线距离只作附加证据：步行绕行系数能区分「真的远」和「绕得远」，但阈值仍只看步行路线。 */
+        let straightEvidence: Evidence | null = null
+        try {
+          const straightResult = await call<unknown>('maps_distance', {
+            origins: `${base.lngLat[0]},${base.lngLat[1]}`,
+            destination: `${hub.location[0]},${hub.location[1]}`,
+            type: '1',
+          })
+          const straight = parseStraightDistance(straightResult.data)
+          if (straight) {
+            const ratio = detourRatio(metrics.distance, straight.distanceM)
+            straightEvidence = evidenceOf(
+              'access',
+              'maps_distance',
+              {
+                zh: translate('zh', 'domain.collect.distanceEvidence', {
+                  distance: Math.round(straight.distanceM),
+                  ratio: ratio ?? '—',
+                }),
+                en: translate('en', 'domain.collect.distanceEvidence', {
+                  distance: Math.round(straight.distanceM),
+                  ratio: ratio ?? '—',
+                }),
+              },
+              straightResult,
+              { type: 'LineString', coordinates: [base.lngLat, hub.location] },
+              true,
+            )
+          } else {
+            note(
+              translate('zh', 'domain.collect.distanceNote', { name: base.name, reason: '无有效结果' }),
+              translate('en', 'domain.collect.distanceNote', { name: base.nameEn || base.name, reason: 'no valid result' }),
+            )
+          }
+        } catch (err) {
+          const reason = reasonOf(err, bi('domain.collect.failRoute'))
+          note(
+            translate('zh', 'domain.collect.distanceNote', { name: base.name, reason: reason.zh }),
+            translate('en', 'domain.collect.distanceNote', { name: base.nameEn || base.name, reason: reason.en }),
+          )
+        }
         setStep(
           steps,
           'access',
@@ -664,6 +864,7 @@ export async function collectLive(
                 coordinates: [base.lngLat, hub.location],
               },
             ),
+            ...(straightEvidence ? [straightEvidence] : []),
           ],
         )
       }
@@ -772,7 +973,7 @@ export async function collectLive(
     /* 方案 B：高德天气实况作交叉验证附加证据，不改变高温评级状态；失败只记缺口。 */
     let weatherEvidence: Evidence | null = null
     try {
-      const weather = await call('maps_weather', { city: '长沙' })
+      const weather = await call('maps_weather', { city: cityName })
       const live = weatherLive(weather.data)
       if (live) {
         weatherEvidence = evidenceOf(

@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { nextTick, onMounted, ref } from 'vue'
 import { dataModeLabel, pick } from '@/domain/site/labels'
 import { useLocale } from '@/i18n/useLocale'
-import type { CandidateSite, StepResult } from '@/domain/site/types'
+import type { CandidateSite, EvidencePoi, StepResult } from '@/domain/site/types'
 
 /**
  * 证据抽屉三态（P1-2）：收起 `closed` / 浮层 `float` / 分屏 `split`。
@@ -17,6 +18,8 @@ const props = defineProps<{
   breadcrumb: string[]
   /** 地图图层拾取回写的聚焦要素（P1-3）：只展示来源，不改判定。 */
   focus?: { evidenceId: string | null; name: string | null } | null
+  /** ≥1280px 常驻：隐藏收起/浮层按钮，避免给出点不动的入口。 */
+  pinned?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -29,14 +32,48 @@ const emit = defineEmits<{
 
 const { locale, t } = useLocale()
 
+/* 打开即把焦点送进标题：键盘用户不用先摸一遍切换按钮才能读到证据。
+   关闭后的回焦由父视图负责（它才知道是哪个按钮打开的）。 */
+const titleRef = ref<HTMLElement | null>(null)
+onMounted(() => {
+  void nextTick(() => titleRef.value?.focus())
+})
+
 function geometryText(geometry: unknown): string {
   if (!geometry || typeof geometry !== 'object') return '—'
   return JSON.stringify(geometry)
 }
+
+/** 行摘要：只放三个最常用的数值，完整字段进展开区。 */
+function poiMeta(poi: EvidencePoi): string {
+  const parts: string[] = []
+  if (poi.rating !== undefined) parts.push(`★ ${poi.rating}`)
+  if (poi.cost !== undefined) parts.push(`¥ ${poi.cost}`)
+  if (poi.distanceM !== undefined) parts.push(`${poi.distanceM} m`)
+  return parts.join(' · ')
+}
+
+/**
+ * 单条 POI 的展开字段：有值才出行，**不用「—」占位**。
+ * 证据区宁缺不猜 —— 空白比一个假字段更能说明「上游没给」。
+ */
+function poiRows(poi: EvidencePoi): Array<{ label: string; value: string }> {
+  const rows: Array<{ label: string; value: string }> = []
+  if (poi.type) rows.push({ label: t('evidence.poiType'), value: poi.type })
+  if (poi.address) rows.push({ label: t('evidence.poiAddress'), value: poi.address })
+  if (poi.typecode) rows.push({ label: t('evidence.poiTypeCode'), value: poi.typecode })
+  if (poi.tag?.length) rows.push({ label: t('evidence.poiTag'), value: poi.tag.join(' · ') })
+  if (poi.rating !== undefined) rows.push({ label: t('evidence.poiRating'), value: String(poi.rating) })
+  if (poi.cost !== undefined) rows.push({ label: t('evidence.poiCost'), value: String(poi.cost) })
+  if (poi.openTime) rows.push({ label: t('evidence.poiOpenTime'), value: poi.openTime })
+  if (poi.tel) rows.push({ label: t('evidence.poiTel'), value: poi.tel })
+  if (poi.adcode) rows.push({ label: t('evidence.poiAdcode'), value: poi.adcode })
+  return rows
+}
 </script>
 
 <template>
-  <aside class="evidence-drawer" :class="mode" :aria-label="t('evidence.title')">
+  <aside class="evidence-drawer" :class="mode" :aria-labelledby="'evidence-drawer-title'">
     <header class="drawer-head">
       <nav class="breadcrumb" :aria-label="t('evidence.breadcrumb')">
         <span v-for="(crumb, index) in breadcrumb" :key="`${crumb}-${index}`">
@@ -46,7 +83,7 @@ function geometryText(geometry: unknown): string {
       <span v-if="focus?.name" class="focus-chip" :title="t('evidence.focusHint')">
         {{ t('evidence.focusChip') }} {{ focus.name }}
       </span>
-      <div class="drawer-modes">
+      <div v-if="!pinned" class="drawer-modes">
         <button type="button" class="mode-btn" :class="{ active: mode === 'float' }" @click="emit('float')">
           {{ t('evidence.modeFloat') }}
         </button>
@@ -57,7 +94,7 @@ function geometryText(geometry: unknown): string {
       </div>
     </header>
 
-    <h4 class="drawer-title">
+    <h4 id="evidence-drawer-title" ref="titleRef" class="drawer-title" tabindex="-1">
       {{
         step
           ? `${pick(candidate?.name, candidate?.nameEn, locale)} · ${pick(step.label, step.labelEn, locale)}`
@@ -100,6 +137,26 @@ function geometryText(geometry: unknown): string {
           <dd class="mono geometry">{{ geometryText(ev.geometry) }}</dd>
         </dl>
         <p v-if="ev.note" class="hint">{{ pick(ev.note, ev.noteEn, locale) }}</p>
+        <!-- 单条 POI 下钻：证据从「条数」变成可逐条核对的事实；只读展示，不改判定。 -->
+        <details v-if="ev.pois?.length" class="poi-facts">
+          <summary>{{ t('evidence.poisTitle', { count: ev.pois.length }) }}</summary>
+          <ul class="poi-facts-list">
+            <li v-for="(poi, index) in ev.pois" :key="poi.uid || `${poi.name}-${index}`">
+              <details class="poi-fact">
+                <summary>
+                  <span class="poi-fact-name">{{ poi.name || t('evidence.poiUnnamed') }}</span>
+                  <span v-if="poiMeta(poi)" class="poi-fact-meta">{{ poiMeta(poi) }}</span>
+                </summary>
+                <dl class="poi-fact-dl">
+                  <template v-for="row in poiRows(poi)" :key="row.label">
+                    <dt>{{ row.label }}</dt>
+                    <dd>{{ row.value }}</dd>
+                  </template>
+                </dl>
+              </details>
+            </li>
+          </ul>
+        </details>
         <!-- 反向锚定：证据 → 报告里引用它的段落（只跳转，不改判定）。 -->
         <button type="button" class="anchor-btn" @click="emit('open-report', ev.id)">
           {{ t('evidence.openReport') }}
@@ -114,9 +171,9 @@ function geometryText(geometry: unknown): string {
   font-size: 12px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #f1f6f4;
-  color: #1f8f5f;
-  border: 1px solid #cfe6da;
+  background: var(--color-primary-mute);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-line);
   margin-right: auto;
 }
 .evidence-drawer {
@@ -157,7 +214,7 @@ function geometryText(geometry: unknown): string {
   flex-wrap: wrap;
   gap: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-meta);
 }
 
 .sep {
@@ -174,9 +231,9 @@ function geometryText(geometry: unknown): string {
   padding: 3px 7px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--color-card);
   color: var(--ink);
-  font-size: 11px;
+  font-size: var(--text-meta);
   font-family: inherit;
   cursor: pointer;
 }
@@ -248,8 +305,56 @@ dd {
 .geometry {
   max-height: 90px;
   overflow: auto;
-  background: #f6f7f4;
+  background: var(--color-background-faint);
   padding: 4px 6px;
   border-radius: 4px;
+}
+
+.poi-facts {
+  margin-top: 6px;
+  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+  font-size: var(--text-meta);
+}
+
+.poi-facts summary {
+  cursor: pointer;
+  color: var(--accent);
+  min-height: 24px;
+}
+
+.poi-facts-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.poi-fact summary {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.poi-fact-name {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.poi-fact-meta {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.poi-fact-dl {
+  grid-template-columns: 72px 1fr;
+  margin: 2px 0 4px;
 }
 </style>

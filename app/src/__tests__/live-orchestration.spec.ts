@@ -99,6 +99,25 @@ function installFetch(mode: 'realtime' | 'fail' = 'realtime', floodMode: 'ok' | 
         },
       })
     }
+    if (url.pathname === '/v3/distance') {
+      return json({
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        results: [{ origin_id: '1', dest_id: '1', distance: '410', duration: '0' }],
+      })
+    }
+    if (url.pathname === '/v3/geocode/regeo') {
+      return json({
+        status: '1',
+        info: 'OK',
+        infocode: '10000',
+        regeocode: {
+          formatted_address: '湖南省长沙市芙蓉区五一大道',
+          aois: [{ id: 'B0FFFJ7X1S', name: '芙蓉广场', adcode: '430102', area: '40000', type: '购物中心;商场' }],
+        },
+      })
+    }
     if (url.pathname === '/v3/weather/weatherInfo') {
       return json({
         status: '1',
@@ -160,9 +179,9 @@ describe('collectLive', () => {
       now: new Date('2026-12-05T00:00:00.000Z'),
     })
     expect(fetchMock).toHaveBeenCalled()
-    /* 方案 B：街边店 12 次 = 地理编码、枢纽 around、枢纽地理编码、行政区边界、商场密度、
-       同类 around、步行、医院 around、驾车、高温、天气、洪涝。 */
-    expect(result.calls).toBe(12)
+    /* 街边店 14 次 = 地理编码、枢纽 around、枢纽地理编码、行政区边界、逆地理 AOI、商场密度、
+       同类 around、步行、直线距离、医院 around、驾车、高温、天气、洪涝。 */
+    expect(result.calls).toBe(14)
     expect(result.budgetExceeded).toBe(false)
     expect(result.steps.find((step) => step.id === 'anchor')?.status).toBe('pass')
     expect(result.steps.find((step) => step.id === 'access')?.status).toBe('pass')
@@ -177,6 +196,17 @@ describe('collectLive', () => {
     expect(driving).toBeDefined()
     expect(driving?.geometry?.type).toBe('LineString')
     expect(driving?.label).toContain('应急驾车')
+    /* 直线距离：附加证据走 proxy 通道，步行结论由 maps_direction_walking 决定。 */
+    const straight = access?.evidence.find((item) => item.tool === 'maps_distance')
+    expect(straight).toBeDefined()
+    expect(straight?.proxy).toBe(true)
+    expect(straight?.label).toContain('直线 410 m')
+    expect(straight?.label).toContain('绕行系数 1.02')
+    /* 逆地理 AOI：商圈步骤多一条面名证据，不改行政区边界的首条位置。 */
+    const aoi = trade?.evidence.find((item) => item.tool === 'maps_regeocode')
+    expect(aoi).toBeDefined()
+    expect(aoi?.label).toContain('芙蓉广场')
+    expect(trade?.evidence[0].tool).toBe('maps_district_search')
     const climate = result.steps.find((step) => step.id === 'climate')
     expect(climate?.status).toBe('pass')
     expect(climate?.summary).toContain('洪涝预报峰值')
@@ -262,5 +292,47 @@ describe('collectLive', () => {
     expect(anchor?.status).toBe('unknown')
     const evaluation = evaluateSite({ ...base, steps: result.steps })
     expect(evaluation.verdict).toBe('supplement')
+  })
+
+  it('城市取自任务参数，不再把长沙写死进采集链', async () => {
+    const fetchMock = installFetch('realtime')
+    await collectLive(base, 'street_new', 'coffee', { city: '武汉' })
+    const urls = fetchMock.mock.calls.map(([input]) => String(input))
+    const geocode = urls.find((url) => url.includes('/v3/geocode/geo'))
+    expect(geocode).toBeDefined()
+    expect(new URL(String(geocode)).searchParams.get('city')).toBe('武汉')
+  })
+
+  it('竞争分页取满仍未穷尽时标 truncated，不写成精确家数', async () => {
+    const inner = installFetch('realtime')
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.pathname === '/v3/place/around' && url.searchParams.get('keywords') === '咖啡') {
+        const pageNum = Number(url.searchParams.get('page_num') ?? 1)
+        return json({
+          status: '1',
+          info: 'OK',
+          infocode: '10000',
+          pois: Array.from({ length: 25 }, (_, index) => ({
+            id: `coffee-p${pageNum}-${index}`,
+            name: `咖啡 p${pageNum}-${index}`,
+            location: '112.987363,28.194129',
+          })),
+        })
+      }
+      return inner(input)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await collectLive(base, 'street_new', 'coffee')
+    const competition = result.steps.find((step) => step.id === 'competition')
+    expect(competition?.truncated).toBe(true)
+    expect(competition?.status).toBe('fail')
+    expect(competition?.summary).toContain('≥125')
+    expect(competition?.evidence[0].label).toContain('≥125')
+    expect(result.notes.join(' ')).toContain('未穷尽')
+    /* 计数只是下界：置信度按 medium，不给「精确达标」的错觉。 */
+    const evaluation = evaluateSite({ ...base, steps: result.steps })
+    expect(evaluation.confidence).toBe('medium')
   })
 })

@@ -29,6 +29,14 @@ if (!edgePath) {
 await mkdir(OUT, { recursive: true })
 const browser = await chromium.launch({ executablePath: edgePath, headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN' })
+/* REST 直调是无后端方案，Key 由页面 localStorage 提供；验收只在浏览器里种入环境变量里
+   已有的 Web 服务 Key（不打印、不落盘），地图仍走服务端代理通道。 */
+const restKey = (process.env.AMAP_MCP_WEB_SERVICE_KEY || process.env.AMAP_WEBSERVICE_KEY || process.env.AMAP_KEY || '').trim()
+if (restKey) {
+  await page.addInitScript((key) => {
+    localStorage.setItem('sentinel.amap-keys.v1', JSON.stringify({ jsapiKey: '', securityJsCode: '', webServiceKey: key }))
+  }, restKey)
+}
 
 const evidence = { base: BASE, checkedAt: new Date().toISOString(), candidates: [], map: {}, reportSections: 0, screenshots: [] }
 const failures = []
@@ -62,7 +70,7 @@ try {
   const tabCount = await tabs.count()
   note(tabCount >= 1 && tabCount <= 3, `候选标签 ${tabCount} 个（1–3）`)
 
-  const mapTag = await page.locator('.map-panel header .el-tag').innerText().catch(() => 'unknown')
+  const mapTag = await page.locator('.map-panel .status-chip').innerText().catch(() => 'unknown')
   evidence.map = { status: mapTag.trim() }
   note(['3D 已加载'].includes(mapTag.trim()), `地图状态：${mapTag.trim()}`)
   await shot('workbench-initial', true)
@@ -74,7 +82,8 @@ try {
     const before = await page.locator('.verdict').innerText()
     /* 清掉上一条消息，避免把上一候选的成功提示误读成本候选结果 */
     await page.locator('.el-message').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => {})
-    await page.getByRole('button', { name: '采集当前候选' }).click()
+    /* 采集按钮有 idle/loading/success/error 四态，文案会变（采集中/已完成/重试）。 */
+    await page.getByRole('button', { name: /采集当前候选|采集中|已完成|重试/ }).first().click()
 
     /* 采集按钮进入 loading，结束后出现 success/warning/error 消息 */
     await page.locator('.el-message').first().waitFor({ state: 'visible', timeout: 45_000 }).catch(() => {})
@@ -91,10 +100,11 @@ try {
     let drawerModes = []
     if (await evidenceButton.isEnabled().catch(() => false)) {
       await evidenceButton.click()
-      await page.waitForSelector('.el-drawer', { timeout: 10_000 })
-      drawerModes = await page.locator('.el-drawer .tag').allInnerTexts()
-      await page.locator('.el-drawer__close-btn').click()
-      await page.waitForSelector('.el-drawer', { state: 'hidden', timeout: 10_000 })
+      await page.waitForSelector('.evidence-drawer', { timeout: 10_000 })
+      drawerModes = await page.locator('.evidence-drawer .tag').allInnerTexts()
+      await page.keyboard.press('Escape')
+      /* ≥1280px 证据栏是常驻分栏，ESC 不会隐藏；这里只做尽力关闭，不作为失败条件。 */
+      await page.waitForSelector('.evidence-drawer', { state: 'hidden', timeout: 3000 }).catch(() => {})
     }
 
     evidence.candidates.push({

@@ -97,6 +97,15 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 - LLM 先通过 `/api/llm/exchange` 换取 30 分钟 HMAC 短期令牌，再以 Bearer 令牌调用 `/api/llm/chat`。服务端环境密钥与用户自带密钥是两条独立通道。
 - 高德 JS API Key（`AMAP_KEY` / `AMAP_JSAPI_KEY`）会暴露给浏览器，必须配置域名/Referer 白名单、API 范围和配额。安全密钥按通道区分：**当前产品（无后端）** 走官方 `securityJsCode` 纯前端通道，浏览器必然持有；**服务端代理通道**（`/_AMapService/*`）由 `serve.mjs` 追加 `jscode`，此时不得进入前端。GUI 需要变量在当前 Shell 中生效；Node ≥20.6 可用 `--env-file=.env` 加载，Node 18 需在本机 Shell 配置环境。
 
+### 3.3 两种通道与推荐口径
+
+| 通道 | 判定依据 | Key 位置 | 设置页标注 | 适用 |
+|---|---|---|---|---|
+| `local`（静态托管） | 无 `__GE_AMAP_JSAPI__` 注入，Key 存本机 localStorage | 浏览器持有 JSAPI Key、安全密钥、Web 服务 Key | `KEY_EXPOSED` | 单人演示、无后端预览；**必须**配 Referer 白名单与配额，演示后重置 |
+| `proxy`（服务端代理） | `serve.mjs` 注入 `__GE_AMAP_JSAPI__`（含 `serviceHost`） | 仅服务端环境变量 | `PROXY_SAFE` | **正式部署与多人使用推荐**；浏览器只拿代理地址，REST 也不经过页面 Key |
+
+代理通道下本机设置页不必填 Web 服务 Key，填了也只在服务端生效；REST 槽会显示 `PROXY_SAFE` 而不是「未配置 Key」。切换通道只改服务端启动方式（`node serve.mjs` 注入配置），前端代码不需要改。
+
 ## 4. 本地接口
 
 以下路径由 `serve.mjs` 提供。静态站点或 Edge 托管不会自动获得这些同源路径，部署时需另行映射或修改源码。

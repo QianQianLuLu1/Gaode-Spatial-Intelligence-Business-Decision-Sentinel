@@ -78,19 +78,31 @@ export const MALL_LIMITS = { mallName: 60, floor: 20, entrance: 30 } as const
 export const MALL_DISTANCE = { pass: 300, warn: 1_000, searchRadius: 3_000 } as const
 export const UNROUTED_LIMITS = { maxItems: 5, maxLength: 120 } as const
 /**
- * 单点 14 次（方案 B 演示增强）：街边店正常 12 次（地理编码、枢纽 around、枢纽地理编码、
- * 行政区边界、商场密度、同类 around、步行、医院 around、驾车、高温、天气、洪涝），
- * 商场店 11 次（无商圈步骤，多父级商场地理编码），未填商场名最坏 12 次，留 2 次余量。
+ * 单点 18 次：街边店原 12 次（地理编码、枢纽 around、枢纽地理编码、行政区边界、商场密度、
+ * 同类 around、步行、医院 around、驾车、高温、天气、洪涝），竞争改为分页累加后最多多翻 4 页，
+ * 商场店 11 次（无商圈步骤，多父级商场地理编码），故 14 → 18 并留余量。
  */
-export const SITE_BUDGET = 14
+export const SITE_BUDGET = 18
 
 /**
  * 竞争口径：1,000 m 内同类门店数。阈值为实验值（n=3 样本），
  * 改动后必须重跑 `node work/calibrate-thresholds.mjs`。
+ *
+ * `pageCap` 只是「单页上限」的历史常量（校准脚本仍用它判断是否被截断），
+ * 判定不再用它；真实计数按 `pageSize × maxPages` 分页累加，穷不尽时标 truncated。
  */
 export const COMPETITION = {
   radius: 1_000,
   pageCap: 20,
+  pageSize: 25,
+  maxPages: 5,
+  /**
+   * 六位分类码（高德 POI 分类体系）：咖啡厅 050500、茶艺馆 050600。
+   * 奶茶/新茶饮门店常落「冷饮店 050700」，一次码值覆盖不全 —— 因此 countCompetitors
+   * 在分类码口径 0 家时会自动回退纯关键词，并在摘要里标 fallback，绝不把 0 家当结论。
+   */
+  types: { coffee: '050500', tea: '050600' } as Record<Category, string>,
+  keywords: { coffee: ['咖啡'], tea: ['茶饮', '奶茶'] } as Record<Category, string[]>,
   thresholds: { coffee: 12, tea: 10 } as Record<Category, number>,
 } as const
 

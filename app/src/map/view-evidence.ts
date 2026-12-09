@@ -19,6 +19,82 @@ export const PITCH_LIMIT = 83
 export const PITCH_PRESETS = [0, 45, 75] as const
 export type PitchPreset = (typeof PITCH_PRESETS)[number]
 
+/**
+ * 四个业务镜头：不是「几个好看的角度」，而是四种判读问题。
+ * - overview：商圈格局（平视、不旋转）
+ * - street：临街面（45° 俯视，镜头沿主轴向）
+ * - entrance：进店动线（60° 俯视，镜头朝入口/主轴）
+ * - rivals：竞品对照（30° 俯视，只留点位/热力）
+ */
+export interface CameraPreset {
+  id: 'overview' | 'street' | 'entrance' | 'rivals'
+  zoom: number
+  pitch: number
+  /** 旋转角来源：fixed 固定 0；bearing 取步行主轴方位角（无几何时回落 0 并标 proxy）。 */
+  rotation: 'fixed' | 'bearing'
+  layers: { poi: boolean; heat: boolean; prism: boolean; path: boolean }
+}
+
+export const CAMERA_PRESETS: readonly CameraPreset[] = [
+  { id: 'overview', zoom: 14, pitch: 0, rotation: 'fixed', layers: { poi: true, heat: true, prism: false, path: true } },
+  { id: 'street', zoom: 17, pitch: 45, rotation: 'bearing', layers: { poi: true, heat: true, prism: true, path: true } },
+  { id: 'entrance', zoom: 18, pitch: 60, rotation: 'bearing', layers: { poi: true, heat: false, prism: true, path: true } },
+  { id: 'rivals', zoom: 16, pitch: 30, rotation: 'fixed', layers: { poi: true, heat: true, prism: false, path: false } },
+]
+
+/**
+ * 起终点方位角（0°=正北，顺时针）：用于把镜头转到「沿主轴看向目的地」。
+ * 同点（或坐标非法）返回 0：这是「没有主轴」的合法表示，调用方另标 proxy。
+ */
+export function bearing(from: [number, number], to: [number, number]): number {
+  const [lng1, lat1] = from
+  const [lng2, lat2] = to
+  if (![lng1, lat1, lng2, lat2].every((value) => Number.isFinite(value))) return 0
+  if (lng1 === lng2 && lat1 === lat2) return 0
+  const rad = Math.PI / 180
+  const dLng = (lng2 - lng1) * rad
+  const y = Math.sin(dLng) * Math.cos(lat2 * rad)
+  const x = Math.cos(lat1 * rad) * Math.sin(lat2 * rad) - Math.sin(lat1 * rad) * Math.cos(lat2 * rad) * Math.cos(dLng)
+  const deg = (Math.atan2(y, x) / rad + 360) % 360
+  return Math.round(deg)
+}
+
+/** 从候选的步行 LineString 取主轴方位角；无几何返回 null（调用方按 proxy 处理）。 */
+export function accessBearing(candidate: { steps: Array<{ id: string; evidence: Array<{ geometry?: { type: string; coordinates: unknown } }> }> } | null): number | null {
+  if (!candidate) return null
+  const step = candidate.steps.find((item) => item.id === 'access')
+  const line = step?.evidence.find((item) => item.geometry?.type === 'LineString')
+  if (!line?.geometry) return null
+  const coordinates = line.geometry.coordinates
+  if (!Array.isArray(coordinates) || coordinates.length < 2) return null
+  const first = coordinates[0]
+  const last = coordinates[coordinates.length - 1]
+  if (!Array.isArray(first) || !Array.isArray(last)) return null
+  const from: [number, number] = [Number(first[0]), Number(first[1])]
+  const to: [number, number] = [Number(last[0]), Number(last[1])]
+  if (!from.every(Number.isFinite) || !to.every(Number.isFinite)) return null
+  return bearing(from, to)
+}
+
+/** 预设 + 主轴 → 镜头参数；rotation 取不存在的主轴时回落 0，并标 rotationSource=proxy。 */
+export function cameraFor(
+  id: CameraPreset['id'],
+  axis: number | null,
+): { zoom: number; pitch: number; rotation: number; rotationSource: 'fixed' | 'geometry' | 'proxy'; layers: CameraPreset['layers'] } {
+  const preset = CAMERA_PRESETS.find((item) => item.id === id) ?? CAMERA_PRESETS[0]
+  if (preset.rotation === 'fixed') {
+    return { zoom: preset.zoom, pitch: preset.pitch, rotation: 0, rotationSource: 'fixed', layers: preset.layers }
+  }
+  const hasAxis = typeof axis === 'number' && Number.isFinite(axis) && axis !== 0
+  return {
+    zoom: preset.zoom,
+    pitch: preset.pitch,
+    rotation: hasAxis ? normalizeRotation(axis) : 0,
+    rotationSource: hasAxis ? 'geometry' : 'proxy',
+    layers: preset.layers,
+  }
+}
+
 export function normalizePitch(value: unknown): number {
   const raw = Number(value)
   if (!Number.isFinite(raw)) return 45

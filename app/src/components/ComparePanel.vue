@@ -22,12 +22,12 @@ const { locale, t } = useLocale()
 const rows = computed(() => buildCompareRows(props.candidates, props.evaluations))
 
 const DOT: Record<StepStatus, string> = {
-  pass: '#1f8f5f',
-  warn: '#c6861a',
-  fail: '#b9473f',
-  unknown: '#9aa39a',
-  not_applicable: '#c9cfc7',
-  out_of_scope: '#c9cfc7',
+  pass: 'var(--color-primary)',
+  warn: 'var(--color-accent)',
+  fail: 'var(--color-destructive)',
+  unknown: 'var(--color-muted-strong)',
+  not_applicable: 'var(--color-border)',
+  out_of_scope: 'var(--color-border)',
 }
 
 function verdictTone(verdict: string): string {
@@ -42,19 +42,19 @@ function num(value: number | null): string {
 const option = computed(() => ({
   grid: { left: 8, right: 8, top: 30, bottom: 4, containLabel: true },
   tooltip: { trigger: 'axis' },
-  legend: { top: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11, color: '#6b7280' } },
+  legend: { top: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11, color: 'var(--color-muted)' } },
   xAxis: {
     type: 'category',
     data: rows.value.map((row) => pick(row.name, row.nameEn, locale.value)),
-    axisLabel: { fontSize: 11, color: '#374151' },
-    axisLine: { lineStyle: { color: '#d8ded6' } },
+    axisLabel: { fontSize: 11, color: 'var(--color-ink-soft)' },
+    axisLine: { lineStyle: { color: 'var(--color-border-strong)' } },
     axisTick: { show: false },
   },
   yAxis: {
     type: 'value',
     minInterval: 1,
-    axisLabel: { fontSize: 10, color: '#6b7280' },
-    splitLine: { lineStyle: { color: '#eef1ec' } },
+    axisLabel: { fontSize: 10, color: 'var(--color-muted)' },
+    splitLine: { lineStyle: { color: 'var(--color-primary-soft)' } },
   },
   series: [
     {
@@ -62,14 +62,14 @@ const option = computed(() => ({
       type: 'bar',
       data: rows.value.map((row) => row.competitorCount),
       barMaxWidth: 22,
-      itemStyle: { color: '#b9473f', borderRadius: [3, 3, 0, 0] },
+      itemStyle: { color: 'var(--color-destructive)', borderRadius: [3, 3, 0, 0] },
     },
     {
       name: t('compare.malls'),
       type: 'bar',
       data: rows.value.map((row) => row.mallCount),
       barMaxWidth: 22,
-      itemStyle: { color: '#2a7d5d', borderRadius: [3, 3, 0, 0] },
+      itemStyle: { color: 'var(--color-primary-deep)', borderRadius: [3, 3, 0, 0] },
     },
   ],
 }))
@@ -154,7 +154,7 @@ h4 {
 }
 
 .hint {
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--muted);
 }
 
@@ -178,7 +178,7 @@ h4 {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-card);
 }
 
 .card-head {
@@ -205,7 +205,7 @@ dl div {
 }
 
 dt {
-  font-size: 10px;
+  font-size: var(--text-meta);
   color: var(--muted);
 }
 
@@ -216,7 +216,7 @@ dd {
 }
 
 dd.mono {
-  font-size: 11px;
+  font-size: var(--text-meta);
 }
 
 .gates {
@@ -231,7 +231,7 @@ dd.mono {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: var(--text-meta);
   color: var(--muted);
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PITCH_LIMIT, PITCH_PRESETS, normalizePitch, normalizeRotation, readView } from '@/map/view-evidence'
-import { createTrafficLayer, setBuildingsVisible } from '@/map/layers'
+import { CAMERA_PRESETS, PITCH_LIMIT, PITCH_PRESETS, accessBearing, bearing, cameraFor, normalizePitch, normalizeRotation, readView } from '@/map/view-evidence'
+import { createBaseLayerController, createTrafficLayer, setBuildingsVisible } from '@/map/layers'
 
 describe('视角证据', () => {
   it('三档研判位固定为 0/45/75，且都不超官方 83° 上限', () => {
@@ -34,6 +34,100 @@ describe('视角证据', () => {
     expect(normalizeRotation(360)).toBe(0)
     expect(normalizeRotation(-1)).toBe(359)
     expect(normalizeRotation(725)).toBe(5)
+  })
+})
+
+describe('四相机预设', () => {
+  it('预设齐全且俯仰角都在 0–83° 内', () => {
+    expect(CAMERA_PRESETS.map((item) => item.id)).toEqual(['overview', 'street', 'entrance', 'rivals'])
+    for (const preset of CAMERA_PRESETS) {
+      expect(preset.pitch).toBeGreaterThanOrEqual(0)
+      expect(preset.pitch).toBeLessThanOrEqual(PITCH_LIMIT)
+    }
+  })
+
+  it('方位角按真北顺时针计算，同点/非法坐标回落 0', () => {
+    expect(bearing([112.9, 28.1], [112.9, 28.2])).toBe(0)
+    expect(bearing([112.9, 28.1], [113.0, 28.1])).toBe(90)
+    expect(bearing([112.9, 28.1], [112.9, 28.0])).toBe(180)
+    expect(bearing([112.9, 28.1], [112.9, 28.1])).toBe(0)
+    expect(bearing([Number.NaN, 28.1], [112.9, 28.2])).toBe(0)
+  })
+
+  it('主轴取步行 LineString 首尾；无几何返回 null', () => {
+    const candidate = {
+      steps: [
+        { id: 'competition', evidence: [] },
+        {
+          id: 'access',
+          evidence: [
+            { geometry: { type: 'LineString', coordinates: [[112.9, 28.1], [112.9, 28.2]] } },
+          ],
+        },
+      ],
+    }
+    expect(accessBearing(candidate)).toBe(0)
+    expect(accessBearing({ steps: [] })).toBeNull()
+    expect(accessBearing(null)).toBeNull()
+    expect(
+      accessBearing({ steps: [{ id: 'access', evidence: [{ geometry: { type: 'Point', coordinates: [1, 2] } }] }] }),
+    ).toBeNull()
+  })
+
+  it('镜头参数：固定位忽略主轴，主轴缺失标 proxy 而不是假装有方向', () => {
+    expect(cameraFor('overview', 90)).toMatchObject({ rotation: 0, rotationSource: 'fixed', zoom: 14, pitch: 0 })
+    expect(cameraFor('street', 90)).toMatchObject({ rotation: 90, rotationSource: 'geometry', zoom: 17, pitch: 45 })
+    expect(cameraFor('entrance', null)).toMatchObject({ rotation: 0, rotationSource: 'proxy', zoom: 18, pitch: 60 })
+    expect(cameraFor('rivals', 0).layers).toEqual({ poi: true, heat: true, prism: false, path: false })
+  })
+})
+
+describe('底图控制器', () => {
+  it('缺少 TileLayer 或 setLayers 时返回 null', () => {
+    expect(createBaseLayerController({}, {})).toBeNull()
+    expect(createBaseLayerController({ TileLayer: class {} }, {})).toBeNull()
+  })
+
+  it('卫星切标准再切回来，旧图层被销毁且模式如实记录', () => {
+    const destroyed: string[] = []
+    class Base {
+      kind = 'base'
+      destroy() {
+        destroyed.push(this.kind)
+      }
+    }
+    class Satellite extends Base {
+      kind = 'satellite'
+    }
+    class RoadNet extends Base {
+      kind = 'roadnet'
+    }
+    const TileLayer = Object.assign(class extends Base {}, { Satellite, RoadNet })
+    const applied: unknown[][] = []
+    const controller = createBaseLayerController({ TileLayer }, { setLayers: (layers: unknown[]) => applied.push(layers) })
+    expect(controller).not.toBeNull()
+    expect(controller?.setMode('satellite')).toBe(true)
+    expect(applied[0]).toHaveLength(2)
+    expect(controller?.mode()).toBe('satellite')
+    expect(controller?.setMode('standard')).toBe(true)
+    expect(applied[1]).toHaveLength(1)
+    expect(destroyed).toContain('satellite')
+    controller?.destroy()
+    expect(destroyed).toContain('base')
+  })
+
+  it('setLayers 抛错时不动模式', () => {
+    class Base {}
+    const controller = createBaseLayerController(
+      { TileLayer: Base },
+      {
+        setLayers: () => {
+          throw new Error('boom')
+        },
+      },
+    )
+    expect(controller?.setMode('satellite')).toBe(false)
+    expect(controller?.mode()).toBe('standard')
   })
 })
 

@@ -1,4 +1,5 @@
 import type { DataMode } from '@/domain/site/types'
+import { readMapConfig } from '@/map/config'
 import { loadAmapKeys, type AmapKeys } from '@/services/keys'
 
 /**
@@ -29,6 +30,10 @@ export const CAPABILITY_REASONS = [
   'FILE_PROTOCOL',
   'SKETCH_READY',
   'NO_SKETCH_DATA',
+  /** 服务端代理通道：Web 服务 Key 由服务端持有，本机不需要也不应配置。 */
+  'PROXY_SAFE',
+  /** 静态托管通道：Key 以明文进入浏览器，属该通道的固有代价（非故障）。 */
+  'KEY_EXPOSED',
 ] as const
 export type CapabilityReason = (typeof CAPABILITY_REASONS)[number]
 
@@ -65,23 +70,33 @@ function jsapiSlotState(keys: AmapKeys, protocol: string): CapabilityState {
   return stateOf('unreachable', 'NOT_CALLED')
 }
 
-function restSlotState(keys: AmapKeys): CapabilityState {
-  return keys.webServiceKey.length === 0
-    ? stateOf('unreachable', 'NO_SERVICE_KEY')
-    : stateOf('unreachable', 'NOT_CALLED')
+/**
+ * REST 槽初始态：代理通道由服务端持 Key，本机缺 Key 不是故障（PROXY_SAFE）；
+ * 静态通道缺 Key 才是真的不可用。两种情况都不预支 realtime。
+ */
+function restSlotState(keys: AmapKeys, channel: 'proxy' | 'local'): CapabilityState {
+  if (keys.webServiceKey.length > 0) return stateOf('unreachable', 'NOT_CALLED')
+  if (channel === 'proxy') return stateOf('unreachable', 'PROXY_SAFE')
+  return stateOf('unreachable', 'NO_SERVICE_KEY')
 }
 
-/** 五槽初始态：只读本机 Key 与协议，不触发任何网络。 */
+/** 通道安全口径：代理通道 Key 不进浏览器（PROXY_SAFE）；静态通道必然明文进浏览器（KEY_EXPOSED）。 */
+export function channelReason(channel: 'proxy' | 'local'): CapabilityReason {
+  return channel === 'proxy' ? 'PROXY_SAFE' : 'KEY_EXPOSED'
+}
+
+/** 五槽初始态：只读本机 Key、协议与通道，不触发任何网络。 */
 export function applyEnvironment(
   keys: AmapKeys = loadAmapKeys(),
   protocol: string = currentProtocol(),
+  channel: 'proxy' | 'local' = readMapConfig().channel,
 ): void {
   const jsapi = jsapiSlotState(keys, protocol)
   setSlots({
     basemap: jsapi,
     poi: jsapi,
     loca: jsapi,
-    rest: restSlotState(keys),
+    rest: restSlotState(keys, channel),
     /* 草图可用性由 MapPanel 依据「是否有可画坐标」写入；未知前不谎报可用。 */
     tileFallback: stateOf('unreachable', 'NO_SKETCH_DATA'),
   })

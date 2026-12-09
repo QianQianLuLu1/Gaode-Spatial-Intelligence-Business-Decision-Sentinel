@@ -12,12 +12,12 @@ const emit = defineEmits<{ select: [id: StepId] }>()
 const { locale } = useLocale()
 
 const DOT: Record<string, string> = {
-  pass: '#1f8f5f',
-  warn: '#c6861a',
-  fail: '#b9473f',
-  unknown: '#9aa39a',
-  not_applicable: '#c9cfc7',
-  out_of_scope: '#c9cfc7',
+  pass: 'var(--color-primary)',
+  warn: 'var(--color-accent)',
+  fail: 'var(--color-destructive)',
+  unknown: 'var(--color-muted-strong)',
+  not_applicable: 'var(--color-border)',
+  out_of_scope: 'var(--color-border)',
 }
 </script>
 
@@ -61,12 +61,12 @@ const DOT: Record<string, string> = {
 }
 
 .rail-step:hover {
-  background: #f4f6f2;
+  background: var(--color-background-subtle);
 }
 
 .rail-step.active {
   border-color: var(--line);
-  background: #fff;
+  background: var(--color-card);
   box-shadow: 0 1px 2px rgb(28 33 29 / 6%);
 }
 
@@ -81,7 +81,7 @@ const DOT: Record<string, string> = {
 }
 
 .status {
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--muted);
 }
 
@@ -89,8 +89,8 @@ const DOT: Record<string, string> = {
   min-width: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: #eef1ec;
-  font-size: 11px;
+  background: var(--color-primary-soft);
+  font-size: var(--text-meta);
   color: var(--muted);
   text-align: center;
 }

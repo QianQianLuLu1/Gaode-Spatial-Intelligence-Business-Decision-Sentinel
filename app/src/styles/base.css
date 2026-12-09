@@ -1,15 +1,19 @@
+@import './tokens.css';
+
 :root {
-  --bg: #f4f5f2;
-  --card: #ffffff;
-  --ink: #1c211d;
-  --muted: #667066;
-  --line: #dfe3dc;
-  --accent: #1f5f46;
-  --accent-soft: #e7f0ea;
-  --warn: #c6861a;
-  --warn-soft: #fbf1dd;
-  --danger: #b9473f;
-  --danger-soft: #f9e8e6;
+  /* 页面底色/文字/描边一律指向设计系统令牌：色值只在 tokens.css 定义一次。 */
+  --bg: var(--color-background);
+  --card: var(--color-card);
+  --ink: var(--color-ink);
+  --muted: var(--color-ink-muted);
+  --line: var(--color-line);
+  /* 指向语义令牌；色值与令牌一致，既有视觉不变。 */
+  --accent: var(--status-realtime);
+  --accent-soft: var(--status-realtime-soft);
+  --warn: var(--status-cached);
+  --warn-soft: var(--status-cached-soft);
+  --danger: var(--status-unreachable);
+  --danger-soft: var(--status-unreachable-soft);
   --radius: 12px;
 }
 
@@ -28,7 +32,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -105,7 +109,7 @@ button {
 .tag-go {
   color: var(--accent);
   background: var(--accent-soft);
-  border-color: #c9ded2;
+  border-color: var(--color-primary-line);
 }
 
 .tag-warn {
@@ -117,12 +121,12 @@ button {
 .tag-drop {
   color: var(--danger);
   background: var(--danger-soft);
-  border-color: #ecc7c3;
+  border-color: var(--color-destructive-line);
 }
 
 .tag-neutral {
   color: var(--muted);
-  background: #f1f3f0;
+  background: var(--status-neutral-soft);
   border-color: var(--line);
 }
 
@@ -139,9 +143,9 @@ button {
   padding: 3px 7px;
   border: 1px solid var(--site-color);
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-card);
   box-shadow: 0 2px 8px rgb(28 33 29 / 16%);
-  font-size: 11px;
+  font-size: var(--text-meta);
   line-height: 1.3;
   white-space: nowrap;
 }
@@ -156,7 +160,20 @@ button {
   border-radius: 999px;
   background: var(--site-color);
   color: #fff;
-  font-size: 10px;
+  font-size: var(--text-caption);
+}
+
+/* 动效降级：系统要求减少动态时，动画一律落终态 —— 只留 0.01ms 的“切换”而不是完全去掉，
+   否则部分依赖 transitionend 的组件会卡在中间态。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {
@@ -166,7 +183,7 @@ button {
   }
 
   body {
-    background: #fff;
+    background: var(--color-card);
     font-size: 12px;
   }
 

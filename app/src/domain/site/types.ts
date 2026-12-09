@@ -39,6 +39,18 @@ export interface EvidencePoi {
   uid?: string
   /** 该条事实的来源通道（rest / placesearch），只作溯源标注，不参与判定。 */
   sources?: string[]
+  /* 以下字段只供证据下钻展示（单条 POI 展开），判定链路一律不读。 */
+  address?: string
+  distanceM?: number
+  typecode?: string
+  adcode?: string
+  tag?: string[]
+  tel?: string
+  photos?: string[]
+  rating?: number
+  cost?: number
+  openTime?: string
+  bizType?: string
 }
 
 export interface Evidence {
@@ -71,6 +83,8 @@ export interface StepResult {
   evidence: Evidence[]
   blocker?: string
   blockerEn?: string
+  /** 计数类步骤未穷尽（如竞争分页取到上限）：count 是下界，判定层据此降置信。 */
+  truncated?: boolean
 }
 
 export interface CandidateSite {
@@ -135,11 +149,24 @@ export interface BatchOutcome {
   ranked?: Array<{ id: string; name: string; nameEn?: string; score: number }>
 }
 
+export interface ReportChip {
+  /** 展示名：有 POI 名就用店名，否则用证据标签（用户不认 ev-xxx 编号）。 */
+  label: string
+  evidenceId: string
+  poi?: string
+}
+
 export interface ReportSection {
   title: string
   paragraphs: string[]
   /** 该段可回指的证据 id（P1-4 锚定用）；只作跳转索引，不改段落文字与判定。 */
   evidenceIds?: string[]
+  /** 该段证据里最弱的一档数据模式；该段没有证据时缺省。 */
+  dataMode?: DataMode
+  /** 该段证据中最新的取数时刻；无证据或缺时间戳时缺省（不补当前时间）。 */
+  asOf?: string | null
+  /** 可供点击的 chip：展示名与锚点分离，编号变了 chip 也跟着走。 */
+  chips?: ReportChip[]
 }
 
 export interface ReportModel {

@@ -119,23 +119,23 @@ const rows = computed(() =>
 }
 
 .dot--realtime {
-  background: #2f8f5b;
-  border-color: #2f8f5b;
+  background: var(--color-success-mid);
+  border-color: var(--color-success-mid);
 }
 
 .dot--cached {
-  background: #3d7fb5;
-  border-color: #3d7fb5;
+  background: var(--color-info);
+  border-color: var(--color-info);
 }
 
 .dot--unreachable {
-  background: #c9cdd2;
-  border-color: #b9bec4;
+  background: var(--color-border-mute);
+  border-color: var(--color-border-faint);
 }
 
 .dot--frozen-sample {
-  background: repeating-linear-gradient(135deg, #e0b25c 0 3px, #f4e3bf 3px 6px);
-  border-color: #d8b26a;
+  background: repeating-linear-gradient(135deg, var(--color-amber-mid) 0 3px, var(--color-amber-light) 3px 6px);
+  border-color: var(--color-amber-deep);
 }
 
 .lamp-label {
@@ -143,7 +143,7 @@ const rows = computed(() =>
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-meta);
   line-height: 1.4;
   cursor: pointer;
 }
@@ -207,7 +207,7 @@ const rows = computed(() =>
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-meta);
 }
 
 .row-reason,

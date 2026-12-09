@@ -136,7 +136,7 @@ function reset() {
 }
 
 .task-card:hover {
-  border-color: #b9c8bd;
+  border-color: var(--color-muted-line);
   transform: translateY(-1px);
 }
 

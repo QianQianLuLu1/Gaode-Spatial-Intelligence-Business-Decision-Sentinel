@@ -147,9 +147,10 @@ describe('mall_inline 采集', () => {
     const result = await collectLive(base, 'mall_inline', 'coffee', { now: NOW })
 
     expect(result.steps).toHaveLength(8)
-    /* 方案 B：商场店 11 次 = 地理编码、枢纽 around、枢纽地理编码、父级商场地理编码、
-       同类 around、步行、医院 around、驾车、高温、天气、洪涝（mall_inline 无商圈步骤，不查行政区边界）。 */
-    expect(result.calls).toBe(11)
+    /* 方案 B：商场店 12 次 = 地理编码、枢纽 around、枢纽地理编码、父级商场地理编码、
+       同类 around、步行、直线距离、医院 around、驾车、高温、天气、洪涝
+       （mall_inline 无商圈步骤，不查行政区边界）。 */
+    expect(result.calls).toBe(12)
     expect(result.steps.some((step) => step.id === 'trade_area')).toBe(false)
     expect(result.steps.find((step) => step.id === 'mall_parent')?.status).toBe('pass')
     expect(result.steps.find((step) => step.id === 'floor_entrance')?.status).toBe('pass')
@@ -183,12 +184,12 @@ describe('mall_inline 采集', () => {
     expect(evaluation.confidence).not.toBe('high')
   })
 
-  it('商场 around 无坐标时补一次地理编码，12 次调用不超 14 次预算', async () => {
+  it('商场 around 无坐标时补一次地理编码，13 次调用不超 18 次预算', async () => {
     installFetch({ mallOffset: 200, mallNoLocation: true })
     const base = mallCandidate({ mallName: '' })
     const result = await collectLive(base, 'mall_inline', 'coffee', { now: NOW })
 
-    expect(result.calls).toBe(12)
+    expect(result.calls).toBe(13)
     expect(result.budgetExceeded).toBe(false)
     expect(result.steps.find((step) => step.id === 'mall_parent')?.status).toBe('warn')
   })

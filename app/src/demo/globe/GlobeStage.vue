@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -402,7 +402,7 @@ watch(
   min-height: 420px;
   border-radius: 14px;
   overflow: hidden;
-  background: #0b1118;
+  background: var(--color-stage-dark);
 }
 
 .globe-host {
@@ -429,19 +429,19 @@ watch(
   padding: 4px 10px;
   border-radius: 999px;
   background: rgba(11, 17, 24, 0.72);
-  color: #d6dde2;
+  color: var(--color-stage-ink);
   font-size: 12px;
   pointer-events: none;
 }
 
 .globe-status[data-status='error'] {
   background: rgba(185, 71, 63, 0.9);
-  color: #fff;
+  color: var(--color-card);
 }
 
 .globe-status[data-status='unsupported'] {
   background: rgba(198, 134, 26, 0.92);
-  color: #1c211d;
+  color: var(--color-ink);
 }
 
 .globe-hint {
@@ -450,12 +450,12 @@ watch(
   bottom: 12px;
   margin: 0;
   color: rgba(214, 221, 226, 0.66);
-  font-size: 11px;
+  font-size: var(--text-meta);
   pointer-events: none;
 }
 
 .globe-stage.mode-light {
-  background: #eef1ec;
+  background: var(--color-primary-soft);
 }
 
 .globe-stage.mode-light .globe-status {

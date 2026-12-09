@@ -15,6 +15,7 @@
     "validate": "node work/check-build.mjs && node work/extract-demo-data.mjs --check && node work/check-doc-index.mjs",
     "check:build": "node work/check-build.mjs",
     "check:docs": "node work/check-doc-index.mjs",
+    "check:design": "node scripts/check-design.mjs",
     "check:offline:demo": "node work/check-offline-demo.mjs",
     "check:vendor": "node work/fetch-vendor.mjs --check",
     "check:gui:app": "node work/gui-audit-app.mjs",

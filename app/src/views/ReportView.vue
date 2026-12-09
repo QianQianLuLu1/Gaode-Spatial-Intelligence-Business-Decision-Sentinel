@@ -6,8 +6,9 @@ import { evaluateTask } from '@/domain/site/task-clock'
 import { evaluateBatch } from '@/domain/site/batch'
 import { buildReport, findSectionByEvidence } from '@/domain/site/report'
 import { dataModeLabel } from '@/domain/site/labels'
-import type { DataMode, Verdict } from '@/domain/site/types'
+import type { DataMode, ReportSection, Verdict } from '@/domain/site/types'
 import { useLocale } from '@/i18n/useLocale'
+import { formatShortTime } from '@/lib/time'
 import { ElMessage } from 'element-plus'
 import { UNVERIFIED_LICENSE, fetchLicense, type LicenseInfo } from '@/services/license'
 import MapPanel from '@/components/MapPanel.vue'
@@ -116,6 +117,14 @@ const modes = computed(() => {
     .map(([mode, count]) => `${dataModeLabel(mode as DataMode, locale.value)} ${count}`)
 })
 
+/** 单段数据口径：最弱模式 + 最新取数时刻；无证据的段落不摆徽标，避免让人以为整段都是实时。 */
+function sectionModeText(section: ReportSection): string {
+  if (!section.dataMode) return ''
+  const mode = dataModeLabel(section.dataMode, locale.value)
+  const time = section.asOf ? formatShortTime(section.asOf) : null
+  return time ? `${mode} · ${time}` : mode
+}
+
 function print() {
   window.print()
 }
@@ -201,20 +210,22 @@ async function exportPdf() {
         :class="{ anchored: anchorCandidateId && (section.evidenceIds ?? []).length > 0 }"
       >
         <h2>{{ section.title }}</h2>
+        <!-- 导出件也保留口径：数据模式与取数时刻不进 no-print，PDF 里同样能看到这段数据新不新。 -->
+        <p v-if="sectionModeText(section)" class="section-mode">{{ sectionModeText(section) }}</p>
         <p v-for="(paragraph, paragraphIndex) in section.paragraphs" :key="paragraphIndex">{{ paragraph }}</p>
 
-        <!-- 双向锚定：证据 chip 回工作台；空间证据按需展开，避免首屏拉起 WebGL。 -->
-        <div v-if="(section.evidenceIds ?? []).length" class="anchor-row no-print">
+        <!-- 双向锚定：chip 显示 POI 名（用户认店名不认编号），点击回工作台同一证据；空间证据按需展开。 -->
+        <div v-if="(section.chips ?? []).length || (section.evidenceIds ?? []).length" class="anchor-row no-print">
           <span class="anchor-label">{{ t('report.anchorChips') }}</span>
           <button
-            v-for="evidenceId in section.evidenceIds"
-            :key="evidenceId"
+            v-for="chip in section.chips ?? []"
+            :key="chip.evidenceId"
             type="button"
             class="evidence-chip"
-            :title="t('report.anchorHint')"
-            @click="goEvidence(evidenceId)"
+            :title="`${chip.label} · ${chip.evidenceId}`"
+            @click="goEvidence(chip.evidenceId)"
           >
-            {{ evidenceId }}
+            {{ chip.poi ?? chip.label }}
           </button>
           <button type="button" class="space-btn" @click="toggleSection(index)">
             {{ openSection === index ? t('report.spaceHide') : t('report.spaceShow') }}
@@ -262,7 +273,7 @@ async function exportPdf() {
 }
 
 .license-hint {
-  color: #a05a1f;
+  color: var(--color-accent-strong);
   font-size: 12px;
 }
 
@@ -270,7 +281,7 @@ async function exportPdf() {
   position: relative;
   max-width: 900px;
   margin: 0 auto;
-  background: #fff;
+  background: var(--color-card);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 34px 40px;
@@ -349,9 +360,14 @@ h1 {
   text-align: justify;
 }
 
+.section-mode {
+  font-size: var(--text-meta);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
 .anchor-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: flex;  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-top: 8px;
@@ -360,7 +376,7 @@ h1 {
 }
 
 .anchor-label {
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--muted);
 }
 
@@ -369,9 +385,9 @@ h1 {
   padding: 2px 8px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-card);
   color: var(--ink);
-  font-size: 11px;
+  font-size: var(--text-meta);
   font-family: inherit;
   cursor: pointer;
 }
@@ -381,9 +397,9 @@ h1 {
 }
 
 .space-btn {
-  border-color: #cfe6da;
-  color: #1f8f5f;
-  background: #f1f6f4;
+  border-color: var(--color-primary-line);
+  color: var(--color-primary);
+  background: var(--color-primary-mute);
 }
 
 .space-evidence {
@@ -391,7 +407,7 @@ h1 {
 }
 
 .space-evidence .muted {
-  font-size: 11px;
+  font-size: var(--text-meta);
   margin-bottom: 6px;
 }
 
@@ -400,13 +416,13 @@ h1 {
   padding-top: 12px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-meta);
 }
 
 .report-compliance {
   margin-top: 4px;
   color: var(--ink);
-  font-size: 11px;
+  font-size: var(--text-meta);
   letter-spacing: 0.02em;
 }
 

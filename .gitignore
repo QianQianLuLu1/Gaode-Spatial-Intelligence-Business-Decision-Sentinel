@@ -94,3 +94,4 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+work/*.log.err

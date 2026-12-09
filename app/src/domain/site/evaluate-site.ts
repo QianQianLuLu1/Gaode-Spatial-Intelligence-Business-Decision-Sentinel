@@ -19,6 +19,8 @@ function confidenceOf(candidate: CandidateSite, now: Date): {
     coverage < CONFIDENCE_RULES.minCoverage,
     proxy > CONFIDENCE_RULES.maxProxyRatio,
     !fresh,
+    /* 计数未穷尽时 count 只是下界：不能拿它当「达标/不达标」的精确依据。 */
+    candidate.steps.some((step) => step.gate === 'hard' && step.truncated === true),
   ].filter(Boolean).length
   const confidence: Confidence = misses === 0 ? 'high' : misses === 1 ? 'medium' : 'low'
   return { confidence, coverage, proxy }

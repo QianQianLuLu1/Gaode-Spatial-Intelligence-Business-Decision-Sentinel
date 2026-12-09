@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { confidenceLabel, pick, stepLabel, verdictLabel } from '@/domain/site/labels'
+import { dominantMode, newestAsOf } from '@/domain/site/evidence'
 import { useLocale } from '@/i18n/useLocale'
+import SourceBadge from '@/components/SourceBadge.vue'
 import type { CandidateSite, SiteEvaluation } from '@/domain/site/types'
 
 const props = defineProps<{
@@ -18,6 +20,10 @@ const conditions = computed(() =>
     ? props.evaluation.conditionsEn
     : props.evaluation.conditions,
 )
+
+/* 结论卡自己带来源徽标：不能只靠顶栏 stripe，用户翻到哪张卡都要能判断是不是实时。 */
+const sourceMode = computed(() => dominantMode(props.candidate.steps))
+const sourceAsOf = computed(() => newestAsOf(props.candidate.steps))
 </script>
 
 <template>
@@ -25,6 +31,7 @@ const conditions = computed(() =>
     <div class="verdict-top">
       <div>
         <span class="tag" :class="`tag-${tone}`">{{ verdictLabel(evaluation.verdict, locale) }}</span>
+        <SourceBadge :mode="sourceMode" :as-of="sourceAsOf" compact />
         <h3>{{ pick(evaluation.headline, evaluation.headlineEn, locale) }}</h3>
       </div>
       <div class="metrics">
@@ -58,7 +65,7 @@ const conditions = computed(() =>
   border-left-width: 4px;
   border-radius: 10px;
   padding: 14px;
-  background: #fff;
+  background: var(--color-card);
 }
 
 .tone-go {
@@ -102,7 +109,7 @@ h3 {
 }
 
 .metrics span {
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--muted);
 }
 

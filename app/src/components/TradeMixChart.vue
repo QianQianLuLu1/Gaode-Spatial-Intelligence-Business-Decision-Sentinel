@@ -33,12 +33,12 @@ const option = computed(() => {
         return `${params[0].name}：${params[0].value}（${percent}%）`
       },
     },
-    xAxis: { type: 'value', minInterval: 1, axisLabel: { fontSize: 10, color: '#6b7280' }, splitLine: { lineStyle: { color: '#eef1ec' } } },
+    xAxis: { type: 'value', minInterval: 1, axisLabel: { fontSize: 10, color: 'var(--color-muted)' }, splitLine: { lineStyle: { color: 'var(--color-primary-soft)' } } },
     yAxis: {
       type: 'category',
       data: entries.map((entry) => tradeCategoryLabel(entry.category, locale.value)),
-      axisLabel: { fontSize: 11, color: '#374151' },
-      axisLine: { lineStyle: { color: '#d8ded6' } },
+      axisLabel: { fontSize: 11, color: 'var(--color-ink-soft)' },
+      axisLine: { lineStyle: { color: 'var(--color-border-strong)' } },
       axisTick: { show: false },
     },
     series: [
@@ -46,12 +46,12 @@ const option = computed(() => {
         type: 'bar',
         data: entries.map((entry) => entry.count),
         barMaxWidth: 18,
-        itemStyle: { color: '#2a7d5d', borderRadius: [0, 3, 3, 0] },
+        itemStyle: { color: 'var(--color-primary-deep)', borderRadius: [0, 3, 3, 0] },
         label: {
           show: true,
           position: 'right',
           fontSize: 10,
-          color: '#6b7280',
+          color: 'var(--color-muted)',
           formatter: (params: { value: number }) =>
             total > 0 ? `${params.value} · ${Math.round((params.value / total) * 100)}%` : '',
         },
@@ -103,7 +103,7 @@ h4 {
   padding: 1px 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--muted);
 }
 
@@ -121,7 +121,7 @@ h4 {
 
 .hint {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: var(--text-meta);
   color: var(--muted);
 }
 </style>
