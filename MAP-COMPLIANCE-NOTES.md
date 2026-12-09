@@ -2,7 +2,7 @@
 
 本文说明地球底图边界数据的来源、约束、断言和人工复核边界。边界整改实施于 **2026-10-08**；本文只保留当前口径与复现方法，不用旧运行记录代替本次检查，也不记录旧产物体积或旧实测表。
 
-> 状态（2026-12-08）：第一至第六节描述的是**演示底图**（`data/demo-source/geo.json`，176 要素，由旧页 `legacy/index-2026-12-05.html` 的 `data-geo` 导出）与旧页几何；第七至第十二节记录 2026-12-01 旧页 3D 视图的合规口径。**当前 `/workbench/` 的底图是高德在线瓦片**，项目自身不产出行政界线，合规关注点收敛为两件事：`app/src/map/compliance.ts` 的常驻归因「© 高德地图(AutoNavi)」，以及 `MAP_APPROVAL_CODE=null`（界面与导出只显示「审图号待核实」）。
+> 状态（2026-12-09）：第一至第六节描述的是**演示底图**（`data/demo-source/geo.json`，176 要素，历史上由旧页 `data-geo` 导出）与旧页几何；第七至第十二节记录 2026-12-01 旧页 3D 视图的合规口径，旧页已于 2026-12-09 删除，这些小节只作历史留档。**当前 `/workbench/` 的底图是高德在线瓦片**，项目自身不产出行政界线，合规关注点收敛为两件事：`app/src/map/compliance.ts` 的常驻归因「© 高德地图(AutoNavi)」，以及 `MAP_APPROVAL_CODE=null`（界面与导出只显示「审图号待核实」）。
 
 ## 一、合规基准与当前数据来源
 
@@ -19,14 +19,14 @@
 
 | 范围 | 当前来源 | 使用边界 |
 |---|---|---|
-| 中国要素 | [DataV GeoAtlas areas_v3](https://geo.datav.aliyun.com/areas_v3/bound/100000.json) 的官方行政区划数据衍生集 | 包含台湾省、藏南、南海诸岛、钓鱼岛、香港、澳门等口径；构建脚本先断言，再内联到旧页 `legacy/index-2026-12-05.html` 的 `data-geo`，并由 `work/extract-demo-data.mjs` 导出为 `data/demo-source/geo.json`。DataV 不是审图批准，也不替代官方标准地图。 |
+| 中国要素 | [DataV GeoAtlas areas_v3](https://geo.datav.aliyun.com/areas_v3/bound/100000.json) 的官方行政区划数据衍生集 | 包含台湾省、藏南、南海诸岛、钓鱼岛、香港、澳门等口径；历史上构建脚本先断言，再内联到旧页的 `data-geo`，并由 `work/extract-demo-data.mjs` 导出为 `data/demo-source/geo.json`（旧页与该断言脚本已删除，导出物保留）。DataV 不是审图批准，也不替代官方标准地图。 |
 | 中国以外 175 个要素 | Natural Earth 110m Admin-0 Countries | 公有领域；110m 概化数据，不能用于证明精确法律边界。 |
 
-`work/legacy/fix-china-boundary.mjs` 固定记录 DataV 来源 URL。上游数据变化时，重新生成会改变旧页 `data-geo` 与演示 `geo.json`，必须作为数据变更另行检查，不能把生成脚本当作日常只读验证命令。
+原 `work/legacy/fix-china-boundary.mjs`（已随旧页删除）固定记录 DataV 来源 URL。上游数据变化时，演示 `geo.json` 必须作为数据变更另行检查。
 
 ### 1.3 展示范围
 
-- 检查对象是 `legacy/index-2026-12-05.html` 内联 `data-geo` 的 GeoJSON 几何与 `data/demo-source/geo.json`（同口径导出），以及 `buildGlobe()` 渲染链路。
+- 历史检查对象是旧页内联 `data-geo` 的 GeoJSON 几何；当前唯一保留的同口径产物是 `data/demo-source/geo.json`。
 - `buildGlobe()` 只消费几何，逐环绘制海岸/国界轮廓并填充陆地；不读取 `properties` 生成国名注记，不做政治着色。
 - 当前为 110m 概化的三维地球展示，不是标准地图图幅、导航地图或测绘成果。
 - GE 使用 Cesium 与 Esri World Imagery 影像底图，不叠加行政界线；影像无界线不等于影像内容已自动通过人工合规检查。
@@ -42,7 +42,7 @@
 
 ## 三、PIP 断言与防退化条件
 
-`work/legacy/fix-china-boundary.mjs` 使用射线法实现点在多边形内判断（PIP），并处理 Polygon、MultiPolygon 与内环。当前断言分为以下层次：
+原 `work/legacy/fix-china-boundary.mjs`（已删除）使用射线法实现点在多边形内判断（PIP），并处理 Polygon、MultiPolygon 与内环。历史断言分为以下层次：
 
 ### 3.1 结构与存在性
 
@@ -97,7 +97,7 @@ PIP 只检查有限测试点和近邻条件，不能证明每一段边界坐标�
 以下命令均在项目根目录执行。
 
 ```bash
-# 1. 零网络检查旧页的 data-geo（legacy/index-2026-12-05.html）
+# 1. 零网络检查旧页的 data-geo（历史命令，旧页与脚本已删除）
 node work/fix-china-boundary.mjs --check
 
 # 2. 语言资源、脚本语法、文档路径与本地 markup 不变量
@@ -114,7 +114,7 @@ node work/legacy/build-standalone.mjs --check
 npm run legacy:check:offline
 ```
 
-只有在需要更新边界数据时，才运行以下联网构建命令；它会重取 DataV 数据并重写旧页 `legacy/index-2026-12-05.html` 的 `data-geo`（当前演示 `data/demo-source/geo.json` 随后由 `npm run demo:data` 重新导出），不是只读检查：
+以下联网构建命令已随旧页与 `work/legacy/` 删除，不再可用。更新边界数据时只能直接替换 `data/demo-source/geo.json` 并重跑 `npm run demo:data` 与 `npm run check:demo-data`，按数据变更另行评审：
 
 ```bash
 node work/legacy/fix-china-boundary.mjs
@@ -137,12 +137,12 @@ node work/legacy/fix-china-boundary.mjs --check
 
 - 边界几何、DataV 来源、PIP 测试点或容差发生变化时，必须同步检查构建脚本、`data-geo` 来源注记和本文档。
 - 不得通过手工改点绕过断言，不得删除 India 正向包含或外环健全性检查。
-- `data-geo` 内联在 `legacy/index-2026-12-05.html`，边界几何变更可用 `git diff -- legacy/index-2026-12-05.html` 复核、`git checkout -- legacy/index-2026-12-05.html` 回滚；当前演示数据用 `npm run demo:data` 重新导出并跑 `npm run check:demo-data`；重生成前后都先确认 `git status`，不使用 `git reset --hard`、`git clean -fd` 清除他人改动。
+- 边界几何变更用 `git diff -- data/demo-source/geo.json` 复核、`git checkout -- data/demo-source/geo.json` 回滚；当前演示数据用 `npm run demo:data` 重新导出并跑 `npm run check:demo-data`；重生成前后都先确认 `git status`，不使用 `git reset --hard`、`git clean -fd` 清除他人改动。
 - 官方标准地图、审图号和发布要求发生变化时，应重新人工核对，而不是仅重跑技术脚本。
 
 ## 八、高德地图接入的合规边界（2026-12-01，旧页链路口径）
 
-> 适用范围：本节写于旧页 3D 商业视图阶段，描述的是 `legacy/index-2026-12-05.html`、`/api/amap/*` 与 Cesium/Three 那一套链路。当前产品（`/workbench` 与 `/demo`）的底图、归因、坐标与四态约束见本文开头 2026-12-08 状态块与第一节；两者结论一致，但实现不同。
+> 适用范围：本节写于旧页 3D 商业视图阶段，描述的是已删除的旧页、`/api/amap/*` 与 Cesium/Three 那一套链路。当前统一入口的底图、归因、坐标与四态约束见本文开头 2026-12-08 状态块与第一节；两者结论一致，但实现不同。
 
 本期只接入**服务端 MCP 代理与离线样例**，页面上没有新增任何高德底图或图层，因此现有底图合规基准（第一节 DataV / Natural Earth 边界）不受影响。本节定稿于该阶段；自第九节起 3D 商业视图已在页面渲染高德底图，下条第 1 点「审图号仍未核实」的约束由预案转为生效状态，其余口径继续有效。以下几点仍必须遵守：
 
@@ -156,7 +156,7 @@ node work/legacy/fix-china-boundary.mjs --check
 
 ## 九、高德 JS API 2.0 三维商业视图（2026-12-01，旧页实现；当前产品见状态块）
 
-> 本节记录旧页的单页 3D 商业视图（`legacy/index-2026-12-05.html`）。当前工作台与 `/demo` 的 3D 地图、LOCA 图层与归因实现位于 `app/src/map/`（`map.ts`、`layers.ts`、`loca-evidence.ts`、`compliance.ts`），不经过 `/_AMapService`，也不读本节的服务端注入口径。
+> 本节记录已删除旧页的单页 3D 商业视图。当前统一入口的 3D 地图、LOCA 图层与归因实现位于 `app/src/map/`（`map.ts`、`layers.ts`、`loca-evidence.ts`、`compliance.ts`），不经过 `/_AMapService`，也不读本节的服务端注入口径。
 
 本期新增与 Three.js 主地球、Cesium 上帝视角并列的第三种视图「高德 3D 商业视图」。该视图**确实在页面渲染高德底图**，因此第八节「审图号仍未核实」的约束正式进入生效状态，不再只是预案：
 
@@ -173,7 +173,7 @@ node work/legacy/fix-china-boundary.mjs --check
 1. **行政口径**。该板块覆盖 34 个省级行政中心：23 省省会（含台湾省省会台北）、5 自治区首府、4 直辖市、香港与澳门两个特别行政区。口径与 `data-geo` 的中国单一要素一致，不新增行政区界线、不把境外首都并入本板块。
 2. **底图与瓦片**。沿用主版本同一套底图与在线影像路径，本板块**不加载新底图、不请求新瓦片服务**；新增内容只有 34 个点位、名称标签与省级归属字段。
 3. **审图号**。仍为未核实状态（见第四节）。新增点位不改变底图的审图状态，对外发布前仍须人工核实。
-4. **坐标系**。旧页清单统一存 WGS-84（`legacy/index-2026-12-05.html` 的 `data-china-cities`），进入旧页 3D 视图时由 `wgs84ToGcj02` 转换；**当前工作台不转换**：高德 REST 与 JSAPI 返回的即 GCJ-02，直接投到高德底图，不做 WGS84 往返。
+4. **坐标系**。旧页清单统一存 WGS-84（旧页的 `data-china-cities`），进入旧页 3D 视图时由 `wgs84ToGcj02` 转换；**当前工作台不转换**：高德 REST 与 JSAPI 返回的即 GCJ-02，直接投到高德底图，不做 WGS84 往返。
 5. **点位性质**。城市点是位置标注，非境界、非测绘成果，不得用于确定行政界线或面积；坐标口径为城市中心／市级行政中心公开值，精度约 10 km 量级（见 [DATA_SOURCES.md](DATA_SOURCES.md) 第一节）。
 6. **离线与预览**。`--offline` / `GE_OFFLINE=1` / `?offline=1` 与单文件预览版均回放 34 城冻结天气样例（2026-12-01 录制），不加载在线底图；样例缺失按不可达语义诚实降级，不伪造观测。
 
@@ -193,7 +193,7 @@ node work/legacy/fix-china-boundary.mjs --check
 第 8 阶段把产品口径从「城市气候风险哨兵」改为「高德空间智能商业决策哨兵」，品牌露出集中在五处，全部只做署名与商标说明，不改底图、不新增数据源：
 
 1. **README/文档标题**：`README.md`、`QUICKSTART.md`、`ENVIRONMENT.md`、`AGENTS.md` 与提交材料的首段，统一写产品名，并在首段注明「参赛作品，非高德官方出品」。
-2. **页面标题与首屏主名**：旧页 `legacy/index-2026-12-05.html` 的 `<title>`、`meta[name=description]`、`#exTitle` 与六语 `brand.name` / `app.title`，同一字符串来源为语言包，不散落硬编码；当前工作台标题在 `app/src/i18n/`。
+2. **页面标题与首屏主名**：旧页的 `<title>`、`meta[name=description]`、`#exTitle` 与六语 `brand.name` / `app.title`，同一字符串来源为语言包，不散落硬编码；当前工作台标题在 `app/src/i18n/`。
 3. **顶栏品牌位**：`#brandMark`（几何标记 + `AMap` 字样），`aria-label` 与 `title` 都写明「AMap 参赛作品，非高德官方出品」。
 4. **首屏品牌行**：`.bizKicker` 内的 `.bizBrand`（品牌名 + `AMap` 徽标）与 `brand.sub` 副名。
 5. **提交材料与产物**：离线预览文件名、打包目录名、录屏脚本与能力清单，均用新名；压缩包内 README 由 `build-standalone.mjs` 生成同一套文案。

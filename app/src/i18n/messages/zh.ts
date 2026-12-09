@@ -12,7 +12,6 @@ const zh = {
     demoBadge: '演示',
     demoStripe: '演示数据 · 冻结样例 · 非当前观测',
     modeSwitch: '模式切换',
-    openDemo: '在新标签页打开演示模式',
   },
   badge: {
     sourceAmap: '高德',
@@ -375,7 +374,6 @@ const zh = {
     tag: '演示',
     themeDark: '地球底色：深',
     themeLight: '地球底色：浅',
-    backWork: '← 工作模式',
     globeAria: '三维地球',
     loading: '正在加载地球数据…',
     retry: '重试',

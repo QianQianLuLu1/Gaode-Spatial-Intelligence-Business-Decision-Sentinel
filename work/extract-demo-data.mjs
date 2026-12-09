@@ -11,7 +11,7 @@
  *   node work/extract-demo-data.mjs --check               只比对，不写盘；不一致 exit 1
  *   node work/extract-demo-data.mjs --source=data/xxx     指定另一个数据源目录（校验用）
  *
- * 前置：数据源的 geometry 已由 work/legacy/fix-china-boundary.mjs --check 通过（本脚本不重复边界断言）。
+ * 前置：数据源的 geometry 已通过边界整改（本脚本不重复边界断言；原 work/legacy/fix-china-boundary.mjs 已随旧页删除）。
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';

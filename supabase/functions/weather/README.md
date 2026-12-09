@@ -90,7 +90,7 @@ curl 'http://localhost:8787/api/weather?lat=39.9&lon=116.4'
 
 - 当前没有 `supabase/config.toml`，也没有集中端点配置。
 - Supabase Edge 默认启用 JWT 网关验证。前端不会自动获得或携带 Supabase JWT，不能把本地同源 `/api/weather` 的访问方式直接套用到 Edge URL。
-- 替换端点是源码级修改：需要修改旧页 `legacy/index-2026-12-05.html` 的 `WEATHER_ENDPOINT` 常量并重新验证，不存在通过本地配置统一替换端点的前提；当前 `/workbench`、`/demo` 不经该通道（`app/src/services/climate.ts` 直连 Open-Meteo）。
+- 替换端点曾是源码级修改：需要修改旧页的 `WEATHER_ENDPOINT` 常量并重新验证，不存在通过本地配置统一替换端点的前提；旧页已删除，当前统一入口不经该通道（`app/src/services/climate.ts` 直连 Open-Meteo）。
 - 单函数部署不等于整站上线。静态站点、端点来源、JWT/CORS、其他函数、密钥和构建产物都需单独安排。
 
 ### JWT 策略：二选一
@@ -130,7 +130,7 @@ Edge 目标写法：
 const WEATHER_ENDPOINT = 'https://<project-ref>.supabase.co/functions/v1/weather';
 ```
 
-修改 `legacy/index-2026-12-05.html` 后必须验证实际请求路径、状态码、JWT 和 CORS。`offline-preview/高德空间智能商业决策哨兵-离线预览.html` 是构建产物，不手工改端点；需要同步时通过 `npm run legacy:build:preview` 重建。
+旧页与其预览构建器已删除；当前统一入口不调用该通道，修改本模块后须验证实际请求路径、状态码、JWT 和 CORS。
 
 ## 环境变量注入
 

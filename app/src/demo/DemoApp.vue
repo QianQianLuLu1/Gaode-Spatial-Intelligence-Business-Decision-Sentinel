@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import MapPanel from '@/components/MapPanel.vue'
 import SettingsDialog from '@/components/SettingsDialog.vue'
+import ModeSwitch from '@/components/ModeSwitch.vue'
 import GlobeStage from './globe/GlobeStage.vue'
 import { loadDemoData, type DemoData } from './data'
+import { isOfflineProtocol } from './offline'
 import { confidenceText, demoTaskView, stepText, type DemoTaskView } from './site'
 import { focusFor, type DemoSelection } from './selection'
 import { pick, verdictLabel } from '@/domain/site/labels'
@@ -34,7 +36,7 @@ const parityLabel = computed(() => {
 const error = ref('')
 const selected = ref<DemoSelection | null>(null)
 const mode = ref<'dark' | 'light'>('dark')
-const isOffline = typeof location !== 'undefined' && location.protocol === 'file:'
+const isOffline = isOfflineProtocol(typeof location === 'undefined' ? undefined : location.protocol)
 const globe = ref<InstanceType<typeof GlobeStage> | null>(null)
 let controller: AbortController | null = null
 
@@ -209,6 +211,26 @@ onBeforeUnmount(() => {
   story.stop()
   window.removeEventListener('keydown', onKeydown)
 })
+
+/* 统一入口用 KeepAlive 缓存本组件：切走只触发 onDeactivated，不会触发 onBeforeUnmount，
+   所以定时器、监听与进行中的请求都得在这里自己收掉。分镜只暂停不重置，切回时进度还在。 */
+let interrupted = false
+
+onDeactivated(() => {
+  interrupted = true
+  controller?.abort()
+  story.pause()
+  window.removeEventListener('keydown', onKeydown)
+})
+
+onActivated(() => {
+  window.addEventListener('keydown', onKeydown)
+  /* 停用时中断过的加载不会自己恢复：仍停在加载态且没有数据就重跑一次。 */
+  if (interrupted && loading.value && !data.value && !error.value) {
+    interrupted = false
+    void load()
+  }
+})
 </script>
 
 <template>
@@ -237,7 +259,8 @@ onBeforeUnmount(() => {
         <button type="button" class="theme-toggle" :aria-label="t('settings.open')" @click="settings?.open()">
           {{ t('app.settings') }}
         </button>
-        <a class="work-link" href="index.html">{{ t('demo.backWork') }}</a>
+        <!-- 离线单文件包不含工作台，切过去只会白屏，所以 file:// 下不给模式切换。 -->
+        <ModeSwitch v-if="!isOffline" />
       </div>
     </header>
 

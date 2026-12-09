@@ -49,7 +49,7 @@ const DELETIONS = [
   { path: 'work/UI-OVERHAUL-PLAN.md', gitRecoverable: true, reason: '历史改版计划（2026-10-02）' },
   { path: 'work/UI-OVERHAUL-REPORT.md', gitRecoverable: true, reason: '历史改版报告（2026-10-02）' },
   { path: 'RESPONSIVE-REPORT.md', gitRecoverable: true, reason: '历史响应式改造说明（2026-10-01，已被 10-02 改版覆盖）' },
-  { path: 'standalone-offline', gitRecoverable: true, recoverFrom: '62115e9', reason: '目录形态独立运行版（2026-10-06 起由 offline-preview/ 单文件预览版取代，构建器改为 work/legacy/build-standalone.mjs 单文件形态）' },
+  { path: 'standalone-offline', gitRecoverable: true, recoverFrom: '62115e9', reason: '目录形态独立运行版（2026-10-06 起由 offline-preview/ 单文件预览版取代）' },
   // —— 2026-12-01 文档盘点轮次已清理的生成产物（保留为台账，重跑时按「不存在」列出）——
   { path: 'work/backend-live-beijing.json', gitRecoverable: true, reason: '2026-11-15 后端在线验证输出，全库零引用，可由 npm run check:backend 重生成（本轮已 git rm）' },
   { path: 'work/backend-validation.log', gitRecoverable: false, reason: '同日期验证日志，被 .gitignore 忽略且无引用（本轮已删除）' },

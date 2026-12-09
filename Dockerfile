@@ -7,11 +7,10 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 # 仅复制运行必需文件（.dockerignore 排除 .env* / .git / work/ / 文档 / 单文件预览版）
-COPY package.json serve.mjs index.html ./
+# 2026-12-09 起旧页已删除：根 index.html、src/locales、vendor 只服务旧页，不再进镜像。
+COPY package.json serve.mjs ./
 COPY supabase/functions ./supabase/functions
 COPY data ./data
-COPY vendor ./vendor
-COPY src/locales ./src/locales
 
 # node 官方镜像自带非 root 用户 node
 USER node

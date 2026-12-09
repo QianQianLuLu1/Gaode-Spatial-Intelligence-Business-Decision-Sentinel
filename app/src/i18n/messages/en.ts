@@ -12,7 +12,6 @@ const en = {
     demoBadge: 'Demo',
     demoStripe: 'Demo data · frozen sample · not a current observation',
     modeSwitch: 'Mode switch',
-    openDemo: 'Open demo mode in a new tab',
   },
   badge: {
     sourceAmap: 'AMap',
@@ -377,7 +376,6 @@ const en = {
     tag: 'Demo',
     themeDark: 'Globe theme: dark',
     themeLight: 'Globe theme: light',
-    backWork: '← Work mode',
     globeAria: '3D globe',
     loading: 'Loading globe data…',
     retry: 'Retry',

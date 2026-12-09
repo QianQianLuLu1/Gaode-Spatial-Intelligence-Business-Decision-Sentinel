@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { resetAppModeForTest } from '@/composables/useAppMode'
 
 const demo = vi.hoisted(() => ({
   data: {
@@ -23,22 +24,31 @@ vi.mock('@/demo/globe/GlobeStage.vue', () => ({
 }))
 
 import DemoApp from '@/demo/DemoApp.vue'
+import { isOfflineProtocol } from '@/demo/offline'
 
 const stubs = { GlobeStage: { template: '<div id="globe-status">地球已加载</div>' } }
 
 describe('demo shell', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    /* 演示模式由 URL 参数决定：统一入口下只有 ?mode=demo 才会渲染本组件。 */
+    history.replaceState(null, '', '/workbench/?mode=demo')
+    resetAppModeForTest()
   })
 
-  it('顶栏给工作模式回链，演示为当前态', async () => {
+  it('顶栏给工作/演示分段控件，演示为当前态，不再有跨页回链', async () => {
     const wrapper = mount(DemoApp, { global: { stubs } })
     await flushPromises()
 
     expect(wrapper.find('.demo-shell').exists()).toBe(true)
     expect(wrapper.find('.mode-tag').text()).toBe('演示')
-    /* 静态部署口径：相对链接 index.html，serve.mjs 与 GitHub Pages 均可解析。 */
-    expect(wrapper.find('.work-link').attributes('href')).toBe('index.html')
+    /* 统一入口：不再有 index.html 回链，切换只改 URL 参数。 */
+    expect(wrapper.find('.work-link').exists()).toBe(false)
+    const pills = wrapper.findAll('.mode-pill')
+    expect(pills).toHaveLength(2)
+    expect(wrapper.find('.mode-pill.active').text()).toBe('演示')
+    expect(pills[0].element.tagName).toBe('BUTTON')
+    expect(pills[0].attributes('href')).toBeUndefined()
     expect(wrapper.find('h1').text()).toBe('演示标题')
   })
 
@@ -56,5 +66,15 @@ describe('demo shell', () => {
       '放弃',
     ])
     expect(wrapper.text()).toContain('冻结样例')
+  })
+})
+
+describe('离线包判定', () => {
+  it('只认 file: 协议，其余（含缺省）都不算离线', () => {
+    expect(isOfflineProtocol('file:')).toBe(true)
+    expect(isOfflineProtocol('http:')).toBe(false)
+    expect(isOfflineProtocol('https:')).toBe(false)
+    expect(isOfflineProtocol(undefined)).toBe(false)
+    expect(isOfflineProtocol('')).toBe(false)
   })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useTaskStore } from '@/stores/task'
@@ -87,13 +87,20 @@ function onWideChange(event: MediaQueryListEvent): void {
 
 if (canMatchMedia) {
   wideQuery = window.matchMedia('(min-width: 1280px)')
-  if (typeof wideQuery.addEventListener === 'function') wideQuery.addEventListener('change', onWideChange)
 }
-onBeforeUnmount(() => {
+
+/* 全局监听统一收口：挂载/激活时挂上，卸载/停用时摘掉，避免两处各写一份。 */
+function attachListeners(): void {
+  if (wideQuery && typeof wideQuery.addEventListener === 'function') wideQuery.addEventListener('change', onWideChange)
+  window.addEventListener('keydown', onDrawerKeydown)
+}
+
+function detachListeners(): void {
   if (wideQuery && typeof wideQuery.removeEventListener === 'function') {
     wideQuery.removeEventListener('change', onWideChange)
   }
-})
+  window.removeEventListener('keydown', onDrawerKeydown)
+}
 
 /* 宽屏没有「收起」这个概念：证据栏常驻，state 机只是窄屏的滑出层逻辑。 */
 const drawerVisible = computed(() => wideLayout.value || drawerMode.value !== 'closed')
@@ -265,8 +272,16 @@ function onDrawerKeydown(event: KeyboardEvent): void {
   lastTrigger?.focus?.()
 }
 
-onMounted(() => window.addEventListener('keydown', onDrawerKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onDrawerKeydown))
+onMounted(attachListeners)
+onBeforeUnmount(detachListeners)
+
+/* 统一入口用 KeepAlive 缓存工作台：切到演示模式只触发 onDeactivated，不会卸载，
+   所以监听器必须在这里自己摘掉；切回时再挂上，并重读一次视口宽度。 */
+onActivated(() => {
+  if (wideQuery) wideLayout.value = wideQuery.matches
+  attachListeners()
+})
+onDeactivated(detachListeners)
 
 async function runCollect() {
   if (!task.value || !activeCandidate.value) return

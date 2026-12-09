@@ -5,10 +5,10 @@
 ## 1. 当前环境事实
 
 - 应用根目录就是本文件所在目录。
-- 产品为单入口双模式：`/` → `/workbench/`（Vue 3 工作台），`/demo` 演示，`/legacy` 只读归档 2026-12-05 旧页。构建产物在 `workbench/`，离线演示包在 `offline-preview/`。
+- 产品为统一入口双模式：`/` → `/workbench/`（Vue 3），默认选址工作台；演示模式是同一入口的 `?mode=demo`。构建产物在 `workbench/`（单入口），离线演示包在 `offline-preview/`。2026-12-05 旧页、`/legacy` 路由与 `work/legacy/` 脚本已于 2026-12-09 删除。
 - 当前目录是 Git 仓库：分支 `main`，远端 `origin` 指向 `https://github.com/QianQianLuLu1/Gaode-Spatial-Intelligence-Business-Decision-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件，也未建立 `.gitattributes`；提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
 - `package.json` 登记开发依赖 `@amap-lbs/amap-gui@1.0.3`、`playwright-core`；工作台依赖在 `app/package.json`。构建工作台需先执行 `npm install` 与 `npm --prefix app install`。
-- 当前没有 `work/gui/`。新入口 GUI 基线由 `work/gui-audit-app.mjs` 生成；旧页基线 `work/legacy/gui-audit.mjs` 只作历史对照。
+- 当前没有 `work/gui/`。新入口 GUI 基线由 `work/gui-audit-app.mjs` 生成。
 - 当前未部署公网服务。本地服务器只监听 `127.0.0.1`，不监听所有网卡。
 
 | 项目 | 当前要求或边界 |
@@ -28,13 +28,11 @@
 | 主版本本地服务器 | `8787` | 通过 `PORT` 覆盖；只绑定 `127.0.0.1` |
 | 高德地图 GUI | 动态 | `amap-gui status` 返回实际端口；只使用环回地址 |
 | 单 HTML 演示离线包 | 无 | `file://` 不监听端口；工作台仍需本地服务器 |
-| 样例录制工具 | `8897` | `work/legacy/build-sample-data.mjs` 内部子进程使用 |
-| 旧页离线检查工具 | `8898` | `work/legacy/check-offline.mjs` 内部子进程使用 |
 | 气候 / LLM 集成检查 | `8899` | 对应检查脚本内部子进程使用 |
 
 ```bash
 # 当前主入口
-npm --prefix app run build   # 构建工作台 + 演示到 workbench/
+npm --prefix app run build   # 构建统一入口到 workbench/
 node serve.mjs               # http://127.0.0.1:8787/ → /workbench/
 
 # 单文件演示离线包
@@ -112,7 +110,7 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 
 | 方法与路径 | 当前说明 |
 |---|---|
-| `GET /` | `302 → /workbench/`（工作台入口）；旧页在 `/legacy`，`/index.html` 同样 301 到 `/legacy` |
+| `GET /` | `302 → /workbench/`（统一入口）；`/demo`、`/demo/`、`/demo/index.html`、`/workbench/demo.html` 一律 301 到 `/workbench/?mode=demo`；`/index.html` 301 到 `/workbench/` |
 | `GET /api/health` | 返回 `ok`、`service`、`mode`、`effective`、Node 版本、运行时长、样例城市与采集时间等；预览运行时用它识别主版本服务器 |
 | `GET /api/license` | 许可状态出口（`status`、`canCommercialExport`）；前端据此决定商用导出是否可用，静态托管下探测失败按 `unverified` 处理 |
 | `POST /api/report/pdf` | 服务端渲染六段报告 PDF，受许可门禁；**当前工作台不使用**（报告页用浏览器端 html2pdf.js 导出），仅本地/兼容场景保留 |
@@ -142,7 +140,7 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 | `POST /api/amap/<工具名>` | 兼容通道：15 项白名单工具的服务端代理（白名单在 `supabase/functions/shared/amap-spec.mjs`）；`args` 非法返回 400 `invalid_params`，未登记工具名一律拒绝 |
 | `GET /api/amap-gui/status` | 兼容通道：转发本机 `amap-gui` 容器状态；需同源页面注入的 `x-ge-amap-gui-token` |
 | `POST /api/amap-gui/run` | 兼容通道：白名单子命令转发：`mapState`（仅 `action=get`）、`searchPOI`、`route`（仅 `type=driving`）、`getLastEvent`；其余子命令与取值一律 400 |
-| `GET /_AMapService/*` · `GET /_AMapStyles` | 旧页 JSAPI serviceHost 代理（仅 `/legacy` 生效）：前者只放行 `/v3|v4/<段>` 并追加 `jscode`，后者转发 `webapi.amap.com/v4/map/styles` |
+| `GET /_AMapService/*` · `GET /_AMapStyles` | 高德 JSAPI serviceHost 代理（统一入口使用）：前者只放行 `/v3|v4/<段>` 并追加 `jscode`，后者转发 `webapi.amap.com/v4/map/styles` |
 
 气候路由的成功响应统一包含 `ok`、工具、城市或几何、评级状态、风险等级、证据、来源、时间、数据模式与免责声明。失败响应区分参数错误、源不可达、快照缺失、超时和熔断等语义。离线重放只替换数据源，不放宽校验与契约。
 
@@ -150,16 +148,17 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 
 当前主交付是 `offline-preview/高德空间智能商业决策哨兵-演示离线版.html`，由 `work/build-offline.mjs` 生成：
 
-1. 只装演示模式（`/demo` 的 Vue 场景层），不装工作台；工作台依赖 `/api/*`，不入包。
+1. 只装演示模式（`app/demo.html` 这一仅供离线构建的入口），不装工作台；工作台依赖 `/api/*`，不入包。
 2. `file://` 双击可开，零 HTTP/HTTPS 外联；世界要素与 8 城数据内联。
 3. 离线不加载在线高德地图，页面如实提示降级；地球、展签与判定仍可用。
-4. 断言由 `work/check-offline-demo.mjs` 执行（12 项，含体积、无外链、无 `assets/` 残留、0 pageerror）。
+4. 包内没有工作台，所以 `file://` 下不给「工作 / 演示」模式切换。
+5. 断言由 `work/check-offline-demo.mjs` 执行（含体积、无外链、无 `assets/` 残留、0 pageerror、无模式切换）。
 
-旧 `offline-preview/…-离线预览.html` 与 `work/legacy/build-standalone.mjs` 是 2026-12-05 旧页历史资产，仅作回滚对照，不再作为当前交付；旧页运行时的 stub/server 判定保留在 `work/legacy/README.md` 说明中。
+旧页离线预览 `offline-preview/…-离线预览.html` 与其构建器 `work/legacy/build-standalone.mjs` 已随旧页于 2026-12-09 删除，不再生成。
 
 ## 6. 依赖与本地运行时
 
-本项目有一个 npm 开发依赖 `@amap-lbs/amap-gui@1.0.3`，用于旧页本地 Electron 地图容器与 CLI；它不是当前浏览器运行时依赖，当前 `/` 与 `/demo` 不加载该容器。第三方浏览器运行时仍放在 `vendor/`，版本与 SHA-256 基线见 `vendor/vendor-lock.json` 和 `vendor/VENDORS.md`。
+本项目有一个 npm 开发依赖 `@amap-lbs/amap-gui@1.0.3`，用于本机 Electron 地图容器与 CLI 兼容通道；它不是当前浏览器运行时依赖，统一入口不加载该容器。第三方浏览器运行时仍放在 `vendor/`（旧页删除后已无消费者，仅作供应链基线），版本与 SHA-256 基线见 `vendor/vendor-lock.json` 和 `vendor/VENDORS.md`。
 
 | 依赖 | 当前版本 | 本地路径 | 许可 | 归属 |
 |---|---:|---|---|---|
@@ -177,14 +176,14 @@ npm run amap:cli
 npm run amap:gui
 ```
 
-高德 GUI 的容器与 `serve.mjs` 的 `/api/amap-gui/*` 转发属于 2026-12-05 旧页能力（设置面板「CLI GUI 双屏对照」），当前产品不加载、不作为承诺；`file://` 演示离线包也不含该配置块。命令与版本以 `npm ls @amap-lbs/amap-gui`、`npm run amap:cli` 的实际输出为准，仓库不再维护该工具的逐条实测笔记。
+高德 GUI 的容器与 `serve.mjs` 的 `/api/amap-gui/*` 转发属于 2026-12-05 旧页能力（旧页已删除），当前产品不加载、不作为承诺；`file://` 演示离线包也不含该配置块。命令与版本以 `npm ls @amap-lbs/amap-gui`、`npm run amap:cli` 的实际输出为准，仓库不再维护该工具的逐条实测笔记。
 
 ```bash
 npm run check:vendor
 node work/fetch-vendor.mjs --check
 ```
 
-`src/locales/` 是旧页六语资源（归档），`resources.generated.js` 由 `npm run legacy:locales:build` 确定性生成，不手工编辑；当前 `/` 与 `/demo` 的双语文案在 `app/src/i18n/`。
+`src/locales/` 是旧页六语资源，旧页删除后已无消费者；当前统一入口的双语文案在 `app/src/i18n/`。
 
 ## 7. 数据目录与产物
 
@@ -195,13 +194,11 @@ node work/fetch-vendor.mjs --check
 | `data/demo-source/cities-en.json` | 8 城与展览文案的英文覆盖层 |
 | `app/public/demo/world.geojson` | 由 `npm run demo:data` 生成的运行时资产 |
 | `app/public/demo/cities.json` | 同上 |
-| `legacy/index-2026-12-05.html` 的 `data-cities` / `data-capitals` / `data-geo` | 旧页归档数据，不参与当前构建 |
-| `data/samples/manifest.json` | 旧页冻结样例清单与采集时间 |
+| `data/samples/manifest.json` | 冻结样例清单与采集时间 |
 | `data/samples/upstream/` | 按上游格式保存的冻结响应 |
 | `data/samples/amap/` | 15 项高德 MCP 冻结样例（12 核心 + 3 唤端）与 `manifest.json` |
 | `data/climate/sdg-indicators-v1.json` | 本地版本化 SDG 指标快照 |
 | `offline-preview/高德空间智能商业决策哨兵-演示离线版.html` | 当前演示离线包生成产物 |
-| `offline-preview/高德空间智能商业决策哨兵-离线预览.html` | 旧页预览生成产物（归档） |
 | `offline-preview/README.md` | 预览目录生成说明 |
 
 样例保留原始采集日期，不代表当前观测。文件数量、JSON 大小和预览 HTML 大小易随构建变化，以对应检查或构建命令输出为准，不在文档中固定。
@@ -212,32 +209,26 @@ node work/fetch-vendor.mjs --check
 
 ```bash
 npm run validate          # check-build + check-demo-data + check-docs（当前链路）
-npm run check:build       # 工作台/演示产物 16 项
+npm run check:build       # 统一入口产物门禁
 npm run check:demo-data   # 数据源与生成物 0 漂移
 npm run check:docs        # docs/文档索引.md 0 断链
-npm run check:offline:demo # 演示离线包 12 项（file://）
+npm run check:offline:demo # 演示离线包（file://）
 npm run check:vendor      # 依赖基线
 npm run check:backend     # 后端回归
 npm run check:climate     # 气候单元检查，不含联网集成
 npm run check:llm         # LLM 单元检查，不调用真实密钥
-npm run check:business    # 旧页商业模型纯计算单测（历史口径）
+npm run check:business    # 商业模型纯计算单测（历史口径，非当前判定）
 npm run fetch:vendor      # 重新落地依赖，需要网络
 npm run offline:build     # 生成演示离线包
 npm run pack              # 正式打包 ZIP（先跑 --dry-run 复核清单）
-npm run legacy:build:preview # 旧页预览（历史资产）
-npm run legacy:sample:data   # 旧页样例录制（历史资产，需要网络）
-npm run amap:cli          # 旧页 amap-gui 帮助（历史资产）
-npm run amap:gui          # 旧页 Electron 容器（历史资产）
+npm run amap:cli          # amap-gui 帮助（兼容通道）
+npm run amap:gui          # amap-gui Electron 容器（兼容通道）
 ```
 
 补充检查：
 
 ```bash
-node work/legacy/build-sample-data.mjs --check
-node work/legacy/build-standalone.mjs --check
 node work/fetch-climate-data.mjs --check
-node work/legacy/fix-china-boundary.mjs --check
-node work/legacy/check-html.mjs
 node --test work/check-pack.mjs
 ```
 
@@ -315,7 +306,7 @@ node work/pack.mjs --dry-run
 
 ## 旧页高德 JS API 2.0 三维商业视图（2026-12-01 · 归档）
 
-> 本节**只对 `legacy/index-2026-12-05.html` 生效**。当前工作台与 `/demo` 的地图实现在 `app/src/map/`（`map.ts`、`loader.ts`、`config.ts`、`loca-evidence.ts`），Key 由页面自填、不经服务端注入，下表所有「服务端注入 / `earth.amap_*` 开关 / `/_AMapService` 强制」口径均不适用于当前产品。
+> 本节原**只对已删除的 `legacy/index-2026-12-05.html` 生效**。当前统一入口的地图实现在 `app/src/map/`（`map.ts`、`loader.ts`、`config.ts`、`loca-evidence.ts`），Key 由页面自填、不经服务端注入，下表所有「服务端注入 / `earth.amap_*` 开关 / `/_AMapService` 强制」口径均不适用于当前产品。
 
 | 项 | 取值 / 说明 |
 |---|---|

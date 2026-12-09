@@ -1,17 +1,18 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import TaskListView from '@/views/TaskListView.vue'
-import WorkbenchView from '@/views/WorkbenchView.vue'
-import ReportView from '@/views/ReportView.vue'
 
-/* 单入口（2026-12-06）：/ 直接落任务列表；/tasks 只做旧书签兼容。
-   演示模式是独立 HTML（/demo），不注册为路由，避免两套路由混跑。 */
+/* 统一入口（2026-12-09）：/ 直接落任务列表；/tasks 只做旧书签兼容。
+   演示模式是同一入口的 ?mode=demo（见 App.vue），不注册为路由，避免两套路由混跑。
+
+   工作台与报告按路由懒加载：它们连同地图、LOCA、图表与证据抽屉都不该压进首屏入口块，
+   任务列表才是落地页。 */
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/', name: 'tasks', component: TaskListView },
     { path: '/tasks', redirect: '/' },
-    { path: '/workbench/:id', name: 'workbench', component: WorkbenchView, props: true },
-    { path: '/report/:id', name: 'report', component: ReportView, props: true },
+    { path: '/workbench/:id', name: 'workbench', component: () => import('@/views/WorkbenchView.vue'), props: true },
+    { path: '/report/:id', name: 'report', component: () => import('@/views/ReportView.vue'), props: true },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

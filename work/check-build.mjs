@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-/* work/check-build.mjs —— 校验当前构建产物（工作台 + 演示）
+/* work/check-build.mjs —— 校验当前构建产物（统一入口）
  *
- * 只读 workbench/，不碰旧页与旧离线包：
- *   - index.html / demo.html 结构：doctype、lang、title、无 CDN
+ * 只读 workbench/：
+ *   - index.html 结构：doctype、lang、title、无 CDN
  *   - 引用的 JS/CSS 全部存在，尺寸非空
  *   - 每个 JS 块按 ESM 做 node --check
  *   - 入口 gzip 体积 <= 260 KB（目标 210）
+ *
+ * 演示模式是同一入口的 ?mode=demo（懒加载 chunk），不再有独立 demo.html；
+ * 离线包的单文件产物由 work/check-offline-demo.mjs 单独校验。
  *
  * 用法：node work/check-build.mjs
  */
@@ -17,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BUILD = path.join(ROOT, 'workbench')
-const PAGES = ['index.html', 'demo.html']
+const PAGES = ['index.html']
 const LIMIT_KB = 260
 
 let pass = 0

@@ -6,6 +6,7 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import en from 'element-plus/es/locale/lang/en'
 import SettingsDialog from '@/components/SettingsDialog.vue'
 import CapabilityLamp from '@/components/CapabilityLamp.vue'
+import ModeSwitch from '@/components/ModeSwitch.vue'
 import { useLocale } from '@/i18n/useLocale'
 import { useTaskStore } from '@/stores/task'
 
@@ -41,16 +42,7 @@ const inWorkbench = computed(() => String(route.name || '').startsWith('workbenc
           <span v-if="store.dataMode === 'demo'" class="demo-badge">{{ t('app.demoBadge') }}</span>
         </div>
 
-        <div class="mode-switch" role="group" :aria-label="t('app.modeSwitch')">
-          <span class="mode-pill active" aria-current="page">{{ t('app.work') }}</span>
-          <a
-            class="mode-pill"
-            href="demo.html"
-            target="_blank"
-            rel="noopener"
-            :title="t('app.openDemo')"
-          >{{ t('app.demo') }}</a>
-        </div>
+        <ModeSwitch />
 
         <CapabilityLamp />
 
@@ -150,34 +142,6 @@ nav a.active {
   color: var(--warn);
   font-size: var(--text-meta);
   border: 1px solid var(--color-accent-line);
-}
-
-.mode-switch {
-  display: flex;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-}
-
-.mode-pill {
-  padding: 3px 12px;
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-  transition: background 0.15s, color 0.15s;
-}
-
-.mode-pill.active {
-  background: var(--accent);
-  color: var(--color-card);
-  font-weight: 600;
-}
-
-a.mode-pill:hover {
-  color: var(--ink);
-  background: var(--accent-soft);
 }
 
 .settings-btn {

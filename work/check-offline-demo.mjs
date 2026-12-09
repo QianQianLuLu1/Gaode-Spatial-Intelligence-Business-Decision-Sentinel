@@ -70,6 +70,9 @@ try {
   ok(/放弃/.test(detail) && /竞争/.test(detail), 'C 铺判定为放弃/竞争')
   const chip = await page.$eval('.map-panel .status-chip', (el) => el.textContent.trim()).catch(() => '')
   ok(chip === '未启用', '离线包地图如实降级', chip)
+
+  const pills = await page.$$eval('.mode-pill', (els) => els.length).catch(() => -1)
+  ok(pills === 0, '离线包不给模式切换（包内没有工作台，切过去只会白屏）', String(pills))
 } finally {
   await browser.close()
 }

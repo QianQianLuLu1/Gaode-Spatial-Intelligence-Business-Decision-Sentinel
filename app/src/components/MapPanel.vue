@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import type { CandidateSite, Verdict } from '@/domain/site/types'
 import { dataModeLabel, pick } from '@/domain/site/labels'
 import { useLocale } from '@/i18n/useLocale'
@@ -300,6 +300,9 @@ function onKeydown(event: KeyboardEvent): void {
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+/* 统一入口用 KeepAlive 缓存两种模式：切走只触发 onDeactivated，监听器要自己摘掉。 */
+onActivated(() => window.addEventListener('keydown', onKeydown))
+onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
 function reasonText(reason: LegendReason): string {
   if (!reason) return ''

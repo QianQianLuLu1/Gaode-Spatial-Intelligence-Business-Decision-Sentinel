@@ -1,6 +1,6 @@
 # 五分钟上手
 
-本页帮助你在本机跑起当前产品：一个产品、两种模式（`/` 工作模式 + `/demo` 演示模式 + 演示离线包）。完整说明见 [README.md](README.md)，环境与接口见 [ENVIRONMENT.md](ENVIRONMENT.md)，旧页历史资产见 `work/legacy/README.md`。
+本页帮助你在本机跑起当前产品：一个入口、两种模式（`/` 选址工作台 + 同一入口的 `?mode=demo` 演示模式 + 演示离线包）。完整说明见 [README.md](README.md)，环境与接口见 [ENVIRONMENT.md](ENVIRONMENT.md)。
 
 ## 1. 启动（约 1 分钟）
 
@@ -8,7 +8,7 @@
 
 ```bash
 npm install
-npm --prefix app run build   # 产物到 workbench/（工作台 + 演示双入口）
+npm --prefix app run build   # 产物到 workbench/（统一入口）
 npm start                    # http://127.0.0.1:8787/
 ```
 
@@ -18,9 +18,11 @@ Windows 也可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。只监
 
 | 入口 | 内容 |
 |---|---|
-| `http://127.0.0.1:8787/` | 302 到 `/workbench/`，工作模式 |
-| `http://127.0.0.1:8787/demo` | 演示模式（三维地球 / 8 城 / 长沙三选一） |
-| `http://127.0.0.1:8787/legacy` | 2026-12-05 旧页只读归档，仅回滚对照 |
+| `http://127.0.0.1:8787/` | 302 到 `/workbench/`，选址工作台（默认模式） |
+| `http://127.0.0.1:8787/workbench/?mode=demo` | 同一入口的演示模式（三维地球 / 8 城 / 长沙三选一） |
+| `http://127.0.0.1:8787/demo` | 旧书签，301 到 `/workbench/?mode=demo` |
+
+两种模式在同一个页面里：顶栏的「工作 / 演示」分段控件可直接切换，切换只改 URL 的 `mode` 参数，刷新后停留在当前模式；已选点位与分镜进度在切换时保留。
 
 服务检查：
 
@@ -47,10 +49,11 @@ node serve.mjs --offline
 
 ## 3. 演示模式（约 1 分钟）
 
-1. 打开 `/demo`，拖动地球旋转、滚轮缩放。
+1. 在工作台顶栏点「演示」（或直接打开 `/workbench/?mode=demo`），拖动地球旋转、滚轮缩放。
 2. 点北京、东京、新加坡、巴黎、伦敦、纽约、里约、悉尼信标看城市展签。
 3. 点长沙三选一聚合信标，右侧出现三张候选卡与 `go / supplement / drop`；选中五一广场看硬门槛、缺口与置信度。
 4. 演示页与工作台共用 `evaluateTask` 与冻结 `asOf = 2026-12-03`，结论一致。
+5. 点顶栏「工作」切回工作台：之前选中的候选与步骤保持不变。
 
 ## 4. 演示离线包（约 30 秒）
 
@@ -59,25 +62,24 @@ npm run offline:build
 # 产物：offline-preview/高德空间智能商业决策哨兵-演示离线版.html
 ```
 
-`file://` 双击即可，零 HTTP/HTTPS 外联；离线时不加载在线地图，页面会提示用 `node serve.mjs` 查看。旧 `…-离线预览.html` 是 2026-12-05 旧页产物，仅作归档，不再作为主交付。
+`file://` 双击即可，零 HTTP/HTTPS 外联；离线时不加载在线地图，页面会提示用 `node serve.mjs` 查看。离线包只装演示模式，所以不给「工作 / 演示」切换。
 
 ## 5. 常用检查
 
 ```bash
 npm run validate          # check-build + check-demo-data + check-docs（当前链路）
-npm run check:build       # 构建门禁（项数以输出为准，当前 16 项）
+npm run check:build       # 构建门禁（项数以输出为准）
 npm run check:demo-data   # 176 要素 / 8 城，0 漂移
-npm run check:offline:demo # 离线包 12 项（file://）
-npm run workbench:test    # 47 文件 / 226 项测试（以输出为准）
+npm run check:offline:demo # 离线包（file://）
+npm run workbench:test    # 全量单测（以输出为准）
 ```
 
-`legacy:*` 命令只跑旧页历史断言，不进当前门禁；清单见 `work/legacy/README.md`。
-
-静态托管的入口差异：本地 `serve.mjs` 用 `/demo` 与 `/`（302 到 `/workbench/`）；`GE_STATIC=1` 构建产物的演示入口是 `/demo.html`，工作台是 `/workbench/index.html`（Pages 根目录直接是 `workbench/` 时对应 `/` 与 `/demo.html`）。
+静态托管的入口差异：本地 `serve.mjs` 与 `GE_STATIC=1` 构建产物都是同一个入口——工作台 `/`（本地经 302 到 `/workbench/`），演示模式是同一入口加 `?mode=demo`；Pages 根目录直接是 `workbench/` 时对应 `/` 与 `/?mode=demo`。
 
 ## 6. 故障排查
 
 - 页面空白：先确认执行过 `npm --prefix app run build`，`workbench/` 有产物。
 - 地图提示未配置 / 加载失败：到页面「设置 → 高德密钥」填 JSAPI Key、安全密钥与 Web 服务 Key（只存本机 `localStorage`）；清站点数据会一并清掉这三项。`.env` 只在启用 `serve.mjs` 代理通道（`/_AMapService`、`/api/amap/*`）时才需要，静态部署不需要。
 - 采集全部 `unreachable`：多为 Web 服务 Key 未填或平台不匹配（JSAPI Key 不能用于 REST）；控制台检查配额与 Referer 白名单。
-- 旧页问题：`/legacy` 只读归档，不再修；需要旧页断言时用 `npm run legacy:check:*`。
+- 模式切换没反应：确认地址栏是 `/workbench/`（不是旧书签 `/demo`）；`/demo` 会 301 到 `/workbench/?mode=demo`。
+- 旧页 `/legacy` 已于 2026-12-09 删除，不再服务；需要旧页内容时用 `git log` 找到删除前的提交取回。

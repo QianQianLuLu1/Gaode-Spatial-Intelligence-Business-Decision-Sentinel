@@ -49,30 +49,28 @@ try {
     record('入口脚本非空', asset.text.length > 10_000, `${Math.round(asset.text.length / 1024)} KB`);
   }
 
-  const demo = await get('/demo');
-  record('GET /demo 返回 200', demo.res.status === 200, `HTTP ${demo.res.status}`);
-  record('/demo 注入 JSAPI 运行期配置', demo.text.includes('window.__GE_AMAP_JSAPI__'));
-  record('/demo 是新演示页（Vue 挂载点 + 演示入口脚本，不是旧主页）',
-    demo.text.includes('id="demo-app"') && demo.text.includes('/workbench/assets/demo-') && !demo.text.includes('id="data-cities"'));
+  /* 统一入口（2026-12-09）：演示模式是同一入口的 ?mode=demo，不再有独立 /demo 页面。
+     演示内容本身（三张候选卡、判定标签、地球渲染）由 work/check-demo.mjs 在真浏览器里验。 */
+  const demo = await get('/workbench/?mode=demo');
+  record('GET /workbench/?mode=demo 返回 200', demo.res.status === 200, `HTTP ${demo.res.status}`);
+  record('演示模式与工作台同一入口（同一份 HTML，含挂载点与 JSAPI 配置）',
+    demo.text.includes('id="app"') && demo.text.includes('window.__GE_AMAP_JSAPI__') && demo.text === page.text);
 
-  const demoScriptPaths = [...new Set(
-    [...demo.text.matchAll(/(?:src|href)="([^"]*assets\/[^"]+\.js)"/g)].map((match) => match[1]),
-  )];
-  const demoScripts = await Promise.all(demoScriptPaths.map((path) => get(path)));
-  const demoSources = demoScripts.map((item) => item.text).join('\n');
-  record('演示入口脚本可加载且含长沙三选点',
-    demoScripts.length > 0 && demoScripts.every((item) => item.res.status === 200)
-      && demoSources.includes('长沙茶咖首店三选一')
-      && demoSources.includes('五一广场 A 铺'),
-    `${demoScriptPaths.length} 个脚本`);
+  const demoHop = await fetch(BASE + '/demo', { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+  record('旧书签 /demo 301 到统一入口演示模式',
+    demoHop.status === 301 && (demoHop.headers.get('location') || '').startsWith('/workbench/?mode=demo'),
+    `HTTP ${demoHop.status} → ${demoHop.headers.get('location')}`);
+  try { await demoHop.arrayBuffer(); } catch { /* 301 无体，取消失败不影响判定 */ }
 
-  record('演示页接入三档判定标签',
-    ['可进入谈判', '补证', '放弃'].every((label) => demoSources.includes(label)));
+  const indexHop = await fetch(BASE + '/index.html', { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+  record('旧 /index.html 301 到统一入口',
+    indexHop.status === 301 && indexHop.headers.get('location') === '/workbench/',
+    `HTTP ${indexHop.status} → ${indexHop.headers.get('location')}`);
+  try { await indexHop.arrayBuffer(); } catch { /* 301 无体 */ }
 
-  const legacy = await get('/legacy');
-  record('GET /legacy 可回滚旧页（含城市数据与 JSAPI）',
-    legacy.res.status === 200 && legacy.text.includes('id="data-cities"') && legacy.text.includes('window.__GE_AMAP_JSAPI__'),
-    `HTTP ${legacy.res.status}`);
+  const legacy = await fetch(BASE + '/legacy', { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+  record('旧页 /legacy 已下线（不再服务）', legacy.status !== 200, `HTTP ${legacy.status}`);
+  try { await legacy.arrayBuffer(); } catch { /* 无体 */ }
 
   /* 单入口：/ 必须 302 到工作台，跟随重定向后落到 Vue 工作台而不是旧主页 */
   const rootHop = await fetch(BASE + '/', { redirect: 'manual', signal: AbortSignal.timeout(20_000) });

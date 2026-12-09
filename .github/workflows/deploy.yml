@@ -1,7 +1,7 @@
 name: Deploy static app to GitHub Pages
 
 # 无后端静态部署：GE_STATIC=1 相对 base 构建，产物挂 GitHub Pages 任意子路径。
-# 工作台入口 /，演示模式 /demo.html；高德 Key 由使用者在页面设置页自填（localStorage）。
+# 统一入口 /（工作台），演示模式是同一入口的 ?mode=demo；高德 Key 由使用者在页面设置页自填（localStorage）。
 
 on:
   push:

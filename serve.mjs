@@ -336,28 +336,22 @@ function amapJsapiHealth() {
   };
 }
 
-/* 页面运行期配置注入：只在需要 JSAPI 的两个入口用（工作台 /、演示模式 /demo）。 */
+/* 页面运行期配置注入：只在需要 JSAPI 的统一入口用（/workbench/，演示模式是它的 ?mode=demo）。 */
 function injectJsapiConfig(html) {
   const head = '<meta charset="utf-8">';
   return html.includes(head) ? html.replace(head, (m) => m + '\n' + amapJsapiConfigScript()) : html;
 }
 
-/* 演示模式（P2）：Vue 多页入口 workbench/demo.html；旧地球页退到 /legacy 只读对照。
-   固定文件路径，不拼接任何请求参数。 */
-async function serveDemoAppPage(res) {
-  return serveHtmlFile(res, join(ROOT, 'workbench', 'demo.html'), 'demo_not_built: run `npm run workbench:build` first\n');
-}
-
-/* 旧地球页归档：2026-12-05 版只读保留在 legacy/，用于回滚对照；不再作为主入口。 */
-const LEGACY_INDEX = join(ROOT, 'legacy', 'index-2026-12-05.html');
-
-async function serveLegacyPage(res) {
-  return serveHtmlFile(res, LEGACY_INDEX, 'legacy_not_archived: legacy/index-2026-12-05.html 不在\n');
-}
-
-/* 工作台页面：缺失构建产物时明确 503，不用旧主页冒充成功。 */
+/* 工作台页面（统一入口）：缺失构建产物时明确 503，不用旧主页冒充成功。 */
 async function serveWorkbenchPage(res) {
   return serveHtmlFile(res, join(ROOT, 'workbench', 'index.html'), 'workbench_not_built: run `npm run workbench:build` first\n');
+}
+
+/* 旧 /demo 书签重定向到统一入口的演示模式：保留原有查询参数，只补 mode=demo。 */
+function demoModeLocation(search) {
+  const params = new URLSearchParams(search);
+  params.set('mode', 'demo');
+  return '/workbench/?' + params.toString();
 }
 
 async function serveHtmlFile(res, filePath, missingText, missingStatus = 503) {
@@ -1639,34 +1633,22 @@ async function handleRequest(req, res, url) {
       return;
     }
 
-    /* ── 单入口与双模式（2026-12-06）：/ → 工作台；/demo → Vue 演示页；/legacy → 旧页对照 ──
-       /workbench/ 保持 200，既有深链（#/tasks 等）与资源路径不受影响。 */
+    /* ── 统一入口（2026-12-09）：/ → 工作台；演示模式是同一入口的 ?mode=demo ──
+       /workbench/ 保持 200，既有深链（#/tasks 等）与资源路径不受影响。
+       /demo* 与 /index.html 只做 301 到统一入口，旧书签与旧深链不落 404。 */
     if (url.pathname === '/' || url.pathname === '/workbench') {
       res.writeHead(302, { Location: '/workbench/', 'Cache-Control': 'no-store' });
       res.end();
       return;
     }
-    if (url.pathname === '/demo/' || url.pathname === '/demo/index.html' || url.pathname === '/workbench/demo.html') {
-      res.writeHead(301, { Location: '/demo' + url.search, 'Cache-Control': 'no-store' });
-      res.end();
-      return;
-    }
-    if (url.pathname === '/legacy/' || url.pathname === '/legacy/index.html') {
-      res.writeHead(301, { Location: '/legacy' + url.search, 'Cache-Control': 'no-store' });
+    if (url.pathname === '/demo' || url.pathname === '/demo/' || url.pathname === '/demo/index.html' || url.pathname === '/workbench/demo.html') {
+      res.writeHead(301, { Location: demoModeLocation(url.search), 'Cache-Control': 'no-store' });
       res.end();
       return;
     }
     if (url.pathname === '/index.html') {
-      res.writeHead(301, { Location: '/legacy' + url.search, 'Cache-Control': 'no-store' });
+      res.writeHead(301, { Location: '/workbench/' + url.search, 'Cache-Control': 'no-store' });
       res.end();
-      return;
-    }
-    if (url.pathname === '/demo') {
-      await serveDemoAppPage(res);
-      return;
-    }
-    if (url.pathname === '/legacy') {
-      await serveLegacyPage(res);
       return;
     }
     if (url.pathname === '/workbench/' || url.pathname === '/workbench/index.html') {

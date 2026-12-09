@@ -288,7 +288,7 @@ async function testCore() {
 
 async function testPreview() {
   const htmlPath = path.join(ROOT, 'offline-preview', '高德空间智能商业决策哨兵-离线预览.html');
-  if (!existsSync(htmlPath)) { console.log('[skip] 预览产物不存在，先运行 node work/legacy/build-standalone.mjs'); return; }
+  if (!existsSync(htmlPath)) { console.log('[skip] 旧页预览产物不存在（旧页与 work/legacy/ 已于 2026-12-09 删除，本检查不再适用）'); return; }
   const html = readFileSync(htmlPath, 'utf8');
   ok(html.includes('ge-preview-amap'), '内联高德样例块存在');
   ok(!html.includes('mcp.amap.com'), '预览不含在线 MCP 端点');

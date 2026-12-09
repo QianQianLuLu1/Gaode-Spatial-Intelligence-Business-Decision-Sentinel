@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!--
+  仅供单文件离线包构建（GE_OFFLINE=1 → npm run offline:build）使用的入口。
+  常规构建不收录它，serve.mjs 不服务它，导航也不引用它：
+  演示模式在统一入口 app/index.html 里以 ?mode=demo 提供。
+-->
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8">

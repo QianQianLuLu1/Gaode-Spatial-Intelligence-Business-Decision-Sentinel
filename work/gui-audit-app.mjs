@@ -27,10 +27,10 @@ const VIEWS = [
   { id: 'workbench-task-390', kind: 'workbench', url: '/workbench/#/workbench/demo-changsha-001', width: 390, wait: '.page', text: { zh: '冻结样例', en: 'Frozen sample' } },
   { id: 'workbench-report-1440', kind: 'workbench', url: '/workbench/#/report/demo-changsha-001', width: 1440, wait: '.report-page', text: { zh: '选址尽调报告', en: 'Site Due-Diligence Report' } },
   { id: 'workbench-report-390', kind: 'workbench', url: '/workbench/#/report/demo-changsha-001', width: 390, wait: '.report-page', text: { zh: '选址尽调报告', en: 'Site Due-Diligence Report' } },
-  { id: 'demo-dark-1440', kind: 'demo', url: '/demo', width: 1440, theme: 'dark', text: { zh: '长沙', en: 'Changsha' } },
-  { id: 'demo-dark-390', kind: 'demo', url: '/demo', width: 390, theme: 'dark', text: { zh: '长沙', en: 'Changsha' } },
-  { id: 'demo-light-1440', kind: 'demo', url: '/demo', width: 1440, theme: 'light', text: { zh: '长沙', en: 'Changsha' } },
-  { id: 'demo-light-390', kind: 'demo', url: '/demo', width: 390, theme: 'light', text: { zh: '长沙', en: 'Changsha' } },
+  { id: 'demo-dark-1440', kind: 'demo', url: '/workbench/?mode=demo', width: 1440, theme: 'dark', text: { zh: '长沙', en: 'Changsha' } },
+  { id: 'demo-dark-390', kind: 'demo', url: '/workbench/?mode=demo', width: 390, theme: 'dark', text: { zh: '长沙', en: 'Changsha' } },
+  { id: 'demo-light-1440', kind: 'demo', url: '/workbench/?mode=demo', width: 1440, theme: 'light', text: { zh: '长沙', en: 'Changsha' } },
+  { id: 'demo-light-390', kind: 'demo', url: '/workbench/?mode=demo', width: 390, theme: 'light', text: { zh: '长沙', en: 'Changsha' } },
 ]
 
 const LOCALES = ['zh', 'en']

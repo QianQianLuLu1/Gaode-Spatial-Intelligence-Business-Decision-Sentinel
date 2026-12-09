@@ -4,93 +4,17 @@
 
 ## 项目概述
 
-单入口产品，两种模式：`/` 302 到 `/workbench/`（Vue 3 + Vite 选址工作台），`/demo` 是演示模式（三维地球 + 长沙三选一 + 展签），`/legacy` 只读归档 2026-12-05 旧单页。工作台与演示共用 `app` 的 `domain/site` 判定，演示任务用 `asOf` 冻结时钟，跨视图结论由 `demo-parity.spec` 硬校验。`serve.mjs` 提供静态托管、`/api/*` 代理与页面配置注入。
+统一入口，两种模式：`/` 302 到 `/workbench/`（Vue 3 + Vite），默认选址工作台；演示模式是**同一入口**的 `?mode=demo`（三维地球 + 长沙三选一 + 展签），在顶栏分段控件里切换。两种模式用 `KeepAlive` 缓存，切回时已选点位、分析参数与分镜进度都还在。工作台与演示共用 `app` 的 `domain/site` 判定，演示任务用 `asOf` 冻结时钟，跨模式结论由 `demo-parity.spec` 硬校验。`serve.mjs` 提供静态托管、`/api/*` 代理与页面配置注入。
 
-- 当前前端：`app/`（Vue 3、Vite 8、Pinia、Element Plus 按需）；构建产物在 `workbench/`，双入口 `workbench/index.html` / `workbench/demo.html`。
-- 单文件离线包：`work/build-offline.mjs` 只装演示模式，产物 `offline-preview/高德空间智能商业决策哨兵-演示离线版.html`，`file://` 零外联。
-- 旧页归档：`legacy/index-2026-12-05.html`，内容不再修改；下文“旧页架构”仅作历史说明。
-- 旧页运行时仍保留 Three.js 0.185.0、Cesium 1.124.0、satellite.js 6.0.2、pbf 3.3.0、i18next 27.2.7；新工作台与演示的运行时依赖以 `app/package.json` 为准。
+- 当前前端：`app/`（Vue 3、Vite 8、Pinia、Element Plus 按需）；构建产物在 `workbench/`，**单入口** `workbench/index.html`（演示模式是其中的懒加载 chunk）。
+- 旧书签：`/demo`、`/demo/`、`/workbench/demo.html` 一律 301 到 `/workbench/?mode=demo`；`/index.html` 301 到 `/workbench/`。
+- 单文件离线包：`work/build-offline.mjs` 用仅供离线构建的 `app/demo.html` 入口只装演示模式，产物 `offline-preview/高德空间智能商业决策哨兵-演示离线版.html`，`file://` 零外联；该入口不注册路由、不进导航。
+- 旧页（2026-12-05 单页）及其 `work/legacy/` 脚本、`/legacy` 路由与 `legacy:*` 命令已于 2026-12-09 删除；需要时用 `git log` 取回。当前运行时依赖以 `app/package.json` 为准。
 - 服务器只监听 `127.0.0.1`，默认 8787。
 
 ## 当前架构
 
-> 本节以下的渲染、日地视角、设置、GE/MA 与数据模式小节描述 `legacy/index-2026-12-05.html` 的历史实现，仅用于回滚对照；当前主入口的能力与命令见 `README.md` 与 `app/README.md`。高德通道与部署小节仍适用于当前服务端。
-
-### 渲染与预览
-
-主版本 `mountRenderer()` 的降级顺序固定为：
-
-1. `WebGPURenderer` 原生 WebGPU；
-2. `WebGPURenderer` 使用 WebGL2 上下文并以 `forceWebGL: true` 降级；
-3. `WebGLRenderer` 最终兜底；全部失败时显示明确错误。
-
-大气光晕与晨昏线材质优先使用 TSL 节点材质；仅有经典 WebGL 构建时使用 GLSL 兜底。不得把主版本概括为“只支持 WebGL”或把 WebGL2 降级写成直接创建 `WebGLRenderer`。主要证据为 `legacy/index-2026-12-05.html` 的 `mountRenderer()`、`buildAtmosphere()`、`createSurfaceMaterial()`。注意第 2 条与第 3 条链路对外暴露相同的 `webgl` 渲染器标识，只有原生 WebGPU 成功才可判定为 WebGPU 生效。
-
-`offline-preview/高德空间智能商业决策哨兵-离线预览.html` 是构建产物，不手工编辑：
-
-- 内联 `three.module.js` 的 WebGL 构建，不使用 WebGPU；GE 不可用。
-- `file://` 恒走 stub，重放内联冻结样例并调用真实四组 core。
-- HTTP(S) 下先探测 `/api/health`；`ok && service === 'earth-showroom'` 成功时进入 server 模式，随后所有请求经 `RAW_FETCH` 透传真实服务器，包括 `/api/llm/*`。
-- `x-ge-key`、`authorization`、`x-ge-provider` 的剥离只发生在 stub 的 LLM 分支；server 模式不剥离。
-- 旧页预览运行时分发与模式判定见 `work/legacy/build-standalone.mjs` 的 `RUNTIME_JS`；当前演示离线包见 `work/build-offline.mjs`。
-
-### 日地视角（太阳系）
-
-- 场景由 `buildSolar()` 构建：太阳 + 八大行星，轨道线与中文名标签由 `buildPlanetLabels()` 生成；矮行星（冥王星）受设置项 `earth.dwarf` 控制，**默认 `off`**，开启后纳入全景取景。行星表 `PLANETS`、数据常量与口径登记见 `DATA_SOURCES.md`。
-- 轨道半径是**显式示意表**（地球锁死 `CFG.SUN_DIST = 1600`，海王星 4800，冥王星 5400），行星显示半径为 `CFG.R × relRadius^0.6`，均非真实比例。
-- 行星材质 `createPlanetMaterial()` 走 TSL / GLSL 双路径，不采样纹理；太阳位置以世界坐标 uniform 传入，全场景只有这一个中心光照。LOD 由 `PLANET_LOD` 按屏幕投影半径切换本体与标记点。
-- 视角切换（地球 ↔ 日地全景 ↔ 行星特写 ↔ 返回全景）统一走摄像机**完整状态**插值：`startCamTween()` → `applyCamTween()` → `finishCamTween()`，位置、朝向、FOV 一起插值，ease-in-out（`CAM_EASE`），时长由 `camDuration()` 按距离对数映射到 1.5–2.5s；`earth.anims=off` 时即时完成。旧 `applyViewTween()` 已删除，不得复活。
-- 过渡期间 `lockInput()` 只锁影响摄像机状态的输入，`frame()` **不再调用 `controls.update()`**（否则会按地球缩放范围钳制并 `lookAt(target)`，与插值打架产生跳变）；`cancelCamTween()` / `finishCamTween()` 负责解锁与控制器同步。
-- 为容纳八条轨道，`ORBIT_MIN/ORBIT_MAX`（2400 / 26000）与 `CAM_FAR`（60000）已放宽；`resizeRenderer()` 在日地全景下重取景。
-- 调试口（非稳定 API）：`?orbit_debug` 暴露 `window.__ORBIT`；`?renderer=webgpu|webgl2|webgl` 强制渲染链路，其中 `webgl` 会让 `loadLibraries()` 改取 `three.module.js` 并改用兜底控制器（addons 内部 import 的是 WebGPU 构建，两份实例不可混用）。验收脚本 `work/legacy/orbit-scenarios.mjs`，三条链路各 29 项（旧页历史资产）。
-
-### 设置与持久化
-
-`legacy/index-2026-12-05.html` 的 `store` 会自动添加 `earth.` 前缀。设置项及实际 localStorage 键如下：
-
-| 设置 | 逻辑键 | 实际键 | 取值 |
-|---|---|---|---|
-| 渲染分辨率 | `earth.res` | `earth.res` | `0.5` / `0.75` / `1` / `1.25`（50/75/100/125%） |
-| 目标帧率 | `earth.fps` | `earth.fps` | `0` / `30` / `60` / `120` |
-| 大气光晕 | `earth.atmo` | `earth.atmo` | `on` / `off` |
-| 黄昏线 | `earth.term` | `earth.term` | `on` / `off` |
-| 显示太阳 | `earth.sun` | `earth.sun` | `on` / `off` |
-| 上帝视角 | `earth.godseye` | `earth.godseye` | `on` / `off` |
-| 界面动效 | `earth.anims` | `earth.anims` | `on` / `off` |
-| 矮行星图层 | `earth.dwarf` | `earth.dwarf` | `on` / `off`（**默认 `off`**，仅日地视角生效，开启后显示冥王星并纳入取景） |
-| 玻璃质感 | `earth.glass` | `earth.glass` | `on` / `off` |
-| 浅色模式 | `earth.light` | `earth.light` | `on` / `off` |
-| 上帝视角会话与偏好 | `ge_style`、`ge_starlink`、`ge_radar_alpha`、`ge_imagery_date`、`ge_route_kind`、`ge_cockpit`、`ge_detect`、`ge_tour` | 同名加前缀 | 视觉风格、星链选装、雷达透明度、影像日期、路线方式、座舱跟随、检测视图、巡检进度 |
-| 智能体偏好与档案 | `ma_provider`、`ma_tts`、`ma_profiles` | `earth.ma_provider`、`earth.ma_tts`、`earth.ma_profiles` | provider 选择、播报开关、研判档案数组 |
-| 高德地图与出行 | `amap_master`、`amap_skill_lbs`、`amap_skill_jsapi`、`amap_skill_android`、`amap_skill_ios`、`amap_cli_gui` | `earth.amap_master`、`earth.amap_skill_lbs`、`earth.amap_skill_jsapi`、`earth.amap_skill_android`、`earth.amap_skill_ios`、`earth.amap_cli_gui` | 全部 `on` / `off`，**默认全 `off`**；`amap_skill_android` / `amap_skill_ios` 为 `settings.stub` 占位项，始终禁用（不回写 `on`）；`file://` 预览下一次会话内强制置灰。前端只产生声明对象 `window.__EARTH_AMAP_DECLARATION__`（`earth.amap.declaration/1`，`mode: "declaration-only"`），**不 import、不执行任何 Skill 脚本** |
-
-档案持久化只有 `earth.ma_profiles` 一个键，不存在 `ma_archives`。
-
-非法持久化值回退默认；系统偏好触发的自动切换不写入 store。GE 的两条密钥逻辑键为 `ge_key_firms`、`ge_key_openai`，实际键是 `earth.ge_key_firms`、`earth.ge_key_openai`；MA 用户密钥实际键为 `earth.ma_key`。不得把这些键写成无前缀的 `ge_key_*`。
-
-### GE 与 MA
-
-> 本小节描述的是 `legacy/index-2026-12-05.html` 旧页的实现（`serve.mjs` 以 `/legacy` 只读托管）。当前工作台与 `/demo` 在 `app/src`，不读取 `GE_LAYER_DEFS`、`MA_TOOLS`、`MA_SEC_DEFS` 等旧页注册表；旧页能力清单与归档边界见 `work/legacy/README.md`。
-
-- GE 由 `GE_LAYER_DEFS` 注册当前 14 层，`GE_LOADERS` 分发加载；Cesium 与 Three.js 舞台互斥。GE 需要 WebGL2，预览版不提供 GE。
-- GE 另提供六种视觉风格、航线巡检、座舱跟随与检测视图，图层与视角状态可生成 `#ge_share=` 分享链接复原（分享链接 v1 按图层 id 编码，见 `LICENSE-NOTES.md` 第四节）。语音问答由 `GE_VOICE_TOOLS` 注册 21 个工具，并带数量自测断言。
-- GE 图层状态按数组下标持久化于 `ge_layers_v2`；新增图层只能追加表尾，不得重排或删除既有项。
-- MA 工具注册表 `MA_TOOLS` 当前有 29 个工具：九个气候工具、15 个高德工具（`amap_geo`、`amap_regeocode`、`amap_ip_location`、`amap_weather`、`amap_direction_bicycling`、`amap_direction_walking`、`amap_direction_driving`、`amap_direction_transit`、`amap_distance`、`amap_text_search`、`amap_around_search`、`amap_search_detail`、`amap_schema_navi`、`amap_schema_take_taxi`、`amap_schema_personal_map`，与 `shared/amap-spec.mjs` 白名单 1:1）、`globe_fly_to`、`globe_mark_risk`、`globe_reset_view`、`profile_save`、`profile_query`。数量在 `maSelfTest` 内自测。
-- 默认研判由 `MA_DEFAULT_STEPS` 单一决定，九步：`amap_geo`（地名先落 GCJ-02 锚点）、温度、空气、洪涝、气旋、地震、野火、灾害事件、SDG；主版本与预览版同源。`MA_STEP_LIMIT = 16`，派生步预算 `MA_REPLAN_STEPS = 2`。
-- 旧页商业评估模型的**单一事实源**在 `supabase/functions/shared/business-model.mjs`：五维门店选址分（footfall 0.22 / competition 0.18 / access 0.22 / resilience 0.26 / demand 0.12）、商圈韧性（climate 0.35 / redundancy 0.20 / emergency 0.20 / transit 0.15 / substitute 0.10，木桶最低口径）、应急经营预案（按已评级灾种生成）。缺证据权重 ≥ 0.30 即 `score === null`，不做兜底打分；七类气候风险降为「经营韧性」子工具，SDG 权重恒为 0。平台自带评分/热度只登记不计分。当前产品（`app/`）的判定与阈值在 `app/src/domain/site`（`evaluateSite` / `evaluateBatch` / `buildReport`），与旧页公式不是同一份代码，**勿混用**。
-- 城市综合风险只纳入 `assessment_status=rated` 且 `risk_level` 非空的成功项；无可评级项时为“证据不足”，不等于低风险。SDG 是国家背景，不参与城市评级；在线与样例不合并为实时结论。
-- 洪涝流量预报当前不评级；空气使用完整 24 小时 PM2.5 均值，WAQI 的 US AQI 是指数而非浓度。冻结样例保留原始日期，不平移到今天。
-- 研判报告按 21 个分区板块渲染（`#maReport` 下 `.ma-sec-block[data-sec]`，顺序 summary → meta），每块独立五态（`idle/loading/ready/empty/error`，另加 `absent` 表示无该维数据）与独立 rAF 首绘，登记表为 `MA_SEC_DEFS`。渲染入口仍是 `maRenderReport(a)`，经 `maSecApplyArchive` 落到分区状态；`maSecPaint` 按 `[语言, 状态, 数据摘要]` 签名去重，epoch 递增丢弃过期回包。`?ma_debug` 暴露旧页 `window.__MA.sections`（`state`/`paintCount`/`apply`/`begin`/`setResults`/`onStep`/`abort`）用于排障，非稳定 API；当前工作台的 `window.__MA` 是另一套只读能力槽快照，见 `app/src/debug.ts`。
-- 逐灾种模块（2026-12-04 拆分）：高温/空气/洪涝/气旋/野火/地震/多灾种/SDG 八个取数单元各占一块（`hz-heat`…`hz-disasters`、`sdg`），禁止再合并进同一个大板块（合并后只能整块翻转，单模块的"在取数/已完成"无从表达）。登记表 `MA_SEC_HAZARDS` + `MA_SEC_TOOL_SEC`（工具 → 板块），def 走 `stage:'tool'`（就绪由自身结果决定，不等 `stepsDone`）、`slice` 只取本工具最新一张卡（重复上报按工具去重不叠卡）、`evaluate` 为「有卡 ready / 收尾后无卡 absent / 否则 loading」；`maSecOnStep(results)` 只排最后一个工具对应的那块 + `chain`，`maSecSetResults` 才排全部。`maSecApplyArchive` 会清空 `MA_SEC.results`，避免旧档案回放把上一轮的卡片串到别的城市。分组标题 `#maSecHzRule`（`business.report.resilienceSec`）是静态元素而非板块：只承载文档层级、不参与五态，由 `maSecSyncHzRule()` 按「七块中是否有可见块」显隐，避免全部无数据时留下孤立标题。
-- 加载生命周期（2026-12-04）：`loading → ready` 走最低显示时长守卫，`st.loadAt` 记录进入加载的时刻（`maSecBeginRun` 同步 `maSecFlush()` 落一次加载态，避免离线样例在首个 rAF 前返回结果而让板块从 `idle` 直跳 `ready`），未满 `--t-hold`（0.8s）时挂单个 `holdTimer` 延后切换（骨架与 `aria-busy=true` 保持），由 `maSecBeginRun`/`maSecApplyArchive`/`maSecAbort`/切语言四处 `maSecClearHolds()` 统一清理；`empty/error` 立即切换，不等时长，避免失败被"润色"。加载视觉单一入口：`maSecRing()`（单元素转弧 `.sk-chase`，形取自 SpinKit、`will-change` 只占一个合成层）+ `maSecStatus()` 写 `.ma-sec-status`（loading 带环且复用同一环节点、文案可见，不再是 `sr-only`），模块块加载中只出 `maSkelCards` 骨架、不提前露真实卡片。呈现动画 `maSecReveal(node, index)` 走原生 WAAPI（`opacity 0→1` + `translateY(-10px)→none`，`duration=--t-in`、`easing=--ease`、`fill:'backwards'`），标题与内容同延迟，延迟按 `MA_SEC_DEFS` 位次取 `--t-step` 阶梯、8 步封顶；只有 `prev ∈ {loading, error}` 才播，首屏、切语言、签名去重不播。`prefers-reduced-motion:reduce` 或 `html[data-anims="off"]` 下动画早返回、骨架与文案保留。
-- 步骤列表（`#maSteps`）是工具调用日志：`run` 行带加载环（`.st-ring` 定宽占格，终态清空不塌陷）与真实计时，不做人为拉长（日志的 `ms` 必须真实）；提交当帧先插一行 `[data-plan="1"]` 的"规划中"占位（`maStepsPlanning`），真实步骤到达前先移除（`maRenderStep` 首行清），否则按 `children[index]` 定位会整体错位；`DONE/FALLBACK/AWAITING_USER/IDLE` 与 `steps-clear` 都会清掉它。
-- 首页「商业决策台」同口径分区 7 块（`#bizBoard` 下）：`#bizBoardStatus`（`role=status`，定高状态区 + SpinKit 造型加载环）、三张 `.bizCard[data-biz-card]`（selection/district/playbook，各带 `data-state`/`aria-busy`/`.bizCard-skel`/`[data-role="state"]`）、`#bizCompareList`（行级 `data-state` 键控同步，不再整表重建）、`#bizPresetBtns`（签名变化才重绘）、`#bizBoardEmpty`（空态提示）。状态机在 `BIZ_UI`（`state/site/err/loadAt/holdTimer/settled/animate`），写入口只有 `bizBoardLoading`/`bizBoardError`/`maBus.on('report')`，`bizRenderBoard(opts)` 只做分发。点击 `bizStartSite` 当帧置 loading（请求参数、`presetPlan`、`maSubmit` 一字未改）；回包按 `anchor.location` 与 `site.center` 曼哈顿距离 ≤0.002° 归位，旧回包不会写到别的点位；`maFinishError` 与 `busy=false 且未 settled` 都归 error，不留永久骨架。`window._BIZ = {render, start, state, ui, error}` 为调试口，非稳定 API。
-
-### 数据模式
-
-- `node serve.mjs --offline` 或 `GE_OFFLINE=1` 启用进程级样例模式；页面 `?offline=1` 经 `x-ge-mode:mock` 头影响本页 API 请求。
-- 服务端 stub 只替换代理数据源，不放宽参数校验、白名单、契约、缓存或熔断；未覆盖请求返回失败语义，不伪造数据。
-- 浏览器直连图层不受服务端离线桩约束，仍可能外联。只有以 `file://` 打开的单文件预览版保证零 HTTP/HTTPS 外联。
+> 旧页（`legacy/index-2026-12-05.html`）已于 2026-12-09 删除，本节原有的「渲染与预览 / 日地视角 / 设置与持久化 / GE 与 MA / 数据模式」小节随之移除；当前入口的能力与命令见 `README.md` 与 `app/README.md`。下方「高德通道」与「启动、API 与 Edge 命令」仍适用于当前服务端。
 
 ### 高德通道（`/api/amap/*`）
 
@@ -167,7 +91,6 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 
 | 路径 | 职责与修改约束 |
 |---|---|
-| `legacy/index-2026-12-05.html` | 旧页只读归档（UI、Three.js 场景、GE、MA 历史实现）；不再修改 |
 | `serve.mjs` | 静态托管、健康检查、离线桩、GE 专属代理、气候与 LLM 路由注册；出站 URL 经白名单和公网地址校验 |
 | `supabase/functions/weather/core.mjs` | 天气核心；与 Node/Deno 共享，修改需两端验证 |
 | `supabase/functions/weather/index.ts` | Deno 入口，仅包装核心逻辑 |
@@ -178,12 +101,10 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 | `supabase/functions/llm/core.mjs` | LLM 密钥交换、对话、provider/模型白名单、限流、SSE 与错误脱敏 |
 | `supabase/functions/llm/index.ts` | 可选 Deno 入口 |
 | `supabase/functions/shared/samples.mjs` | Node 与预览共用的样例签名匹配和重放实现 |
-| `src/locales/` | 旧页六语权威资源（归档）；改文案后运行 `npm run legacy:locales:build` 与 `npm run legacy:locales:check`。当前产品双语文案在 `app/src/i18n/` |
-| `data/samples/` | 旧页冻结上游样例及 manifest；由 `work/legacy/build-sample-data.mjs` 录制，不手工伪造 |
+| `src/locales/` | 旧页六语资源，旧页删除后已无消费者；当前产品双语文案在 `app/src/i18n/` |
+| `data/samples/` | 冻结上游样例及 manifest，不手工伪造 |
 | `data/climate/` | 版本化 SDG 快照；国家数量见快照 manifest |
 | `data/demo-source/` | 当前演示底图 / 8 城 / 英文覆盖层唯一数据源，由 `work/extract-demo-data.mjs` 生成运行时资产 |
-| `work/legacy/build-standalone.mjs` | 旧页单 HTML 预览构建器及内联预览运行时（历史资产） |
-| `work/legacy/check-html.mjs` | 旧页脚本语法、文档路径和本地 markup 不变量检查（历史资产） |
 | `work/fetch-vendor.mjs` | 本地依赖下载与 SHA-256 基线维护 |
 | `work/pack.mjs` | 打包边界、疑似密钥、体积与 CRC 检查；不代替人工审查 |
 
@@ -230,36 +151,22 @@ npm run check:llm
 node work/fetch-climate-data.mjs --check
 node work/pack.mjs --dry-run
 node --test work/check-pack.mjs
-
-# 旧页历史资产（不进当前门禁）
-npm run legacy:locales:check
-npm run legacy:check:i18n
-npm run legacy:check:offline
-node work/legacy/build-sample-data.mjs --check
-node work/legacy/build-standalone.mjs --check
-node work/legacy/fix-china-boundary.mjs --check
-node work/legacy/check-html.mjs
-
-# 旧页分区加载 / 呈现动画的浏览器验收（需 playwright；优先 chromium，缺失时用系统 Edge）
-node work/legacy/sec-scenarios.mjs --port 8911      # 报告 21 分区 A/B/C/D + E1–E4（板块数与 MA_SEC_DEFS 同步）
-node work/legacy/motion-scenarios.mjs --port 8912   # 点击加载 / 最低时长 / 阶梯呈现 / 空·错态 / 弱网·减少动效·CLS
 ```
 
 - `npm run validate` 等于 `check-build + check-demo-data + check-docs`，只覆盖当前产品链路，不是全量测试套件。
-- `legacy:check:html` 的文档路径检查主要覆盖 `AGENTS.md` 与本机 Qoder 命令文档（若存在），不遍历全部 Markdown；`SECURITY.md`、`DATA_SOURCES.md` 等文档引用须另行人工核对。
-- `legacy:check:html` 还检查旧页内联与指定脚本语法及本地 markup 不变量，不等同于在线 W3C 校验或浏览器验收。
-- `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。`check:business` 只跑 `business-model.mjs` 的纯计算单测（无网络、无 DOM），属旧页历史口径。
-- `legacy:check:offline` 需要已存在的样例和旧预览产物；预览段缺产物时会跳过。
-- `work/legacy/sec-scenarios.mjs` / `work/legacy/motion-scenarios.mjs` 需要 playwright：先在 `work/gui` 目录执行 `npm i playwright`（脚本也会尝试工作区内同级的依赖目录）；都失败时才回退系统 Edge（`channel:'msedge'`）。前者驱动 `window.__MA.sections` 调试口，后者走真实鼠标点击（脚本会先收起 `#maPanel` 再点决策台）。缺依赖时脚本直接报错退出，不留"跳过"假通过。`motion-scenarios` 的首帧预算（点击后 ≤50ms 进入加载态）按帧粒度计，脚本在点击前会先等两帧 rAF + 一次宏任务让页面启动收尾跑完——否则 1.5MB 单文件的冷启动收尾会被算进"点击响应"，出现 90–160ms 的假失败。
+- 旧页及其 `legacy:*` 命令、`work/legacy/` 脚本已于 2026-12-09 删除，不再可用。
+- `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。`check:business` 只跑 `business-model.mjs` 的纯计算单测（无网络、无 DOM），属历史口径，非当前判定。
 - 打包前必须审查 `--dry-run` 清单；打包器会跳过环境文件、`.git/`、`node_modules/` 与本地 Agent 状态目录，但不会自动排除日志、PDF/PPTX 或带日期的 GUI 审计截图目录。
 - 只报告本次实际执行且成功的结果，不预填测试通过数、预览字节数或打包文件数。
-- 两模式结论一致：同一任务快照在 `/workbench/` 与 `/demo` 各跑一次 `app/src/domain/site`，硬门槛通过／失败项、推荐候选与评分须深度相等；不等时 `/demo` 顶栏亮「结论漂移」红标并写 `?ge_debug` 日志（`parity-drift`），快照本身不同只报「快照不同」，不得当作漂移。
-- `/demo` 不注入判定字段：演示只消费域层输出（`demoTaskView()`），不得写入判定输入、补造证据或另立结论；任何演示侧"结论"必须与工作台逐字一致。
-- `/demo` 叙事分镜：六格时间轴（`app/src/demo/storyboard.ts`）只驱动镜头、选中项与图层显隐，报告文字一律由 `buildReport()` 产出；分镜可随时复位，复位后不残留图层与报告面板。
+- 两模式结论一致：同一任务快照在工作台与演示模式各跑一次 `app/src/domain/site`，硬门槛通过／失败项、推荐候选与评分须深度相等；不等时演示模式顶栏亮「结论漂移」红标并写 `?ge_debug` 日志（`parity-drift`），快照本身不同只报「快照不同」，不得当作漂移。
+- 演示模式不注入判定字段：演示只消费域层输出（`demoTaskView()`），不得写入判定输入、补造证据或另立结论；任何演示侧"结论"必须与工作台逐字一致。
+- 演示叙事分镜：六格时间轴（`app/src/demo/storyboard.ts`）只驱动镜头、选中项与图层显隐，报告文字一律由 `buildReport()` 产出；分镜可随时复位，复位后不残留图层与报告面板。
+- 模式切换只改 URL 的 `mode` 参数（`?mode=demo`），刷新后停留在当前模式；两种模式用 `KeepAlive` 缓存，切走时必须自己收掉定时器、全局监听与进行中的请求（`onDeactivated`），不能只靠 `onBeforeUnmount`。
+- 演示样式（`app/src/demo/demo.css`）含 `.mark` / `.note` / `.subtitle` 等全局类名，统一入口**不得静态导入**，只能经 `app/src/demo/lazy.ts` 按模式注入与卸载，否则会污染工作台视觉。
 - 归因与审图号：底图归因固定为 `app/src/map/compliance.ts` 的 `© 高德地图(AutoNavi)` 并常驻地图右下角；审图号无可核实来源时 `MAP_APPROVAL_CODE` 保持 `null`、界面与导出件只显示「审图号待核实」，不得填号或推断。
 - 文档只保留入口、环境、安全、数据、许可、合规与能力清单类文档；阶段交付报告、验收记录、会话计划不入门仓库，需要复核时以命令实际输出为准。
-- 删除或改名任何被 `docs/文档索引.md` 引用的文件，必须在同一改动内更新该索引与 `README.md` 的文档索引段，并跑 `npm run check:docs` 确认通过；`legacy:check:html` 会校验本文件出现的路径，删除脚本后须同步更新本节命令。
-- 高德能力唯一台账是 `work/AMAP-CAPABILITY-MATRIX.md`：新增能力先改台账（文件 + 函数名锚点），再写实现与文档；旧页 `legacy/` 能力只作对照，不回流。
+- 删除或改名任何被 `docs/文档索引.md` 引用的文件，必须在同一改动内更新该索引与 `README.md` 的文档索引段，并跑 `npm run check:docs` 确认通过。
+- 高德能力唯一台账是 `work/AMAP-CAPABILITY-MATRIX.md`：新增能力先改台账（文件 + 函数名锚点），再写实现与文档；旧页已删除，不再有「旧页能力只作对照」这回事。
 
 ## 仓库与恢复
 

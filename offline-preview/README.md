@@ -10,19 +10,19 @@
 - 打开：`file://` 双击，零外联；不加载在线地图，页面会提示用 `node serve.mjs` 查看。
 - 构建：`npm run offline:build`（`work/build-offline.mjs`，从 Vite 演示入口内联 JS/CSS 与 176 要素/8 城数据）。
 - 校验：`npm run check:offline:demo`（静态内联 + Edge `file://` 实测 12 项）。
-- 该文件由 `work/build-offline.mjs` 维护；旧页构建只重建旧预览，不删除它。
+- 该文件由 `work/build-offline.mjs` 维护。
 
-## 历史旧页离线预览（归档）
+## 历史旧页离线预览（已删除）
 
-**先 `npm run legacy:build:preview` 生成 `高德空间智能商业决策哨兵-离线预览.html`，再双击即可演示**——无需 Node、无需安装、无需联网。
+旧页与其预览构建器（`work/legacy/build-standalone.mjs`、`npm run legacy:build:preview`）已于 2026-12-09 删除，本目录不再生成 `高德空间智能商业决策哨兵-离线预览.html`。
 
 ### 这是什么
 
-- 旧页（`legacy/index-2026-12-05.html`，经 `node serve.mjs` 运行）的单文件预览构建产物，仅用于回滚对照，不再作为主交付。
+- 旧页的单文件预览构建产物已随旧页删除，不再作为主交付。
 - 预览版保留真实 `core.mjs` 的参数校验、白名单、风险契约、熔断与缓存逻辑；只替换数据源，不放宽校验。
 - 完整在线能力请运行当前主入口：`node serve.mjs` → http://localhost:8787 。
 
-## 旧页预览运行模式（历史）
+## 旧页预览运行模式（历史记录，产物已删除）
 
 | 打开方式 | 数据与智能体 |
 |---|---|
@@ -30,10 +30,10 @@
 | HTTP + 主版本服务器 | `/api/health` 识别成功后，`/api/*`（包括 `/api/llm/*`）透传真实服务器；数据与 LLM 能力由服务器配置决定。**唯一例外是高德通道**：`/api/amap/*` 仍走本地冻结样例（预览产物排除在线代理，避免把服务端 Key 带出浏览器） |
 | HTTP 静态托管 | 健康探测失败后使用内置离线桩，行为与 `file://` 相同 |
 
-## 旧页预览版边界（历史）
+## 旧页预览版边界（历史记录，产物已删除）
 
-- **数据**：冻结样例由 `work/legacy/build-sample-data.mjs` 录制，保留原始时间戳与采集时间；样例未覆盖的上游在桩模式下如实返回不可达，不伪造数据。
-- **高德地图与出行**：冻结样例由 `work/legacy/build-amap-samples.mjs` 录制，清单与项数以 `data/samples/amap/manifest.json` 为准（旧页登记为 12 核心 + 3 唤端），四态标注为 `realtime / cached / frozen-sample / unreachable`；预览版不含在线 MCP 代理与 CLI，`/api/amap/*` 恒本地重放，未覆盖的工具/参数返回 `unreachable`；设置面板里的高德开关在 `file://` 下全部置灰。
+- **数据**：冻结样例历史上由 `work/legacy/build-sample-data.mjs` 录制，保留原始时间戳与采集时间；样例未覆盖的上游在桩模式下如实返回不可达，不伪造数据。
+- **高德地图与出行**：冻结样例历史上由 `work/legacy/build-amap-samples.mjs` 录制，清单与项数以 `data/samples/amap/manifest.json` 为准（旧页登记为 12 核心 + 3 唤端），四态标注为 `realtime / cached / frozen-sample / unreachable`；预览版不含在线 MCP 代理与 CLI，`/api/amap/*` 恒本地重放，未覆盖的工具/参数返回 `unreachable`；设置面板里的高德开关在 `file://` 下全部置灰。
 - **智能体**：默认九步——先用 `amap_geo` 落户名锚点，再执行温度、空气、洪涝、气旋、地震、野火、灾害事件七类与 SDG 国家背景，之后按锚点派生周边检索与路径；七灾种展示风险或证据状态，洪涝当前不评级，SDG 为国家层面背景。
 - **上帝视角**：预览版不含上帝视角，请运行主版本体验。
 - **渲染**：预览版内联 Three.js WebGL 构建，不使用 WebGPU；主版本优先 WebGPU/TSL，失败后降级到 WebGL2。
@@ -49,6 +49,6 @@
 
 ## 维护
 
-- 纯构建产物，**禁止手工编辑**：`node work/legacy/build-standalone.mjs` 只重建旧页产物（保留当前演示离线版）；
+- 纯构建产物，**禁止手工编辑**；旧页构建器已删除，本目录现在只有演示离线版。
   `node work/legacy/build-standalone.mjs --check` 重建期望产物并与现存文件逐字节比对，漂移即非 0。
 - 浏览器要求：Chrome/Edge ≥ 111、Firefox ≥ 115、Safari ≥ 17。

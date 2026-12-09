@@ -1,6 +1,6 @@
 # 选址工作台（MVP 第一垂直切片）
 
-Vue 3 + Vite 的工作台，是当前主入口（`/` → `/workbench/`）；演示入口 `/demo` 与它共用 `src/domain/site` 判定。覆盖长沙咖啡/茶饮、两类路由、1–3 候选、硬门槛判定、证据链、高德 3D 地图与一页报告。
+Vue 3 + Vite 的工作台，是当前唯一入口（`/` → `/workbench/`）。演示模式是同一入口的 `?mode=demo`，与工作台共用 `src/domain/site` 判定，顶栏分段控件可在两种模式间切换。覆盖长沙咖啡/茶饮、两类路由、1–3 候选、硬门槛判定、证据链、高德 3D 地图与一页报告。
 
 ## 运行
 
@@ -24,7 +24,7 @@ npm --prefix app run build
 node serve.mjs                    # http://127.0.0.1:8787/workbench/
 ```
 
-页面使用 hash 路由：`#/`（任务列表，`#/tasks` 仅旧书签跳转）、`#/workbench/:id`、`#/report/:id`。顶栏「实时采集 / 演示数据」切换数据模式。
+页面使用 hash 路由：`#/`（任务列表，`#/tasks` 仅旧书签跳转）、`#/workbench/:id`、`#/report/:id`。顶栏「实时采集 / 演示数据」切换数据模式，「工作 / 演示」分段控件切换模式（切换只改 URL 的 `mode` 参数，刷新后停留在当前模式；两种模式用 `KeepAlive` 缓存，已选点位与分镜进度不丢）。`app/demo.html` 只供 `GE_OFFLINE=1` 的单文件离线包构建，不注册路由、不进导航。
 
 ## 常用命令
 
@@ -81,7 +81,7 @@ src/__tests__/       单元、组件与流程测试（数量以命令输出为�
 - 判定口径：竞争阈值集中在 `constants.ts` 的 `COMPETITION`，商圈/可达半径同样常量化；改动后必须重跑 `node work/calibrate-thresholds.mjs`。
 - 图例：地图左下常驻，逐项显示来源 / 时间 / 数据模式；无几何、代理圆、坐标非法、渲染异常各有原因码，缺口不隐藏。
 - 单测：`npm --prefix app run test -- --run`（文件与条数以输出为准）。
-- 页面门禁：`node work/check-workbench.mjs`，覆盖健康检查、`/workbench/`、`/demo`、资源完整性、JSAPI 注入、许可状态、密钥不回传与主站回归；项数以脚本输出为准。
+- 页面门禁：`node work/check-workbench.mjs`，覆盖健康检查、`/workbench/`、`?mode=demo`、旧书签重定向、资源完整性、JSAPI 注入、许可状态、密钥不回传与主站回归；项数以脚本输出为准。
+- 演示门禁：`node work/check-demo.mjs`，在真浏览器里验 `/workbench/?mode=demo` 的地球渲染、候选卡与模式切换。
 - 报告导出：浏览器端 `html2pdf.js` 动态 import 生成，固定模板 + 许可门禁（许可未验强制演示水印，商用导出禁用）；`POST /api/report/pdf` 是本地服务的可选通道，前端已不调用。
 - 真实数据：`node work/check-workbench-live.mjs`（需先 `npm start` 并自备 Key），逐项校验四态标注与缺口，不预设通过条数。
-- 旧页回归（归档资产，不进当前门禁）：`npm run legacy:*`。

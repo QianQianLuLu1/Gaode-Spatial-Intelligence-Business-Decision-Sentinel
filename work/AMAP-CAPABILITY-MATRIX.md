@@ -2,16 +2,16 @@
 
 > 唯一用途：把「高德官方能力 → 当前落点 → 缺口 → 优先级」台账化，作为能力状态迁移的**唯一台账**。
 > 登记原则：**只登记实读核实过的代码事实**（文件 + 函数名为锚点）；未实读的一律记为「未使用」，不按建议文档推测。
-> 与 legacy 的分工：legacy 旧页能力只作为对照列出现（入口与资产清单见 `work/legacy/README.md`）；本表覆盖**当前工作台（`app/`）与 `/demo`**，已删除的旧能力登记文档不再维护。
-> 核对日期：2026-12-08　适用入口：`/` → `/workbench/`（`app/` 构建产物）与 `/demo`。
+> 旧页（legacy）已于 2026-12-09 删除，其能力不再作为对照列；本表覆盖**当前统一入口（`app/`：选址工作台 + `?mode=demo` 演示模式）**。
+> 核对日期：2026-12-09　适用入口：`/` → `/workbench/`（`app/` 构建产物，含 `?mode=demo`）。
 
 ## 一、归属四态定义
 
 | 归属 | 含义 |
 |---|---|
 | 当前工作台 | 由 `app/src` 代码实际调用，随 `/workbench/` 交付 |
-| `/demo` | 由 `app/src/demo` 实际调用；注意 `DemoApp.vue` 复用 `components/MapPanel.vue`，因此地图类能力与工作台同源 |
-| legacy | 仅存在于 `legacy/index-2026-12-05.html` 归档，**不回流** |
+| `?mode=demo` | 由 `app/src/demo` 实际调用；注意 `DemoApp.vue` 复用 `components/MapPanel.vue`，因此地图类能力与工作台同源 |
+| legacy | 旧页已于 2026-12-09 删除，**不再存在** |
 | 未使用 | 全仓无实际调用（插件清单里出现过也只算「声明」） |
 
 ## 二、JS API 2.0 地图与 3D 参数
@@ -64,7 +64,7 @@
 | 柱状层（候选评分高度） | `map/loca-evidence.ts` `Loca.PrismLayer`，高度 = 评分/10×40 m；俯仰 <45° 自动隐藏；`addAnimate` 呼吸动画失败只记事件不影响图层 | 当前工作台 | 随底图 | 评分来自 `BatchOutcome.ranked`；动画参数仍待有评分场景复测 | 部分实测（2026-12-09：无评分时 NO_DATA 不画柱） |
 | 连线层（候选↔步行起点） | `map/loca-evidence.ts` `linkFeatures()` → `Loca.LineLayer`（虚线）；只连真实走过的线段 | 当前工作台 | 随底图 | 无路径证据不画线 | 已实测（demo 1 条连线成图） |
 | 建筑层 / 轨迹层 | 无 | 未使用 | — | 叙事镜头，仅 `/demo` | P2-1 |
-| `GLCustomLayer`（Three.js 共享上下文） | 无；legacy 实验项 `earth.amap_glcustom` 默认关 | legacy | — | 与 LOCA 抢上下文：LOCA 启用时强制关 | P2-2 |
+| `GLCustomLayer`（Three.js 共享上下文） | 无；旧页实验项 `earth.amap_glcustom` 已随旧页删除 | 旧页（已删除） | — | 与 LOCA 抢上下文：LOCA 启用时强制关 | P2-2 |
 
 > 报告口径修正（P1-3 更新）：报告称「LOCA 在当前工作台零落点」在改造前成立——虽然热力层代码一直在（`map/heat.ts`）、`window.Loca` 也能加载，但图层从未建起来（旧实现用 1.3 的 `setOptions/setData/setVisible`，2.0 已移除）。P1-3 按 `work/AMAP-LOCA-API-CHECK.md` 迁到 2.0 单容器适配器后，点位/热力/线/柱四类图层已实测成图（能力灯 `loca = realtime/OK`）；柱状层依赖评分数据，demo 快照无评分时显示「无数据」。客流代理指标仍未引入，热力只表示点位密度。
 

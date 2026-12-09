@@ -28,14 +28,13 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2022',
     rollupOptions: {
-      /* 两个入口：工作台 index.html；演示模式 demo.html（/demo 服务它，独立 HTML 不混路由）。
-         离线包只取 demo，并把所有动态导入并进一个 JS 块。 */
+      /* 统一入口（2026-12-09）：常规构建只有 index.html，演示模式是其中的懒加载模式
+         （?mode=demo），不再产出独立的 demo.html。
+         demo.html 只留给 GE_OFFLINE=1 的单文件离线包：它需要独立 HTML + 单一 JS 块，
+         避免 file:// 下相对模块导入被 CORS 拒绝。该入口不注册路由、不进导航。 */
       input: OFFLINE
         ? { demo: fileURLToPath(new URL('./demo.html', import.meta.url)) }
-        : {
-            main: fileURLToPath(new URL('./index.html', import.meta.url)),
-            demo: fileURLToPath(new URL('./demo.html', import.meta.url)),
-          },
+        : { main: fileURLToPath(new URL('./index.html', import.meta.url)) },
       ...(OFFLINE
         ? {
             output: {
