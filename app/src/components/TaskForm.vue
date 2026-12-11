@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useTaskStore } from '@/stores/task'
+import { registerEscapeDismisser } from '@/composables/viewMachine'
 import { demoTask } from '@/domain/site/fixtures'
 import { categoryLabel, cityLabel, pick, taskTypeLabel } from '@/domain/site/labels'
 import { UNROUTED_LIMITS } from '@/domain/site/constants'
@@ -147,6 +148,24 @@ function reset() {
   unroutedText.value = ''
   error.value = ''
 }
+
+/* 对话框自己关掉 Esc（:close-on-press-escape="false"），改由机器的 dismisser 消化：
+   两个监听都处理同一个 Esc 会让返回栈被多退一格。 */
+let offDismisser: (() => void) | null = null
+
+onMounted(() => {
+  offDismisser = registerEscapeDismisser(
+    () => visible.value,
+    () => {
+      visible.value = false
+    },
+  )
+})
+
+onBeforeUnmount(() => {
+  offDismisser?.()
+  offDismisser = null
+})
 </script>
 
 <template>
@@ -154,6 +173,7 @@ function reset() {
     v-model="visible"
     :title="t('form.title')"
     width="min(880px, calc(100vw - 24px))"
+    :close-on-press-escape="false"
     @closed="reset"
   >
     <div class="form-head">

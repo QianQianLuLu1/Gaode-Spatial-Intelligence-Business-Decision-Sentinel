@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { dataModeLabel, pick } from '@/domain/site/labels'
 import { useLocale } from '@/i18n/useLocale'
 import type { CandidateSite, EvidencePoi, StepResult } from '@/domain/site/types'
@@ -20,6 +20,8 @@ const props = defineProps<{
   focus?: { evidenceId: string | null; name: string | null } | null
   /** ≥1280px 常驻：隐藏收起/浮层按钮，避免给出点不动的入口。 */
   pinned?: boolean
+  /** 当前展开的证据条目 id（GC-4 expandedEvidence）；缺省按全收起处理。 */
+  expanded?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -28,6 +30,7 @@ const emit = defineEmits<{
   split: []
   'request-poi': []
   'open-report': [evidenceId: string]
+  expand: [evidenceId: string | null]
 }>()
 
 const { locale, t } = useLocale()
@@ -69,6 +72,42 @@ function poiRows(poi: EvidencePoi): Array<{ label: string; value: string }> {
   if (poi.tel) rows.push({ label: t('evidence.poiTel'), value: poi.tel })
   if (poi.adcode) rows.push({ label: t('evidence.poiAdcode'), value: poi.adcode })
   return rows
+}
+
+/* 内层 POI 明细的展开态是本组件的呈现细节：不进视图状态机、不入返回栈。 */
+const openPois = ref(new Set<string>())
+
+function poiKey(poi: EvidencePoi, index: number): string {
+  return poi.uid || `${poi.name}-${index}`
+}
+
+/* 换候选 / 换步骤时收起所有内层明细：留着旧展开态只会让用户以为换了个对象。 */
+watch(
+  () => [props.candidate?.id, props.step?.id],
+  () => {
+    openPois.value = new Set()
+  },
+)
+
+/* details 的 toggle 在「用户点击」和「:open 同步」两种情况下都会触发。
+   只有 DOM 状态与受控值不一致时才是用户操作；一致就是自己刚改的，回声必须忽略——
+   否则在两条证据之间切换时，后到的那次回声会把刚展开的那条又收掉。 */
+function onOuterToggle(evidenceId: string, event: Event): void {
+  const el = event.currentTarget as HTMLDetailsElement | null
+  if (!el) return
+  const current = props.expanded ?? null
+  if (el.open && current !== evidenceId) emit('expand', evidenceId)
+  else if (!el.open && current === evidenceId) emit('expand', null)
+}
+
+function onPoiToggle(key: string, event: Event): void {
+  const el = event.currentTarget as HTMLDetailsElement | null
+  if (!el) return
+  if (el.open === openPois.value.has(key)) return
+  const next = new Set(openPois.value)
+  if (el.open) next.add(key)
+  else next.delete(key)
+  openPois.value = next
 }
 </script>
 
@@ -138,11 +177,20 @@ function poiRows(poi: EvidencePoi): Array<{ label: string; value: string }> {
         </dl>
         <p v-if="ev.note" class="hint">{{ pick(ev.note, ev.noteEn, locale) }}</p>
         <!-- 单条 POI 下钻：证据从「条数」变成可逐条核对的事实；只读展示，不改判定。 -->
-        <details v-if="ev.pois?.length" class="poi-facts">
+        <details
+          v-if="ev.pois?.length"
+          class="poi-facts"
+          :open="expanded === ev.id"
+          @toggle="onOuterToggle(ev.id, $event)"
+        >
           <summary>{{ t('evidence.poisTitle', { count: ev.pois.length }) }}</summary>
           <ul class="poi-facts-list">
-            <li v-for="(poi, index) in ev.pois" :key="poi.uid || `${poi.name}-${index}`">
-              <details class="poi-fact">
+            <li v-for="(poi, index) in ev.pois" :key="poiKey(poi, index)">
+              <details
+                class="poi-fact"
+                :open="openPois.has(poiKey(poi, index))"
+                @toggle="onPoiToggle(poiKey(poi, index), $event)"
+              >
                 <summary>
                   <span class="poi-fact-name">{{ poi.name || t('evidence.poiUnnamed') }}</span>
                   <span v-if="poiMeta(poi)" class="poi-fact-meta">{{ poiMeta(poi) }}</span>

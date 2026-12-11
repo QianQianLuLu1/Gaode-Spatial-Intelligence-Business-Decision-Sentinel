@@ -124,6 +124,12 @@ body,
   flex: 1;
 }
 
+/* GC-6 让位：上帝视角占用时地图面板隐藏而不是卸载，保留 280px 占位，
+   避免 AMap 的 ResizeObserver 在 0 高度下反复 resize。 */
+.map-pane.is-yielded {
+  visibility: hidden;
+}
+
 /* 离线包没有在线地图，不让 280px 的空面板撑出整块留白 */
 .map-pane--offline {
   min-height: 0;

@@ -7,8 +7,10 @@ import en from 'element-plus/es/locale/lang/en'
 import SettingsDialog from '@/components/SettingsDialog.vue'
 import CapabilityLamp from '@/components/CapabilityLamp.vue'
 import ModeSwitch from '@/components/ModeSwitch.vue'
+import StatusBar from '@/components/StatusBar.vue'
 import { useLocale } from '@/i18n/useLocale'
 import { useTaskStore } from '@/stores/task'
+import { pop, useStackDepth, useViewState } from '@/composables/viewMachine'
 
 const store = useTaskStore()
 const route = useRoute()
@@ -16,12 +18,17 @@ const { locale, t } = useLocale()
 const settings = ref<InstanceType<typeof SettingsDialog> | null>(null)
 const elLocale = computed(() => (locale.value === 'en' ? en : zhCn))
 const inWorkbench = computed(() => String(route.name || '').startsWith('workbench') || route.name === 'report')
+/* 精简态（GC-6 + T-P0-04 动作②）：3d 与 god 都让顶栏降为半透明，只留返回。 */
+const machine = useViewState()
+const depth = useStackDepth()
+const compact = computed(() => machine.value.camera !== '2d')
+const canPop = computed(() => depth.value > 0 || machine.value.panel !== null)
 </script>
 
 <template>
   <el-config-provider :locale="elLocale">
     <div class="shell">
-      <header class="topbar no-print">
+      <header class="topbar no-print" :class="{ 'is-compact': compact }">
         <div class="brand">
           <span class="mark">Q</span>
           <div>
@@ -30,39 +37,53 @@ const inWorkbench = computed(() => String(route.name || '').startsWith('workbenc
           </div>
         </div>
 
+        <button
+          type="button"
+          class="hud-back"
+          :disabled="!canPop"
+          :title="t('hud.backHint')"
+          @click="pop()"
+        >
+          {{ t('hud.back') }}
+        </button>
+
         <nav>
           <router-link to="/" :class="{ active: !inWorkbench }">{{ t('app.tasks') }}</router-link>
         </nav>
 
-        <div class="mode">
-          <el-radio-group v-model="store.dataMode" size="small">
-            <el-radio-button value="live">{{ t('app.live') }}</el-radio-button>
-            <el-radio-button value="demo">{{ t('app.demoData') }}</el-radio-button>
-          </el-radio-group>
-          <span v-if="store.dataMode === 'demo'" class="demo-badge">{{ t('app.demoBadge') }}</span>
+        <!-- 精简态下整组隐藏（visibility + inert），DOM 保留不卸载。 -->
+        <div class="hud-extra" :inert="compact || undefined">
+          <div class="mode">
+            <el-radio-group v-model="store.dataSourceMode" size="small">
+              <el-radio-button value="live">{{ t('app.live') }}</el-radio-button>
+              <el-radio-button value="demo">{{ t('app.demoData') }}</el-radio-button>
+            </el-radio-group>
+            <span v-if="store.dataSourceMode === 'demo'" class="demo-badge">{{ t('app.demoBadge') }}</span>
+          </div>
+
+          <ModeSwitch />
+
+          <CapabilityLamp />
+
+          <button
+            type="button"
+            class="settings-btn"
+            :aria-label="t('settings.open')"
+            :title="t('settings.open')"
+            @click="settings?.open()"
+          >
+            <el-icon aria-hidden="true"><Setting /></el-icon>
+            <span>{{ t('app.settings') }}</span>
+          </button>
         </div>
-
-        <ModeSwitch />
-
-        <CapabilityLamp />
-
-        <button
-          type="button"
-          class="settings-btn"
-          :aria-label="t('settings.open')"
-          :title="t('settings.open')"
-          @click="settings?.open()"
-        >
-          <el-icon aria-hidden="true"><Setting /></el-icon>
-          <span>{{ t('app.settings') }}</span>
-        </button>
       </header>
 
-      <div v-if="store.dataMode === 'demo'" class="demo-stripe no-print" role="status">
+      <div v-if="store.dataSourceMode === 'demo'" class="demo-stripe no-print" role="status">
         {{ t('app.demoStripe') }}
       </div>
 
       <router-view />
+      <StatusBar />
       <SettingsDialog ref="settings" />
     </div>
   </el-config-provider>
@@ -129,10 +150,45 @@ nav a.active {
 }
 
 .mode {
-  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* 精简态：整组隐藏而不是卸载（GC-6），顶栏降为半透明只留品牌与返回。 */
+.hud-extra {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.topbar.is-compact {
+  min-height: 56px;
+  opacity: 0.72;
+}
+
+.topbar.is-compact > nav,
+.topbar.is-compact > .hud-extra {
+  visibility: hidden;
+}
+
+.hud-back {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.hud-back:disabled {
+  color: var(--muted);
+  cursor: default;
 }
 
 .demo-badge {
@@ -190,6 +246,11 @@ nav a.active {
     order: 3;
     width: 100%;
     gap: 12px;
+  }
+
+  .hud-extra {
+    flex-wrap: wrap;
+    gap: 6px 12px;
   }
 
   .mode {

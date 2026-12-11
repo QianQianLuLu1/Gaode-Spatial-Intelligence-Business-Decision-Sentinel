@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useTaskStore } from '@/stores/task'
+import { installViewMachine, resetViewMachineForTest } from '@/composables/viewMachine'
 import WorkbenchView from '@/views/WorkbenchView.vue'
-/* WorkbenchView 用 defineAsyncComponent 懒加载地图；测试里提前把模块拉进缓存，
+/* WorkbenchView 用 defineAsyncComponent 懒加载地图与证据抽屉；测试里提前把模块拉进缓存，
    避免用例结束后环境已拆除、异步 chunk 才落地造成未处理拒绝。 */
 import '@/components/MapPanel.vue'
+import '@/components/EvidenceDrawer.vue'
 
 const message = vi.hoisted(() => ({ warning: vi.fn(), success: vi.fn(), error: vi.fn() }))
 
@@ -52,9 +54,17 @@ function collectButton(wrapper: ReturnType<typeof mountView>) {
 }
 
 beforeEach(() => {
+  /* 视图状态机是模块级单例 + 唯一的 window Esc 监听：必须每个用例重置再装，
+     否则上一个用例留下的栈条目会让 Esc 少退一格。 */
+  resetViewMachineForTest()
+  installViewMachine()
   message.warning.mockClear()
   message.success.mockClear()
   message.error.mockClear()
+})
+
+afterEach(() => {
+  resetViewMachineForTest()
 })
 
 describe('采集按钮四态', () => {

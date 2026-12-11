@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useTaskStore } from '@/stores/task'
 import {
@@ -16,6 +16,15 @@ import { recordGeEvent } from '@/debug'
 import type { LocaLayerId, LocaPickResult } from '@/map/loca-evidence'
 import { PITCH_PRESETS, type PitchPreset } from '@/map/view-evidence'
 import { useLocale } from '@/i18n/useLocale'
+import {
+  dispatch,
+  dropEntry,
+  enterTask,
+  pop,
+  pushEntry,
+  registerEscapeDismisser,
+  useViewState,
+} from '@/composables/viewMachine'
 import type { StepId } from '@/domain/site/types'
 import StepRail from '@/components/StepRail.vue'
 import VerdictCard from '@/components/VerdictCard.vue'
@@ -29,10 +38,11 @@ const MapPanel = defineAsyncComponent(() => import('@/components/MapPanel.vue'))
 const EvidenceDrawer = defineAsyncComponent(() => import('@/components/EvidenceDrawer.vue'))
 const PoiSearchPanel = defineAsyncComponent(() => import('@/components/PoiSearchPanel.vue'))
 const TradeMixChart = defineAsyncComponent(() => import('@/components/TradeMixChart.vue'))
+/* 报告是面板不是路由：懒加载，避免把它连同第二张地图压进工作台首屏块。 */
+const ReportView = defineAsyncComponent(() => import('@/views/ReportView.vue'))
 
 const props = defineProps<{ id: string }>()
 const store = useTaskStore()
-const router = useRouter()
 const route = useRoute()
 const { locale, t } = useLocale()
 
@@ -42,10 +52,17 @@ if (store.currentTaskId !== props.id) store.currentTaskId = props.id
 
 const task = computed(() => store.currentTask)
 const taskName = computed(() => (task.value ? pick(task.value.name, task.value.nameEn, locale.value) : ''))
-const activeId = ref('')
+/* 选中候选 / 面板 / 展开证据都是视图状态机的单一真源（GC-4）；这里只做视图侧的读取与呈现形态。 */
+const view = useViewState()
+dispatch({ type: 'route/enter', route: 'workbench' })
+enterTask(props.id)
+const activeId = computed(() => view.value.selectedCandidate ?? '')
+/* 精简态（GC-6 + T-P0-04 动作②）：3d 与 god 都让 HUD 降级、右侧面板收为 48px 拉手。 */
+const compact = computed(() => view.value.camera !== '2d')
 const selectedStepId = ref<StepId | null>(null)
-/* 证据抽屉三态：默认收起；分屏进布局（不遮地图），浮层盖在网格上方；ESC 或「收起」回到 closed。 */
-const drawerMode = ref<'closed' | 'float' | 'split'>('closed')
+/* 抽屉呈现形态只有 float / split 两态；开合由 machine 的 panel 决定，形态不入栈。 */
+const drawerLayoutMode = ref<'float' | 'split'>('split')
+const drawerOpen = computed(() => view.value.panel === 'candidates')
 const poiPanel = ref<{ focusKeyword: () => void } | null>(null)
 /* 采集按钮四态：idle → loading（带真实请求进度）→ success / error（可重试）。 */
 const collectState = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -89,32 +106,31 @@ if (canMatchMedia) {
   wideQuery = window.matchMedia('(min-width: 1280px)')
 }
 
-/* 全局监听统一收口：挂载/激活时挂上，卸载/停用时摘掉，避免两处各写一份。 */
+/* 视口监听统一收口：挂载/激活时挂上，卸载/停用时摘掉，避免两处各写一份。
+   Esc 不在这里——全应用只有 viewMachine 一个 window 监听，视图侧不得再装第二个。 */
 function attachListeners(): void {
   if (wideQuery && typeof wideQuery.addEventListener === 'function') wideQuery.addEventListener('change', onWideChange)
-  window.addEventListener('keydown', onDrawerKeydown)
 }
 
 function detachListeners(): void {
   if (wideQuery && typeof wideQuery.removeEventListener === 'function') {
     wideQuery.removeEventListener('change', onWideChange)
   }
-  window.removeEventListener('keydown', onDrawerKeydown)
 }
 
 /* 宽屏没有「收起」这个概念：证据栏常驻，state 机只是窄屏的滑出层逻辑。 */
-const drawerVisible = computed(() => wideLayout.value || drawerMode.value !== 'closed')
-const drawerLayout = computed<'float' | 'split'>(() =>
-  wideLayout.value ? 'split' : drawerMode.value === 'float' ? 'float' : 'split',
-)
+const drawerVisible = computed(() => wideLayout.value || drawerOpen.value)
+const drawerLayout = computed<'float' | 'split'>(() => (wideLayout.value ? 'split' : drawerLayoutMode.value))
 
+/* 任务数据变了（采集、成本回写）不该打断当前选择：只有选中项失效时才回落首候选。 */
 watch(
   task,
   (value) => {
-    if (value && (!activeId.value || !value.candidates.some((item) => item.id === activeId.value))) {
-      activeId.value = value.candidates[0]?.id ?? ''
-      selectedStepId.value = value.candidates[0]?.steps[0]?.id ?? null
-    }
+    if (!value) return
+    const current = view.value.selectedCandidate
+    if (current && value.candidates.some((item) => item.id === current)) return
+    dispatch({ type: 'candidate/select', id: value.candidates[0]?.id ?? null })
+    selectedStepId.value = value.candidates[0]?.steps[0]?.id ?? null
   },
   { immediate: true },
 )
@@ -150,7 +166,7 @@ const statusTone = computed(() => {
 })
 
 function selectCandidate(id: string) {
-  activeId.value = id
+  dispatch({ type: 'candidate/select', id })
   selectedStepId.value = task.value?.candidates.find((item) => item.id === id)?.steps[0]?.id ?? null
 }
 
@@ -162,11 +178,41 @@ function rememberTrigger(): void {
   lastTrigger = active instanceof HTMLElement ? active : null
 }
 
-function openEvidence() {
-  if (selectedStep.value && drawerMode.value === 'closed') {
-    rememberTrigger()
-    drawerMode.value = 'split'
+/* 开抽屉 = 压一条 candidate-detail 栈条目；Esc / 浏览器后退 / 移动端返回都从它出栈。 */
+function openDrawer(layout: 'float' | 'split' = 'split'): void {
+  if (drawerOpen.value) return
+  rememberTrigger()
+  pushEntry('candidate-detail', view.value.selectedCandidate, lastTrigger)
+  dispatch({ type: 'panel/open', panel: 'candidates' })
+  drawerLayoutMode.value = layout
+}
+
+/* 手动收起面板 = 主动退栈：把本面板压入的条目连同 history 一起消耗掉，
+   否则会留下陈旧条目，让下一次 Esc 空转一格。 */
+function closePanel(): void {
+  while (view.value.panel !== null && pop()) {
+    /* 逐格退到面板关闭：先退证据节点条目，再退开面板那一条。 */
   }
+}
+
+function openEvidence() {
+  if (!selectedStep.value) return
+  openDrawer('split')
+}
+
+/* 抽屉里展开某条证据的 POI 事实块：GC-5 的 evidence-node 入栈。
+   由 :open 同步引发的回声已由 EvidenceDrawer 过滤，这里再挡一层幂等。 */
+function onExpand(id: string | null): void {
+  if (view.value.expandedEvidence === id) return
+  if (id === null) {
+    /* 手动收起 = 主动退掉刚压入的那条 evidence-node。
+       不退的话下一次 Esc 会还原成「上一条证据又展开」，比多按一次 Esc 更难解释。 */
+    dropEntry('evidence-node', view.value.expandedEvidence)
+    dispatch({ type: 'evidence/expand', id: null })
+    return
+  }
+  pushEntry('evidence-node', id)
+  dispatch({ type: 'evidence/expand', id })
 }
 
 /* 面包屑按事实逐级拼：城市 › 候选 › 步骤 › 证据条数；城市取任务参数，不写死。 */
@@ -182,14 +228,11 @@ const evidenceBreadcrumb = computed(() => {
 /* 图层拾取 → 聚焦证据：切候选 + 打开分屏证据抽屉；只记录，不改判定。 */
 function onFocusEvidence(hit: LocaPickResult): void {
   if (hit.candidateId && task.value?.candidates.some((item) => item.id === hit.candidateId)) {
-    activeId.value = hit.candidateId
+    dispatch({ type: 'candidate/select', id: hit.candidateId })
   }
   focusedEvidenceId.value = hit.evidenceId
   focusedEvidenceName.value = hit.name
-  if (drawerMode.value === 'closed') {
-    rememberTrigger()
-    drawerMode.value = 'split'
-  }
+  openDrawer('split')
   recordGeEvent('evidence-focus', {
     layer: hit.layerId,
     candidate: hit.candidateId ? 1 : 0,
@@ -206,22 +249,28 @@ function applyEvidenceAnchor(raw: unknown): void {
     for (const step of candidate.steps) {
       const evidence = step.evidence.find((item) => item.id === id)
       if (!evidence) continue
-      activeId.value = candidate.id
+      dispatch({ type: 'candidate/select', id: candidate.id })
       selectedStepId.value = step.id
       focusedEvidenceId.value = id
       focusedEvidenceName.value = evidence.label
-      if (drawerMode.value === 'closed') {
-        rememberTrigger()
-        drawerMode.value = 'split'
-      }
+      openDrawer('split')
       return
     }
   }
 }
 
-/* 反向锚定：证据 → 报告里引用它的段落（报告页按 hash 定位并展开空间证据）。 */
-function openReport(evidenceId: string): void {
-  router.push({ path: `/report/${props.id}`, hash: `#evidence-${evidenceId}` })
+/* 反向锚定：证据 → 报告面板里引用它的段落。报告是面板，不入栈（GC-5 四类不含报告）。 */
+const reportAnchor = ref<string | null>(null)
+
+function openReport(evidenceId: string | null): void {
+  reportAnchor.value = evidenceId
+  dispatch({ type: 'panel/open', panel: 'report' })
+}
+
+/** 报告里的证据 chip → 回到工作台同一证据：关掉报告面板，再走正向锚定。 */
+function onReportGoEvidence(evidenceId: string): void {
+  closePanel()
+  applyEvidenceAnchor(evidenceId)
 }
 
 watch([() => route.query.evidence, task], () => applyEvidenceAnchor(route.query.evidence), { immediate: true })
@@ -262,22 +311,43 @@ watch([() => route.query.candidate, () => route.query.layer, () => route.query.p
   immediate: true,
 })
 
-function requestPoiFromDrawer(): void {
-  poiPanel.value?.focusKeyword()
+/* 旧书签 /report/:id 重定向过来带 ?panel=report 与 #evidence-<id>：直接摆到报告面板。 */
+function applyPanelDeepLink(): void {
+  if (queryText(route.query.panel) !== 'report') return
+  const hash = typeof route.hash === 'string' ? route.hash.replace(/^#/, '') : ''
+  reportAnchor.value = hash.startsWith('evidence-') ? hash.slice('evidence-'.length) : null
+  if (view.value.panel !== 'report') dispatch({ type: 'panel/open', panel: 'report' })
 }
 
-function onDrawerKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || drawerMode.value === 'closed') return
-  drawerMode.value = 'closed'
-  lastTrigger?.focus?.()
+watch([() => route.query.panel, () => route.hash, task], applyPanelDeepLink, { immediate: true })
+
+function requestPoiFromDrawer(): void {
+  poiPanel.value?.focusKeyword()
 }
 
 onMounted(attachListeners)
 onBeforeUnmount(detachListeners)
 
+/* 成本对话框自己关掉 Esc（:close-on-press-escape="false"），改由机器的 dismisser 消化。 */
+let offCostDismisser: (() => void) | null = null
+onMounted(() => {
+  offCostDismisser = registerEscapeDismisser(
+    () => costVisible.value,
+    () => {
+      costVisible.value = false
+    },
+  )
+})
+onBeforeUnmount(() => {
+  offCostDismisser?.()
+  offCostDismisser = null
+})
+
 /* 统一入口用 KeepAlive 缓存工作台：切到演示模式只触发 onDeactivated，不会卸载，
    所以监听器必须在这里自己摘掉；切回时再挂上，并重读一次视口宽度。 */
 onActivated(() => {
+  /* 从演示模式切回：路由态必须重新声明，否则机器会以为还在 demo。 */
+  dispatch({ type: 'route/enter', route: 'workbench' })
   if (wideQuery) wideLayout.value = wideQuery.matches
   attachListeners()
 })
@@ -285,7 +355,7 @@ onDeactivated(detachListeners)
 
 async function runCollect() {
   if (!task.value || !activeCandidate.value) return
-  if (store.dataMode === 'demo') {
+  if (store.dataSourceMode === 'demo') {
     ElMessage.warning(t('workbench.demoNoRequest'))
     return
   }
@@ -370,7 +440,7 @@ function promotePoi(fact: PoiFact): void {
       lngLat: fact.lngLat,
       uid: fact.uid,
     })
-    activeId.value = id
+    dispatch({ type: 'candidate/select', id })
     selectedStepId.value = task.value.candidates.find((item) => item.id === id)?.steps[0]?.id ?? null
     ElMessage.success(t('domain.poi.promoted'))
   } catch (err) {
@@ -400,20 +470,18 @@ function locatePoi(fact: PoiFact): void {
         <p>
           {{ categoryLabel(task.category, locale) }} · {{ taskTypeLabel(task.taskType, locale) }} ·
           {{ t('workbench.candidates', { count: task.candidates.length }) }}
-          <span v-if="store.dataMode === 'demo'" class="tag tag-warn">{{ t('workbench.demoData') }}</span>
+          <span v-if="store.dataSourceMode === 'demo'" class="tag tag-warn">{{ t('workbench.demoData') }}</span>
           <span v-if="task.asOf" class="tag tag-warn">{{ t('workbench.frozen', { date: task.asOf.slice(5, 10) }) }}</span>
         </p>
       </div>
       <div class="head-actions">
         <BudgetBar :calls="lastCalls" :budget="SITE_BUDGET" />
         <!-- 抽屉三态入口常驻顶栏：任一态下判定条与顶栏都可见。 -->
-        <el-button
-          v-if="drawerMode === 'closed'"
-          @click="drawerMode = 'split'"
-        >
-          {{ t('workbench.drawerOpen') }}
+        <!-- 必须是一枚稳定按钮：v-if/v-else 会换掉 DOM 节点，
+             退栈时拿到的触发元素已脱离文档，焦点回不去。 -->
+        <el-button @click="drawerOpen ? closePanel() : openDrawer('split')">
+          {{ drawerOpen ? t('workbench.drawerClose') : t('workbench.drawerOpen') }}
         </el-button>
-        <el-button v-else @click="drawerMode = 'closed'">{{ t('workbench.drawerClose') }}</el-button>
         <el-button
           v-if="task.status === 'ready'"
           type="success"
@@ -431,7 +499,7 @@ function locatePoi(fact: PoiFact): void {
         >
           {{ collectLabel }}
         </el-button>
-        <el-button type="primary" @click="router.push(`/report/${task.id}`)">{{ t('workbench.report') }}</el-button>
+        <el-button type="primary" @click="openReport(null)">{{ t('workbench.report') }}</el-button>
       </div>
     </div>
 
@@ -448,7 +516,22 @@ function locatePoi(fact: PoiFact): void {
       </ul>
     </section>
 
-    <div class="candidate-tabs">
+    <!-- 报告面板接管整块工作区：候选页签与工作网格让位（GC-6：隐藏 + inert，不是卸载）。 -->
+    <ReportView
+      v-show="view.panel === 'report'"
+      :inert="view.panel !== 'report' || undefined"
+      embedded
+      :id="task.id"
+      :anchor="reportAnchor"
+      @close="closePanel"
+      @go-evidence="onReportGoEvidence"
+    />
+
+    <div
+      v-show="view.panel !== 'report'"
+      :inert="view.panel === 'report' || undefined"
+      class="candidate-tabs"
+    >
       <button
         v-for="candidate in task.candidates"
         :key="candidate.id"
@@ -474,8 +557,13 @@ function locatePoi(fact: PoiFact): void {
       </button>
     </div>
 
-    <div v-if="activeCandidate && evaluation" class="work-grid">
-      <aside class="rail-col card">
+    <div
+      v-show="view.panel !== 'report'"
+      :inert="view.panel === 'report' || undefined"
+      class="work-grid"
+      :class="{ 'has-drawer': drawerVisible && drawerLayout === 'split', 'is-compact': compact }"
+    >
+      <aside v-if="activeCandidate && evaluation" class="rail-col card">
         <h4>{{ t('workbench.steps') }}</h4>
         <StepRail :steps="activeCandidate.steps" :selected="selectedStepId" @select="selectedStepId = $event" />
         <div class="cost-box">
@@ -493,12 +581,12 @@ function locatePoi(fact: PoiFact): void {
         </div>
       </aside>
 
-      <section class="main-col">
+      <section v-if="activeCandidate && evaluation" class="main-col">
         <PoiSearchPanel
           ref="poiPanel"
           :task-id="task.id"
           :city="CITY_LABEL[task.city]"
-          :data-mode="store.dataMode"
+          :data-mode="store.dataSourceMode"
           :map-instance="mapInstance"
           @promote="promotePoi"
           @locate="locatePoi"
@@ -566,41 +654,41 @@ function locatePoi(fact: PoiFact): void {
         />
       </section>
 
-      <!-- 分屏态：证据抽屉作为第三列进入布局，地图与判定条同步缩窄但都不消失。
-           宽屏（≥1280）这一栏常驻，pinned 后抽屉自己隐藏收起/浮层按钮。 -->
+      <!-- 证据抽屉只有一个实例（GC-6）：float ↔ split 只换 class，不卸载。
+           合并后 overflow:auto 的 scrollTop、<details :open> 与内层 POI 明细在形态切换中全部保住。 -->
       <EvidenceDrawer
-        v-if="drawerVisible && drawerLayout === 'split'"
-        mode="split"
-        class="drawer-split"
+        v-show="drawerVisible && !compact"
+        :inert="!drawerVisible || compact || undefined"
+        :mode="drawerLayout"
+        :class="{ 'drawer-split': drawerLayout === 'split' }"
         :pinned="wideLayout"
         :candidate="activeCandidate"
         :step="selectedStep"
         :breadcrumb="evidenceBreadcrumb"
         @open-report="openReport"
         :focus="{ evidenceId: focusedEvidenceId, name: focusedEvidenceName }"
-        @close="drawerMode = 'closed'"
-        @float="drawerMode = 'float'"
-        @split="drawerMode = 'split'"
+        :expanded="view.expandedEvidence"
+        @expand="onExpand"
+        @close="closePanel"
+        @float="drawerLayoutMode = 'float'"
+        @split="drawerLayoutMode = 'split'"
         @request-poi="requestPoiFromDrawer"
       />
 
-      <!-- 浮层态：只出现在 <1280px；盖在网格之上，不挤压布局。 -->
-      <EvidenceDrawer
-        v-if="drawerVisible && drawerLayout === 'float'"
-        mode="float"
-        :candidate="activeCandidate"
-        :step="selectedStep"
-        :breadcrumb="evidenceBreadcrumb"
-        @open-report="openReport"
-        :focus="{ evidenceId: focusedEvidenceId, name: focusedEvidenceName }"
-        @close="drawerMode = 'closed'"
-        @float="drawerMode = 'float'"
-        @split="drawerMode = 'split'"
-        @request-poi="requestPoiFromDrawer"
-      />
+      <!-- 精简态：右侧面板收为 48px 拉手，退栈统一走 pop()（GC-5）。 -->
+      <button
+        v-show="drawerVisible && compact"
+        type="button"
+        class="hud-handle"
+        :aria-label="t('workbench.drawerClose')"
+        :title="t('workbench.drawerClose')"
+        @click="pop()"
+      >
+        ‹
+      </button>
     </div>
 
-    <el-dialog v-model="costVisible" :title="t('workbench.editCost')" width="420px">
+    <el-dialog v-model="costVisible" :title="t('workbench.editCost')" width="420px" :close-on-press-escape="false">
       <div class="cost-form">
         <label>{{ t('workbench.costRent') }}<el-input v-model="costForm.rent" /></label>
         <label>{{ t('workbench.costArea') }}<el-input v-model="costForm.area" /></label>
@@ -706,9 +794,39 @@ function locatePoi(fact: PoiFact): void {
   align-items: start;
 }
 
-/* 分屏态多一列：抽屉进布局，地图列不再被压缩到不可用宽度。 */
-.work-grid:has(.drawer-split) {
+/* 分屏态多一列：抽屉进布局，地图列不再被压缩到不可用宽度。
+   用 class 而不是 :has(.drawer-split)——抽屉隐藏（visibility）时不该再占一列。 */
+.work-grid.has-drawer {
   grid-template-columns: 220px minmax(0, 1fr) 380px minmax(300px, 0.75fr);
+}
+
+/* 抽屉与拉手共用第四列：精简态下抽屉隐藏、拉手露出，列宽由 is-compact 决定。 */
+.work-grid.has-drawer > .evidence-drawer,
+.work-grid.has-drawer > .hud-handle {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+/* 精简态（动作②）：右侧面板收为 48px 拉手。 */
+.work-grid.is-compact.has-drawer {
+  grid-template-columns: 220px minmax(0, 1fr) 380px 48px;
+}
+
+.hud-handle {
+  align-self: stretch;
+  min-height: 96px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.hud-handle:hover {
+  color: var(--ink);
+  border-color: var(--color-muted-line);
+  background: var(--accent-soft);
 }
 
 .drawer-split {

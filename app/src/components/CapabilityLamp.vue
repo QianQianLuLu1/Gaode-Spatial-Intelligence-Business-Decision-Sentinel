@@ -10,6 +10,7 @@ import {
   type CapabilityState,
 } from '@/map/capabilities'
 import { useLocale } from '@/i18n/useLocale'
+import { registerEscapeDismisser } from '@/composables/viewMachine'
 
 const { locale, t } = useLocale()
 const panelOpen = ref(false)
@@ -17,16 +18,27 @@ const slots = ref<CapabilitySlot[]>([...CAPABILITY_SLOTS])
 const states = ref(getCapabilitySnapshot())
 
 let unsubscribe: (() => void) | null = null
+let offDismisser: (() => void) | null = null
 
 onMounted(() => {
   unsubscribe = subscribeCapabilities((next) => {
     states.value = next
   })
+  /* 抽屉自己关掉 Esc（:close-on-press-escape="false"），改由机器的 dismisser 消化，
+     否则 Element 的 document 监听会先关抽屉，机器随后照样去退返回栈。 */
+  offDismisser = registerEscapeDismisser(
+    () => panelOpen.value,
+    () => {
+      panelOpen.value = false
+    },
+  )
 })
 
 onBeforeUnmount(() => {
   unsubscribe?.()
   unsubscribe = null
+  offDismisser?.()
+  offDismisser = null
 })
 
 function slotState(slot: CapabilitySlot): CapabilityState {
@@ -82,7 +94,7 @@ const rows = computed(() =>
       {{ t('capability.title') }}
     </button>
 
-    <el-drawer v-model="panelOpen" :title="t('capability.panelTitle')" size="420px" append-to-body>
+    <el-drawer v-model="panelOpen" :title="t('capability.panelTitle')" size="420px" append-to-body :close-on-press-escape="false">
       <p class="panel-hint">{{ t('capability.panelHint') }}</p>
       <ul class="rows">
         <li v-for="row in rows" :key="row.slot" class="row">

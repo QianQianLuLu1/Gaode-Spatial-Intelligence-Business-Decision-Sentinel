@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PlaceSuggest from '@/components/PlaceSuggest.vue'
 import type { DiscoverFetcher } from '@/services/discover'
 import { setLocale } from '@/i18n'
+import { installViewMachine, resetViewMachineForTest } from '@/composables/viewMachine'
 
 const TIPS = {
   tips: [
@@ -21,9 +22,13 @@ function mountSuggest(fetcher: DiscoverFetcher, disabled = false) {
 beforeEach(() => {
   setLocale('zh')
   vi.useFakeTimers()
+  /* 下拉的 Esc 已改由机器的 dismisser 消化：必须装上唯一的 window 监听。 */
+  resetViewMachineForTest()
+  installViewMachine()
 })
 
 afterEach(() => {
+  resetViewMachineForTest()
   vi.useRealTimers()
 })
 

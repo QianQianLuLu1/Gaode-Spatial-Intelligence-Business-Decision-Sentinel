@@ -1,6 +1,7 @@
 import type { DataMode } from '@/domain/site/types'
 import { readMapConfig } from '@/map/config'
 import { loadAmapKeys, type AmapKeys } from '@/services/keys'
+import { record } from '@/telemetry'
 
 /**
  * 能力五槽健康状态（L0 分层降级）。
@@ -145,6 +146,8 @@ export function subscribeCapabilities(listener: Listener): () => void {
 export function setCapability(slot: CapabilitySlot, mode: DataMode, reason: CapabilityReason): void {
   setSlots({ [slot]: stateOf(mode, reason) })
   emit()
+  /* 埋点走唯一 choke point：141 处 dataMode 读写不必逐个插桩。 */
+  record('sentinel.data.mode', { slot, mode, reason })
 }
 
 /** JSAPI 加载并建图成功：底图、POI、LOCA 三槽共用同一次加载结果。 */

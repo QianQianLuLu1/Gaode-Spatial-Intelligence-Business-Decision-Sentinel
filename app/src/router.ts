@@ -12,7 +12,16 @@ const router = createRouter({
     { path: '/', name: 'tasks', component: TaskListView },
     { path: '/tasks', redirect: '/' },
     { path: '/workbench/:id', name: 'workbench', component: () => import('@/views/WorkbenchView.vue'), props: true },
-    { path: '/report/:id', name: 'report', component: () => import('@/views/ReportView.vue'), props: true },
+    /* 报告已并入工作台面板（GC-4 panel=report）；旧书签与转发链接仍要落到同一份内容。 */
+    {
+      path: '/report/:id',
+      name: 'report',
+      redirect: (to) => ({
+        path: `/workbench/${to.params.id}`,
+        query: { ...to.query, panel: 'report' },
+        hash: to.hash,
+      }),
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

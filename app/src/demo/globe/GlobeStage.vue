@@ -8,6 +8,7 @@ import { demoPalette } from './palette'
 import { createWorldTexture } from './texture'
 import { clusterCenter, verdictColor } from './markers'
 import { useLocale } from '@/i18n/useLocale'
+import { recordLayerContext } from '@/telemetry'
 
 const props = withDefaults(defineProps<{
   world: DemoGeoJSON
@@ -204,6 +205,7 @@ function dispose(): void {
       }
     })
   }
+  if (renderer) recordLayerContext('webgl-renderer', 'dispose')
   renderer?.dispose()
   renderer?.forceContextLoss?.()
   renderer = null
@@ -225,6 +227,7 @@ function setup(): void {
     canvasEl = document.createElement('canvas')
     host.value.appendChild(canvasEl)
     renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, alpha: false, powerPreference: 'high-performance' })
+    recordLayerContext('webgl-renderer', 'create')
   } catch (err) {
     canvasEl?.remove()
     canvasEl = null

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useLocale } from '@/i18n/useLocale'
+import { registerEscapeDismisser } from '@/composables/viewMachine'
 import type { Locale } from '@/i18n'
 import { clearAmapKeys, keysStatus, loadAmapKeys, saveAmapKeys, type AmapKeys } from '@/services/keys'
 import { resetCapabilities } from '@/map/capabilities'
@@ -42,6 +43,22 @@ function open(): void {
 function close(): void {
   dialog.value?.close()
 }
+
+/* 原生 <dialog> 的 Esc 会自己关，但机器的 window 监听也会收到同一个 Esc 并去退返回栈。
+   登记 dismisser 让它先被消化；机器未安装时浏览器原生的 cancel 仍然兜底关闭。 */
+let offDismisser: (() => void) | null = null
+
+onMounted(() => {
+  offDismisser = registerEscapeDismisser(
+    () => Boolean(dialog.value?.open),
+    () => dialog.value?.close(),
+  )
+})
+
+onBeforeUnmount(() => {
+  offDismisser?.()
+  offDismisser = null
+})
 
 defineExpose({ open, close })
 </script>
@@ -296,6 +313,7 @@ legend {
 
 .keys-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 2px;

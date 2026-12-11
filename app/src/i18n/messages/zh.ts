@@ -13,6 +13,12 @@ const zh = {
     demoStripe: '演示数据 · 冻结样例 · 非当前观测',
     modeSwitch: '模式切换',
   },
+
+  hud: {
+    back: '返回',
+    backHint: '返回上一级：与 Esc、浏览器后退走同一个 pop()',
+    statusAria: '底部状态条：返回与底图归因',
+  },
   badge: {
     sourceAmap: '高德',
     modeUnknown: '模式未知',
@@ -279,6 +285,11 @@ const zh = {
     legendToggle: '显隐图层：{label}',
     pitchPreset: '俯仰 {deg}°',
     pitchHint: '0° 看商圈格局 · 45° 看临街面与入口 · 75° 看楼体遮挡与高差（上限 83°）',
+    viewModeGroup: '视图',
+    viewMode2d: '2D 平视',
+    viewMode3d: '3D 斜视',
+    viewModeHint: '只切俯仰档位：2D = 0° 平视，3D = 45° 斜视；视图模式保持 3D，证据图层高度信息不变',
+    viewModeGodHint: '镜头由演示地球舞台控制，点列表或地图后恢复可切',
     buildings: '楼块',
     baseGroup: '底图',
     baseStandard: '标准',

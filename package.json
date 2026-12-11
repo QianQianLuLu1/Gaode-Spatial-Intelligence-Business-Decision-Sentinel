@@ -16,6 +16,8 @@
     "check:build": "node work/check-build.mjs",
     "check:docs": "node work/check-doc-index.mjs",
     "check:design": "node scripts/check-design.mjs",
+    "check:controls": "node work/check-controls.mjs",
+    "check:view-machine": "node work/check-view-machine.mjs",
     "check:offline:demo": "node work/check-offline-demo.mjs",
     "check:vendor": "node work/fetch-vendor.mjs --check",
     "check:gui:app": "node work/gui-audit-app.mjs",

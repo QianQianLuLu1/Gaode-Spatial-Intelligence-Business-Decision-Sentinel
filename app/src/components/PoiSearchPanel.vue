@@ -21,10 +21,10 @@ const props = defineProps<{
   taskId: string
   city?: string
   /**
-   * 数据源模式（与全局 `store.dataMode` 同名同值）。demo 下不发起实时检索：
+   * 数据源模式（与全局 `store.dataSourceMode` 同名同值）。demo 下不发起实时检索：
    * 同一屏里既有冻结结论又有实时 POI，会让用户分不清当前看到的到底是哪套口径。
    */
-  dataMode?: 'live' | 'demo'
+  dataSourceMode?: 'live' | 'demo'
   /** 地图已就绪时传实例，让 PlaceSearch 的 Marker 落在真实地图上。 */
   mapInstance?: unknown
 }>()
@@ -64,7 +64,7 @@ const searched = ref(false)
 const selectedCount = computed(() => selectedUids.value.length)
 const canPrev = computed(() => pageIndex.value > 1)
 const canNext = computed(() => pageIndex.value * pageSize.value < count.value)
-const gated = computed(() => props.dataMode === 'demo')
+const gated = computed(() => props.dataSourceMode === 'demo')
 const disabled = computed(() => gated.value || loading.value || keyword.value.trim().length === 0)
 
 /* 选中提示后取回的详情点位置顶；与列表同 uid 时只留一份，避免同一家店出现两次。 */

@@ -4,6 +4,7 @@ import { getSlot, markJsapiFailed, setCapability } from '@/map/capabilities'
 import { readMapConfig } from '@/map/config'
 import { MapDisabledError, loadAmap } from '@/map/loader'
 import { normalizePoiList, type PoiFact } from '@/services/poi-facts'
+import { timeSearch } from '@/telemetry'
 
 /**
  * PlaceSearch 交互检索封装（L1）。
@@ -100,6 +101,13 @@ function reasonOf(error: unknown): string {
  * 三种情况都不返回空数组冒充“查无结果”。
  */
 export async function searchPoi(
+  query: PoiSearchQuery,
+  options: PlaceSearchOptions = {},
+): Promise<PoiSearchOutcome> {
+  return timeSearch('placesearch', () => runSearchPoi(query, options))
+}
+
+async function runSearchPoi(
   query: PoiSearchQuery,
   options: PlaceSearchOptions = {},
 ): Promise<PoiSearchOutcome> {

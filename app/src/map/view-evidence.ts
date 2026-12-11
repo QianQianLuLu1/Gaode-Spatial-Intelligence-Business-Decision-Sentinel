@@ -1,4 +1,6 @@
 import { recordGeEvent } from '@/debug'
+import { record } from '@/telemetry'
+import type { Camera } from '@/composables/viewMachine'
 
 /**
  * 视角证据（L2 3D 研判）：把「镜头在哪、什么姿态」记成可复核的证据快照。
@@ -133,8 +135,16 @@ export function readView(map: MapLike | null, at: string = new Date().toISOStrin
   }
 }
 
-/** 记录一次镜头变化：调试入口只存镜头字段与预设名，不含 Key。 */
-export function recordView(view: ViewEvidence | null, reason: string): void {
+let lastCamera: Camera = '2d'
+
+/**
+ * 记录一次镜头变化：调试入口只存镜头字段与预设名，不含 Key。
+ *
+ * `camera` 由调用方从视图状态机传入，不再由 pitch 推导：`god` 是演示舞台态，
+ * 与地图俯仰无关，按 pitch 分类会把它错判成 2d/3d。载荷仍带 `pitch`，
+ * 保证重分类时不丢原始观测。
+ */
+export function recordView(view: ViewEvidence | null, reason: string, camera: Camera): void {
   if (!view) return
   recordGeEvent('camera', {
     zoom: view.zoom,
@@ -144,6 +154,16 @@ export function recordView(view: ViewEvidence | null, reason: string): void {
     centerLat: view.center[1],
     reason,
   })
+  if (camera !== lastCamera) {
+    record('sentinel.camera.exit', { camera: lastCamera, reason, pitch: view.pitch })
+    record('sentinel.camera.enter', { camera, reason, pitch: view.pitch })
+    lastCamera = camera
+  }
+}
+
+/** 测试用：重置相机进出状态，避免用例间串味。 */
+export function resetCameraTracking(): void {
+  lastCamera = '2d'
 }
 
 /** 视角证据不得作为硬门槛证据：它没有 data_mode，只有姿态与时间。 */

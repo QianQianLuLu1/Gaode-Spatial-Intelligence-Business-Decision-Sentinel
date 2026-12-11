@@ -71,7 +71,7 @@ function reset() {
     </div>
 
     <el-alert
-      v-if="store.dataMode === 'demo'"
+      v-if="store.dataSourceMode === 'demo'"
       type="warning"
       show-icon
       :closable="false"

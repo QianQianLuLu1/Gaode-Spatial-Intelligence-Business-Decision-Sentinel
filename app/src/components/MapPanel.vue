@@ -3,6 +3,7 @@ import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMoun
 import type { CandidateSite, Verdict } from '@/domain/site/types'
 import { dataModeLabel, pick } from '@/domain/site/labels'
 import { useLocale } from '@/i18n/useLocale'
+import { dispatch, registerEscapeDismisser, useViewState } from '@/composables/viewMachine'
 import { readMapConfig, type AmapJsapiConfig } from '@/map/config'
 import { markJsapiFailed, markJsapiReady, markLocaUnavailable, markSketch } from '@/map/capabilities'
 import { MapSecurityError, getLoca } from '@/map/loader'
@@ -35,6 +36,8 @@ const props = defineProps<{
   layers?: Partial<Record<LocaLayerId, boolean>> | null
   /** 深链直达俯仰角：只接受 PITCH_PRESETS 里的档位，地图就绪后应用一次。 */
   pitch?: PitchPreset | null
+  /** 宿主让位中（GC-6）：地图不是当前舞台，不写相机、不记视角证据。 */
+  suspended?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -78,9 +81,22 @@ let baseLayers: ReturnType<typeof createBaseLayerController> = null
 let settling = false
 let settleTimer: number | null = null
 
+/* 相机态由视图状态机持有（GC-4）：2d = 平视、3d = 斜视、god = 演示地球舞台。
+   这里只做地图侧落地与读取，不再自己按 pitch 分类。 */
+const machine = useViewState()
+const cameraMode = computed(() => machine.value.camera)
+/* 平视 / 斜视两档俯仰。视图模式保持 viewMode:'3D' 不变：
+   官方核对（work/AMAP-LOCA-API-CHECK.md 二.2）要求地图必须是 3D，否则 LOCA 图层失去高度信息。 */
+const FLAT_PITCH = 0
+const OBLIQUE_PITCH = 45
+
 function captureView(reason: string): void {
+  if (props.suspended) return
   view.value = readView(handle?.map ?? null)
-  recordView(view.value, reason)
+  if (view.value) {
+    dispatch({ type: 'camera/set', camera: view.value.pitch > 0 ? '3d' : '2d', source: 'map', reason })
+  }
+  recordView(view.value, reason, machine.value.camera)
 }
 
 /**
@@ -91,6 +107,10 @@ function settleTo(targetPitch: number, reason: string, attempt = 0): void {
   if (settleTimer !== null) window.clearTimeout(settleTimer)
   settleTimer = window.setTimeout(() => {
     settleTimer = null
+    if (props.suspended) {
+      settling = false
+      return
+    }
     const actual = readView(handle?.map ?? null)?.pitch
     if (typeof actual === 'number' && Math.abs(actual - targetPitch) > 1 && attempt < 15) {
       settleTo(targetPitch, reason, attempt + 1)
@@ -106,7 +126,7 @@ function settleTo(targetPitch: number, reason: string, attempt = 0): void {
  * 主轴优先取当前候选的步行 LineString；取不到时旋转回落 0 并标 proxy（不假装有主轴）。
  */
 function applyCameraPreset(id: CameraPreset['id']): void {
-  if (!handle) return
+  if (!handle || props.suspended) return
   const candidate = props.candidates.find((item) => item.id === props.selectedId) ?? props.candidates[0] ?? null
   const camera = cameraFor(id, accessBearing(candidate))
   try {
@@ -130,11 +150,29 @@ function applyCameraPreset(id: CameraPreset['id']): void {
 }
 
 function applyPitch(preset: PitchPreset): void {
-  if (!handle) return
+  if (!handle || props.suspended) return
   try {
     settling = true
     handle.map.setPitch(preset)
     settleTo(preset, `pitch-${preset}`)
+  } catch {
+    settling = false
+    /* 镜头设置失败不改变已有证据。 */
+  }
+}
+
+/** 显式切 2D / 3D：只改俯仰档位，视图模式与图层可见性都不动。 */
+function applyCameraMode(next: '2d' | '3d'): void {
+  if (!handle || props.suspended) return
+  const target = next === '2d' ? FLAT_PITCH : OBLIQUE_PITCH
+  try {
+    settling = true
+    handle.map.setPitch(target)
+    dispatch({ type: 'camera/set', camera: next, source: 'map', reason: `camera-${next}` })
+    /* 离开了任何镜头预设：预设高亮不能再留着，否则按钮状态与实际镜头不符。 */
+    activePreset.value = null
+    presetProxy.value = false
+    settleTo(target, `camera-${next}`)
   } catch {
     settling = false
     /* 镜头设置失败不改变已有证据。 */
@@ -286,23 +324,35 @@ function toggleFullscreen(): void {
   window.setTimeout(() => handle?.resize(), 60)
 }
 
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape') return
-  if (panel.value) {
-    panel.value = null
-    return
-  }
-  if (fullscreen.value) {
-    fullscreen.value = false
-    window.setTimeout(() => handle?.resize(), 60)
-  }
+/* Esc 走机器的唯一 window 监听：气泡与全屏各登记一个 dismisser，
+   LIFO 先于 pop()，所以 Esc 不会越过它们去退返回栈。 */
+let offDismisser: (() => void) | null = null
+
+function attachDismisser(): void {
+  offDismisser?.()
+  offDismisser = registerEscapeDismisser(
+    () => panel.value !== null || fullscreen.value,
+    () => {
+      if (panel.value) {
+        panel.value = null
+        return
+      }
+      fullscreen.value = false
+      window.setTimeout(() => handle?.resize(), 60)
+    },
+  )
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
-/* 统一入口用 KeepAlive 缓存两种模式：切走只触发 onDeactivated，监听器要自己摘掉。 */
-onActivated(() => window.addEventListener('keydown', onKeydown))
-onDeactivated(() => window.removeEventListener('keydown', onKeydown))
+function detachDismisser(): void {
+  offDismisser?.()
+  offDismisser = null
+}
+
+onMounted(attachDismisser)
+onBeforeUnmount(detachDismisser)
+/* 统一入口用 KeepAlive 缓存两种模式：切走只触发 onDeactivated，dismisser 要自己摘掉。 */
+onActivated(attachDismisser)
+onDeactivated(detachDismisser)
 
 function reasonText(reason: LegendReason): string {
   if (!reason) return ''
@@ -390,8 +440,9 @@ async function setup() {
       ge.locaPoints = () => loca?.debugPoints?.() ?? []
       ge.map = handle.map
     }
-    /* 建图实例计数：P1-2/P1-4 用它证明切换抽屉与图层不重建地图。 */
-    markMapInstance('workbench-main')
+    /* 建图实例计数：P1-2/P1-4 用它证明切换抽屉与图层不重建地图。
+       ID 必须能区分实例：固定字符串无法回答「有没有重建过」这个问题。 */
+    markMapInstance(`map-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`)
     captureView('init')
     emit('ready', handle.map)
     redraw()
@@ -422,11 +473,11 @@ function attachNavigationControls(amap: any, map: any): void {
         map.addControl(new amap.ControlBar({ position: { top: '12px', right: '12px' } }))
         map.addControl(new amap.ToolBar({ position: { top: '84px', right: '12px' } }))
       } catch {
-        recordView(readView(map), 'controls-failed')
+        recordView(readView(map), 'controls-failed', machine.value.camera)
       }
     })
   } catch {
-    recordView(readView(map), 'controls-failed')
+    recordView(readView(map), 'controls-failed', machine.value.camera)
   }
 }
 
@@ -460,7 +511,7 @@ watch(
   () => props.selectedId,
   (id) => {
     const candidate = props.candidates.find((item) => item.id === id)
-    if (candidate && handle) handle.setCenter(candidate.lngLat)
+    if (candidate && handle && !props.suspended) handle.setCenter(candidate.lngLat)
     redraw()
   },
 )
@@ -468,7 +519,7 @@ watch(
 watch(
   () => props.focus,
   (next) => {
-    if (next && handle) handle.setCenter(next.lngLat)
+    if (next && handle && !props.suspended) handle.setCenter(next.lngLat)
   },
 )
 
@@ -545,7 +596,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="map-stage">
-      <div v-if="status === 'ready'" class="map-tools">
+      <div v-show="status === 'ready'" class="map-tools">
         <div class="tools-actions" role="group" :aria-label="t('map.judge3d')">
           <button
             type="button"
@@ -577,6 +628,31 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-if="panel === 'view'" id="map-tools-view" class="tools-popover" role="group" :aria-label="t('map.judge3d')">
+          <div class="popover-row">
+            <span class="tools-label">{{ t('map.viewModeGroup') }}</span>
+            <button
+              type="button"
+              class="tool-btn"
+              :class="{ active: cameraMode === '2d' }"
+              :aria-pressed="cameraMode === '2d'"
+              :disabled="cameraMode === 'god'"
+              :title="cameraMode === 'god' ? t('map.viewModeGodHint') : t('map.viewModeHint')"
+              @click="applyCameraMode('2d')"
+            >
+              {{ t('map.viewMode2d') }}
+            </button>
+            <button
+              type="button"
+              class="tool-btn"
+              :class="{ active: cameraMode === '3d' }"
+              :aria-pressed="cameraMode === '3d'"
+              :disabled="cameraMode === 'god'"
+              :title="cameraMode === 'god' ? t('map.viewModeGodHint') : t('map.viewModeHint')"
+              @click="applyCameraMode('3d')"
+            >
+              {{ t('map.viewMode3d') }}
+            </button>
+          </div>
           <div class="popover-row">
             <span class="tools-label">{{ t('map.cameraGroup') }}</span>
             <button
@@ -658,7 +734,7 @@ onBeforeUnmount(() => {
       </div>
       <div ref="container" class="map-canvas" :class="{ hidden: status === 'disabled' || status === 'error' }" />
       <p v-if="status === 'loading'" class="map-loading">{{ t('map.loading') }}</p>
-      <ol v-if="legend.length" class="map-legend" :aria-label="t('map.legendAria')">
+      <ol v-show="legend.length" class="map-legend" :aria-label="t('map.legendAria')">
         <li
           v-for="item in legend"
           :key="item.id"
@@ -677,7 +753,8 @@ onBeforeUnmount(() => {
         </li>
         <li class="legend-note">{{ t('map.legendProxyNote') }}</li>
       </ol>
-      <p v-if="status === 'ready'" class="map-attribution" :title="t('map.attributionHint')">{{ attribution }}</p>
+      <!-- 归因常驻（GC-6 四区之一）：隐藏而不是卸载。文案与位置一律不动，H-05 未决。 -->
+      <p v-show="status === 'ready'" class="map-attribution" :title="t('map.attributionHint')">{{ attribution }}</p>
     </div>
   </section>
 </template>

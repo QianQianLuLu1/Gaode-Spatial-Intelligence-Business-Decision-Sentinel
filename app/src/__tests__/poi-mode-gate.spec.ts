@@ -21,8 +21,8 @@ const PoiSearchPanel = (await import('@/components/PoiSearchPanel.vue')).default
 
 const TASK_ID = 't1'
 
-function mountPanel(dataMode?: 'live' | 'demo') {
-  return mount(PoiSearchPanel, { props: { taskId: TASK_ID, city: '长沙', dataMode } })
+function mountPanel(dataSourceMode?: 'live' | 'demo') {
+  return mount(PoiSearchPanel, { props: { taskId: TASK_ID, city: '长沙', dataSourceMode } })
 }
 
 function searchButton(wrapper: ReturnType<typeof mountPanel>) {

@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { resetAppModeForTest } from '@/composables/useAppMode'
+import { installViewMachine, resetViewMachineForTest } from '@/composables/viewMachine'
 
 const demo = vi.hoisted(() => ({
   data: {
@@ -34,6 +35,13 @@ describe('demo shell', () => {
     /* 演示模式由 URL 参数决定：统一入口下只有 ?mode=demo 才会渲染本组件。 */
     history.replaceState(null, '', '/workbench/?mode=demo')
     resetAppModeForTest()
+    /* site 级选中与相机态都在视图状态机里：模块单例必须每个用例重置。 */
+    resetViewMachineForTest()
+    installViewMachine()
+  })
+
+  afterEach(() => {
+    resetViewMachineForTest()
   })
 
   it('顶栏给工作/演示分段控件，演示为当前态，不再有跨页回链', async () => {

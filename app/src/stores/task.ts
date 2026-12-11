@@ -84,7 +84,7 @@ function buildCandidate(
 export const useTaskStore = defineStore('task', () => {
   const tasks = ref<SiteTask[]>([])
   const currentTaskId = ref('')
-  const dataMode = ref<'live' | 'demo'>('live')
+  const dataSourceMode = ref<'live' | 'demo'>('live')
   const loaded = ref(false)
 
   const currentTask = computed(() => tasks.value.find((task) => task.id === currentTaskId.value) ?? null)
@@ -180,7 +180,7 @@ export const useTaskStore = defineStore('task', () => {
     const task = tasks.value.find((item) => item.id === taskId)
     const candidate = task?.candidates.find((item) => item.id === candidateId)
     if (!task || !candidate) throw new Error(tt('domain.store.taskMissing'))
-    if (dataMode.value === 'demo') {
+    if (dataSourceMode.value === 'demo') {
       return {
         steps: candidate.steps,
         calls: 0,
@@ -282,7 +282,7 @@ export const useTaskStore = defineStore('task', () => {
   return {
     tasks,
     currentTaskId,
-    dataMode,
+    dataSourceMode,
     loaded,
     currentTask,
     evaluations,

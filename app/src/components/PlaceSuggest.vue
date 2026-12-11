@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { callAmapTool } from '@/services/amap'
 import { suggestPlaces, type DiscoverFetcher, type DiscoverTip } from '@/services/discover'
 import { useLocale } from '@/i18n/useLocale'
+import { timeSearch } from '@/telemetry'
+import { registerEscapeDismisser } from '@/composables/viewMachine'
 
 /**
  * 输入提示（AutoComplete 的 REST 等价实现）。
@@ -58,7 +60,7 @@ async function load(keyword: string): Promise<void> {
   const fetcher = props.fetcher ?? defaultFetcher
   loading.value = true
   try {
-    const next = await suggestPlaces(keyword, props.city, fetcher, 5)
+    const next = await timeSearch('suggest', () => suggestPlaces(keyword, props.city, fetcher, 5))
     tips.value = next
     open.value = next.length > 0
     active.value = next.length > 0 ? 0 : -1
@@ -102,13 +104,22 @@ function onKeydown(event: KeyboardEvent): void {
   } else if (event.key === 'Enter') {
     event.preventDefault()
     choose(active.value)
-  } else if (event.key === 'Escape') {
-    close()
   }
+  /* Esc 不在这里：输入框的 keydown 会冒泡到 window，机器的 dismisser 统一处理，
+     这里再关一次会让机器以为没人消化、转头去退返回栈。 */
 }
+
+/* 下拉开着时 Esc 归 dismisser：收起下拉且不选中任何条目。 */
+let offDismisser: (() => void) | null = null
+
+onMounted(() => {
+  offDismisser = registerEscapeDismisser(() => listVisible.value, close)
+})
 
 onBeforeUnmount(() => {
   if (timer !== null) window.clearTimeout(timer)
+  offDismisser?.()
+  offDismisser = null
 })
 
 /* 证据抽屉的「去补证」要能把焦点落到输入框，故暴露 focus。 */

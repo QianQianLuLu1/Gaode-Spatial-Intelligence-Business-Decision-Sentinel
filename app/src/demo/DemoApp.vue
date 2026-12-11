@@ -17,6 +17,7 @@ import { createStoryboard, STORY_STEPS, type StoryStep, type StoryboardState } f
 import { recordGeEvent } from '@/debug'
 import { loadTasks } from '@/services/task-store'
 import { useLocale } from '@/i18n/useLocale'
+import { dispatch, pushEntry, useViewState } from '@/composables/viewMachine'
 import type { CandidateSite, Verdict } from '@/domain/site/types'
 
 const { locale, t } = useLocale()
@@ -34,15 +35,26 @@ const parityLabel = computed(() => {
   return t('report.parityUnavailable')
 })
 const error = ref('')
-const selected = ref<DemoSelection | null>(null)
+/* city / task 两级选择留在本页；site 级走视图状态机（GC-4 selectedCandidate），
+   这样 Esc / 后退出栈时选中项能跟着机器一起还原，本地不会留下不一致的 kind。 */
+const ui = useViewState()
+const levelSelection = ref<{ kind: 'city' | 'task'; id: string } | null>(null)
+const selected = computed<DemoSelection | null>(() =>
+  ui.value.selectedCandidate ? { kind: 'site', id: ui.value.selectedCandidate } : levelSelection.value,
+)
 const mode = ref<'dark' | 'light'>('dark')
 const isOffline = isOfflineProtocol(typeof location === 'undefined' ? undefined : location.protocol)
 const globe = ref<InstanceType<typeof GlobeStage> | null>(null)
+/* 地图是否真的就绪（MapPanel 的 ready 事件）。无 Key / 离线时永不置真，城市列表因此保持可见。 */
+const mapReady = ref(false)
 let controller: AbortController | null = null
 
 const candidates = computed<CandidateSite[]>(() => view.value?.candidates.map((item) => item.candidate) ?? [])
 const verdicts = computed<Record<string, Verdict>>(() => view.value?.verdicts ?? {})
-const selectedSiteId = computed(() => (selected.value?.kind === 'site' ? selected.value.id : null))
+const selectedSiteId = computed(() => ui.value.selectedCandidate)
+/* 上帝视角占用时地图面板让位（GC-6）：隐藏 + inert，保留 DOM 与地图实例。
+   纯派生，不是第二真源；地图不可交互后 reducer 的 god 守卫也就不可达。 */
+const globeActive = computed(() => ui.value.camera === 'god')
 const detail = computed(() => {
   if (selected.value?.kind !== 'site' || !view.value) return null
   return view.value.candidates.find((item) => item.candidate.id === selected.value?.id) ?? null
@@ -99,16 +111,19 @@ function applyStoryStep(step: StoryStep, index: number): void {
     storyFocus.value = null
     const cityId = changshaCityId()
     if (cityId) select({ kind: 'city', id: cityId })
-    else selected.value = null
+    else clearSelection()
+    setStageCamera('god', 'story-city')
     return
   }
   if (step.id === 'district') {
     select({ kind: 'task', id: view.value.task.id })
+    setStageCamera('god', 'story-district')
     return
   }
   if (step.id === 'candidate') {
     const first = view.value.candidates[0]
     if (first) pickCandidate(first)
+    setStageCamera('god', 'story-candidate')
     return
   }
   if (step.id === 'evidence') {
@@ -155,6 +170,8 @@ function stopStory(): void {
   storyLayers.value = null
   storyFocus.value = null
   storyReportOn.value = false
+  /* 分镜复位后舞台交回地图，相机不得停在 god。 */
+  setStageCamera('3d', 'story-stop')
 }
 
 async function load(): Promise<void> {
@@ -162,7 +179,7 @@ async function load(): Promise<void> {
   controller = new AbortController()
   loading.value = true
   error.value = ''
-  selected.value = null
+  clearSelection()
   try {
     view.value = demoTaskView()
     /* 同一任务快照在工作台存储里跑一次域层，与「本页结论」逐项比对；无同 id 快照则如实报「无可比对」。 */
@@ -176,6 +193,7 @@ async function load(): Promise<void> {
     if (controller.signal.aborted) return
     view.value = null
     data.value = null
+    mapReady.value = false
     error.value = err instanceof Error ? err.message : String(err)
   } finally {
     if (!controller.signal.aborted) loading.value = false
@@ -183,33 +201,60 @@ async function load(): Promise<void> {
 }
 
 function select(next: DemoSelection): void {
-  selected.value = next
+  if (next.kind === 'site') {
+    /* 先入栈再改状态：快照必须是「进入详情之前」的状态。
+       顺序反了的话出栈会还原成详情本身，Esc 就退不回上一级。 */
+    pushEntry('candidate-detail', next.id)
+    dispatch({ type: 'candidate/select', id: next.id })
+  } else {
+    levelSelection.value = next
+    dispatch({ type: 'candidate/select', id: null })
+  }
   if (!view.value || !data.value) return
   const target = focusFor(next, view.value.task, data.value.cities)
   if (target) globe.value?.focus?.(target[0], target[1], next.kind === 'city' ? 16 : 15)
+}
+
+function clearSelection(): void {
+  levelSelection.value = null
+  dispatch({ type: 'candidate/select', id: null })
+}
+
+/* 相机态归属（GC-4）：地球舞台的拾取与分镜的镜头步进归 god；列表点击归地图相机。
+   `source:'stage'` 让 reducer 认得出这是舞台迁移而不是地图侧的相机写入。 */
+function setStageCamera(camera: 'god' | '3d', reason: string): void {
+  dispatch({ type: 'camera/set', camera, source: 'stage', reason })
 }
 
 function pickCandidate(item: { candidate: CandidateSite }): void {
   select({ kind: 'site', id: item.candidate.id })
 }
 
+/** 列表点击：舞台回到地图相机。分镜也走 pickCandidate，但它自己在步骤里声明 god。 */
+function selectSite(item: { candidate: CandidateSite }): void {
+  setStageCamera('3d', 'list-site')
+  pickCandidate(item)
+}
+
+function selectCity(city: { id: string }): void {
+  setStageCamera('3d', 'list-city')
+  select({ kind: 'city', id: city.id })
+}
+
 function onPick(payload: { kind: 'city' | 'task'; id: string }): void {
+  setStageCamera('god', 'globe-pick')
   select(payload)
 }
 
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') selected.value = null
-}
-
+/* Esc 不在这里：机器装了唯一的 window 监听，选中项由返回栈还原。 */
 onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
+  dispatch({ type: 'route/enter', route: 'demo' })
   load()
 })
 
 onBeforeUnmount(() => {
   controller?.abort()
   story.stop()
-  window.removeEventListener('keydown', onKeydown)
 })
 
 /* 统一入口用 KeepAlive 缓存本组件：切走只触发 onDeactivated，不会触发 onBeforeUnmount，
@@ -220,11 +265,11 @@ onDeactivated(() => {
   interrupted = true
   controller?.abort()
   story.pause()
-  window.removeEventListener('keydown', onKeydown)
 })
 
 onActivated(() => {
-  window.addEventListener('keydown', onKeydown)
+  /* 切回演示模式：路由态必须重新声明，否则 god 会被判成非法迁移。 */
+  dispatch({ type: 'route/enter', route: 'demo' })
   /* 停用时中断过的加载不会自己恢复：仍停在加载态且没有数据就重跑一次。 */
   if (interrupted && loading.value && !data.value && !error.value) {
     interrupted = false
@@ -311,7 +356,14 @@ onActivated(() => {
           </div>
         </section>
 
-        <section v-if="data && view" class="map-pane" :class="{ 'map-pane--offline': isOffline }" :aria-label="t('demo.mapAria')">
+        <section
+          v-show="data && view"
+          class="map-pane"
+          :class="{ 'map-pane--offline': isOffline, 'is-yielded': globeActive }"
+          :inert="globeActive || !data || !view || undefined"
+          :aria-hidden="globeActive || undefined"
+          :aria-label="t('demo.mapAria')"
+        >
           <MapPanel
             compact
             :candidates="candidates"
@@ -319,6 +371,8 @@ onActivated(() => {
             :verdicts="verdicts"
             :layers="storyLayers"
             :focus="storyFocus"
+            :suspended="globeActive"
+            @ready="mapReady = true"
           />
         </section>
       </div>
@@ -342,7 +396,7 @@ onActivated(() => {
                 :class="{ 'is-selected': selectedSiteId === item.candidate.id }"
                 :data-site="item.candidate.id"
                 :data-verdict="item.evaluation.verdict"
-                @click="pickCandidate(item)"
+                @click="selectSite(item)"
               >
                 <span class="card-top">
                   <strong>{{ pick(item.candidate.name, item.candidate.nameEn, locale) }}</strong>
@@ -423,7 +477,7 @@ onActivated(() => {
                 class="city-row"
                 :class="{ 'is-selected': selectedCity?.id === city.id }"
                 :data-city="city.id"
-                @click="select({ kind: 'city', id: city.id })"
+                @click="selectCity(city)"
               >
                 <span>
                   <span class="city-name">{{ pick(city.zh, city.en, locale) }}</span>

@@ -67,7 +67,8 @@ describe('证据抽屉：单条 POI 下钻', () => {
     const wrapper = mountWith(stepWith([evidence]))
     const opens = wrapper.findAll('.poi-fact')
     expect(opens).toHaveLength(2)
-    /* details 的展开由浏览器完成；这里只验证内容已渲染且字段齐全。 */
+    /* 两层 details 现在都受控（:open）；这里不传 expanded，默认全收起。
+       内容仍随折叠态渲染，所以 textContent 断言不受影响——这正是不能给内容加 v-if 的原因。 */
     const firstRow = opens[0]
     const text = firstRow.text()
     expect(text).toContain('分类码')

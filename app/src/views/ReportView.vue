@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
+import { useViewState } from '@/composables/viewMachine'
 import { evaluateTask } from '@/domain/site/task-clock'
 import { evaluateBatch } from '@/domain/site/batch'
 import { buildReport, findSectionByEvidence } from '@/domain/site/report'
@@ -14,10 +14,18 @@ import { UNVERIFIED_LICENSE, fetchLicense, type LicenseInfo } from '@/services/l
 import MapPanel from '@/components/MapPanel.vue'
 import { attributionLine } from '@/map/compliance'
 
-const props = defineProps<{ id: string }>()
+const props = defineProps<{
+  id: string
+  /** 反向锚定：证据抽屉带过来的证据 id；报告展开引用它的段落并滚到位。 */
+  anchor?: string | null
+  /** 作为工作台面板内嵌：根节点用 section，避免与工作台的 main 嵌套。 */
+  embedded?: boolean
+}>()
+const emit = defineEmits<{
+  close: []
+  'go-evidence': [evidenceId: string]
+}>()
 const store = useTaskStore()
-const route = useRoute()
-const router = useRouter()
 const { locale, t } = useLocale()
 const license = ref<LicenseInfo>(UNVERIFIED_LICENSE)
 /* 报告尾部与导出件共用同一条归因串，避免页面/PDF 两处口径漂移。 */
@@ -69,11 +77,10 @@ const licenseHint = computed(() => {
   return t('report.licenseUnverifiedHint')
 })
 
-/* 反向锚定：从证据抽屉带 #evidence-<id> 进来 → 展开引用它的段落并滚到位。 */
-function applyHashAnchor(raw: string): void {
-  const hash = raw.replace(/^#/, '')
-  if (!hash.startsWith('evidence-') || !report.value) return
-  const index = findSectionByEvidence(report.value, hash.slice('evidence-'.length))
+/* 反向锚定：从证据抽屉带 anchor 进来 → 展开引用它的段落并滚到位。 */
+function applyAnchor(evidenceId: string | null): void {
+  if (!evidenceId || !report.value) return
+  const index = findSectionByEvidence(report.value, evidenceId)
   if (index < 0) return
   openSection.value = index
   void nextTick(() => {
@@ -81,12 +88,15 @@ function applyHashAnchor(raw: string): void {
   })
 }
 
-/* 同页再跳锚点（例如从抽屉二次点开）也要生效，所以监听路由 hash 而非只读首屏 location。 */
-watch(() => route.hash, (hash) => applyHashAnchor(hash ?? ''))
+/* 面板内再点一次同一锚点也要生效，所以监听 prop 而非只读首屏。 */
+watch(
+  () => props.anchor,
+  (next) => applyAnchor(next ?? null),
+)
 
 onMounted(async () => {
   license.value = await fetchLicense()
-  applyHashAnchor(typeof location === 'undefined' ? '' : location.hash)
+  applyAnchor(props.anchor ?? null)
 })
 
 /* 空间证据默认不拉起 WebGL：只有用户点开某一段时才挂载一张紧凑地图（同一时间最多一张）。 */
@@ -99,15 +109,17 @@ const verdicts = computed<Record<string, Verdict>>(() => {
 const scores = computed<Record<string, number>>(() =>
   Object.fromEntries((batch.value.ranked ?? []).map((item) => [item.id, item.score])),
 )
-const anchorCandidateId = computed(() => task.value?.candidates[0]?.id ?? null)
+/* 空间证据锚定的候选：优先用工作台当前选中项，独立挂载时回落首候选。 */
+const view = useViewState()
+const anchorCandidateId = computed(() => view.value.selectedCandidate ?? task.value?.candidates[0]?.id ?? null)
 
 function toggleSection(index: number): void {
   openSection.value = openSection.value === index ? null : index
 }
 
-/** 正向锚定：段落里的证据 chip → 工作台同一证据（会切候选/步骤并打开证据抽屉）。 */
+/** 正向锚定：段落里的证据 chip → 工作台同一证据（由父视图切候选/步骤并打开证据抽屉）。 */
 function goEvidence(evidenceId: string): void {
-  router.push({ path: `/workbench/${props.id}`, query: { evidence: evidenceId } })
+  emit('go-evidence', evidenceId)
 }
 
 const modes = computed(() => {
@@ -164,9 +176,9 @@ async function exportPdf() {
 </script>
 
 <template>
-  <main v-if="report" class="page report-page">
+  <component :is="embedded ? 'section' : 'main'" v-if="report" class="page report-page">
     <div class="report-toolbar no-print">
-      <router-link :to="`/workbench/${id}`">← {{ t('report.back') }}</router-link>
+      <button type="button" class="back-btn" @click="emit('close')">← {{ t('report.back') }}</button>
       <div class="toolbar-actions">
         <span v-if="licenseHint" class="license-hint">{{ licenseHint }}</span>
         <el-button @click="print">{{ t('report.print') }}</el-button>
@@ -250,11 +262,11 @@ async function exportPdf() {
         <p class="report-compliance">{{ compliance }}</p>
       </footer>
     </article>
-  </main>
+  </component>
 
-  <main v-else class="page">
-    <p>{{ t('report.missing') }} <router-link to="/tasks">{{ t('report.backList') }}</router-link></p>
-  </main>
+  <component :is="embedded ? 'section' : 'main'" v-else class="page">
+    <p>{{ t('report.missing') }} <button type="button" class="back-btn" @click="emit('close')">{{ t('report.backList') }}</button></p>
+  </component>
 </template>
 
 <style scoped>
@@ -270,6 +282,17 @@ async function exportPdf() {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.back-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .license-hint {

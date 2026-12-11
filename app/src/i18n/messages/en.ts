@@ -13,6 +13,12 @@ const en = {
     demoStripe: 'Demo data · frozen sample · not a current observation',
     modeSwitch: 'Mode switch',
   },
+
+  hud: {
+    back: 'Back',
+    backHint: 'Go back one level: same pop() as Esc and browser back',
+    statusAria: 'Status bar: back and basemap attribution',
+  },
   badge: {
     sourceAmap: 'AMap',
     modeUnknown: 'Mode unknown',
@@ -280,6 +286,11 @@ const en = {
     legendToggle: 'Toggle layer: {label}',
     pitchPreset: 'Pitch {deg}°',
     pitchHint: '0° block pattern · 45° street frontage and entrance · 75° occlusion and height gap (max 83°)',
+    viewModeGroup: 'View',
+    viewMode2d: '2D flat',
+    viewMode3d: '3D oblique',
+    viewModeHint: 'Switches pitch only: 2D = 0° flat, 3D = 45° oblique. View mode stays 3D so evidence layers keep height information',
+    viewModeGodHint: 'Camera is driven by the demo globe stage; pick a list item or the map to switch back',
     buildings: 'Buildings',
     baseGroup: 'Base map',
     baseStandard: 'Standard',

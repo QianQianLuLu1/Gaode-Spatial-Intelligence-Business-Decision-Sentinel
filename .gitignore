@@ -95,3 +95,6 @@ __pycache__/
 .venv/
 venv/
 work/*.log.err
+
+# ───────── 追加：执行状态机产物（AGENTS.md：会话计划与验收记录不入门仓库） ─────────
+/docs/execution/

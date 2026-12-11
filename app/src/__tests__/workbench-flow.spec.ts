@@ -1,9 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useTaskStore } from '@/stores/task'
+import { installViewMachine, resetViewMachineForTest } from '@/composables/viewMachine'
 import WorkbenchView from '@/views/WorkbenchView.vue'
 import ReportView from '@/views/ReportView.vue'
+/* 同 interaction-states：提前把 defineAsyncComponent 的目标模块拉进缓存，
+   避免用例结束后环境已拆除、异步 chunk 才落地造成未处理拒绝。 */
+import '@/components/MapPanel.vue'
+import '@/components/EvidenceDrawer.vue'
 
 const push = vi.hoisted(() => vi.fn())
 /* 深链测试要能改 query：路由状态抽成可变对象，默认空路由保持其余用例不变。 */
@@ -44,6 +49,17 @@ function seed() {
   store.load()
   return store
 }
+
+/* 视图状态机是模块级单例：每个用例前必须重置，否则选择 / 面板 / 栈会跨用例串味，
+   默认选中与深链选中的断言会读到上一个用例的残留。 */
+beforeEach(() => {
+  resetViewMachineForTest()
+  installViewMachine()
+})
+
+afterEach(() => {
+  resetViewMachineForTest()
+})
 
 describe('workbench flow', () => {
   beforeEach(() => {
@@ -89,7 +105,7 @@ describe('workbench flow', () => {
 
   it('演示模式点击采集不发起请求', async () => {
     const store = seed()
-    store.dataMode = 'demo'
+    store.dataSourceMode = 'demo'
     const task = store.tasks[0]
     const collect = vi.spyOn(store, 'collect')
     const wrapper = mount(WorkbenchView, {
@@ -166,6 +182,43 @@ describe('workbench flow', () => {
     } finally {
       window.matchMedia = originalMatch
     }
+  })
+
+  it('报告是工作台面板：顶栏打开渲染 6 段并让位候选页签，Esc 关闭', async () => {
+    const store = seed()
+    const task = store.tasks[0]
+    const wrapper = mount(WorkbenchView, { props: { id: task.id }, global: { stubs } })
+    await flushPromises()
+
+    expect(wrapper.findAll('.report-section')).toHaveLength(0)
+    expect(wrapper.findAll('.candidate-tab')).toHaveLength(3)
+
+    const reportButton = wrapper.findAll('.head-actions button').at(-1)!
+    await reportButton.trigger('click')
+    await flushPromises()
+    await flushPromises()
+
+    expect(wrapper.findAll('.report-section')).toHaveLength(6)
+    expect(wrapper.find('.watermark').exists()).toBe(true)
+    expect(wrapper.findAll('.candidate-tab')).toHaveLength(0)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(wrapper.findAll('.report-section')).toHaveLength(0)
+    expect(wrapper.findAll('.candidate-tab')).toHaveLength(3)
+    wrapper.unmount()
+  })
+
+  it('旧书签 ?panel=report 直接落到报告面板', async () => {
+    const store = seed()
+    const task = store.tasks[0]
+    routeState.query = { panel: 'report' }
+    const wrapper = mount(WorkbenchView, { props: { id: task.id }, global: { stubs } })
+    await flushPromises()
+    await flushPromises()
+
+    expect(wrapper.findAll('.report-section')).toHaveLength(6)
+    wrapper.unmount()
   })
 })
 

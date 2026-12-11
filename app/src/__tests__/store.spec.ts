@@ -76,7 +76,7 @@ describe('task store', () => {
   it('演示模式采集不发网络请求', async () => {
     const store = useTaskStore()
     store.load()
-    store.dataMode = 'demo'
+    store.dataSourceMode = 'demo'
     const result = await store.collect(store.currentTaskId, 'site-a')
     expect(result.calls).toBe(0)
     expect(result.notes[0]).toContain('演示模式')

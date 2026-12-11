@@ -1,5 +1,6 @@
 import { loadAmap } from './loader'
 import type { AmapJsapiConfig } from './config'
+import { recordLayerContext } from '@/telemetry'
 
 export interface MapHandle {
   map: any
@@ -22,7 +23,7 @@ export async function createMap(
     center,
     zoom: 15,
     viewMode: '3D',
-    pitch: 45,
+    pitch: 0,
     rotation: 0,
     buildings: true,
     resizeEnable: true,
@@ -31,6 +32,7 @@ export async function createMap(
 
   const observer = new ResizeObserver(() => map.resize())
   observer.observe(container)
+  recordLayerContext('amap-map', 'create')
 
   return {
     map,
@@ -39,6 +41,7 @@ export async function createMap(
       observer.disconnect()
       map.clearMap()
       map.destroy()
+      recordLayerContext('amap-map', 'dispose')
     },
     setCenter: (lngLat) => map.setCenter(lngLat),
     resize: () => map.resize(),
