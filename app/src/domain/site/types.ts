@@ -150,9 +150,12 @@ export interface BatchOutcome {
 }
 
 export interface ReportChip {
-  /** 展示名：有 POI 名就用店名，否则用证据标签（用户不认 ev-xxx 编号）。 */
+  /** 展示名：已按当前语言取证据标签；有 POI 名时中文界面优先显示店名。 */
   label: string
+  /** 证据标签的英文原文，供界面按语言切换时复用。 */
+  labelEn?: string
   evidenceId: string
+  /** 第三方专有名词（店名）保留源语言：仅中文界面展示，不机翻。 */
   poi?: string
 }
 

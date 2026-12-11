@@ -1,7 +1,7 @@
 import type { DataMode } from '@/domain/site/types'
 import { readMapConfig } from '@/map/config'
 import { loadAmapKeys, type AmapKeys } from '@/services/keys'
-import { record } from '@/telemetry'
+import { record, recordModeDuration } from '@/telemetry'
 
 /**
  * 能力五槽健康状态（L0 分层降级）。
@@ -26,6 +26,8 @@ export const CAPABILITY_REASONS = [
   'LOAD_FAILED',
   'SECURITY_FAILED',
   'API_MISMATCH',
+  /** Key 与平台不符：把 Web 服务 Key 填进了 JS API 位置（或反之）。与 SECURITY_FAILED 的修复动作不同，不能合并。 */
+  'KEY_PLATFORM_MISMATCH',
   'UPSTREAM_UNREACHABLE',
   'WEBGL_UNAVAILABLE',
   'FILE_PROTOCOL',
@@ -148,6 +150,10 @@ export function setCapability(slot: CapabilitySlot, mode: DataMode, reason: Capa
   emit()
   /* 埋点走唯一 choke point：141 处 dataMode 读写不必逐个插桩。 */
   record('sentinel.data.mode', { slot, mode, reason })
+  /* S0 基线：四态驻留时长。结算的是「当前任务所处数据态」，取 rest 槽作代表——
+     它是唯一由浏览器直调 REST 决定、且直接决定报告可不可信的槽。
+     时长按「最弱档」口径不成立（各槽独立），故只取代表槽，不合成跨槽结论。 */
+  if (slot === 'rest') recordModeDuration(mode)
 }
 
 /** JSAPI 加载并建图成功：底图、POI、LOCA 三槽共用同一次加载结果。 */
@@ -163,14 +169,22 @@ export function markJsapiReady(locaReady: boolean): void {
 /**
  * JSAPI 或建图失败：按错误文本归类原因码，全部落 `unreachable`。
  * 不重试、不伪造、不写 realtime —— 草图模式由调用方接管。
+ *
+ * 分类顺序有意义，**平台不匹配必须先于安全密钥判断**：
+ * 旧正则 `/SCODE|SECURITY|USERKEY_PLAT/i` 把 `USERKEY_PLAT_NOMATCH` 一并吞进
+ * `SECURITY_FAILED`，于是「把 Web 服务 Key 填进了 JS API 位置」这个最常见的失败
+ * 会显示成「安全密钥错误」——用户会去重配安全密钥，而真正要换的是 Key 平台。
+ * 两种原因码对应的修复动作完全不同，不能合并。
  */
 export function markJsapiFailed(message: string): void {
   const text = message || ''
-  const reason: CapabilityReason = /SCODE|SECURITY|USERKEY_PLAT/i.test(text)
-    ? 'SECURITY_FAILED'
-    : /WEBGL|WebGL|context/i.test(text)
-      ? 'WEBGL_UNAVAILABLE'
-      : 'LOAD_FAILED'
+  const reason: CapabilityReason = /USERKEY_PLAT|INVALID_USER_KEY/i.test(text)
+    ? 'KEY_PLATFORM_MISMATCH'
+    : /SCODE|SECURITY/i.test(text)
+      ? 'SECURITY_FAILED'
+      : /WEBGL|WebGL|context/i.test(text)
+        ? 'WEBGL_UNAVAILABLE'
+        : 'LOAD_FAILED'
   setSlots({
     basemap: stateOf('unreachable', reason),
     poi: stateOf('unreachable', reason),

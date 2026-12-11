@@ -18,11 +18,14 @@ import {
   type ViewState,
 } from '@/composables/viewMachine'
 import { clearEvents, readEvents } from '@/telemetry'
+import { CAMERA_PRESETS, DEFAULT_PRESET, isPresetWithinOfficialRange } from '@/map/cameraPresets'
 
 const BASE: ViewState = {
   route: 'workbench',
   camera: '3d',
   panel: null,
+  dialog: 'none',
+  cameraPreset: 'city',
   selectedCandidate: null,
   expandedEvidence: null,
   runtime: 'static',
@@ -459,7 +462,7 @@ describe('边界场景', () => {
     expect(stackEntries()).toHaveLength(0)
   })
 
-  it('B22 enterTask 重置选择/面板/展开并清栈，不动 route/camera/runtime/dataMode', () => {
+  it('B22 enterTask 重置选择/面板/弹窗/展开并清栈，不动 route/camera/runtime/dataMode', () => {
     dispatch({ type: 'route/enter', route: 'demo' })
     dispatch({ type: 'camera/set', camera: 'god', source: 'stage', reason: 't' })
     dispatchData({ type: 'runtime/set', runtime: 'offline' })
@@ -475,6 +478,10 @@ describe('边界场景', () => {
       route: 'demo',
       camera: 'god',
       panel: null,
+      /* 换任务必须关掉弹窗：否则上一个任务的设置框会挂在新任务上。 */
+      dialog: 'none',
+      /* 镜头预设跟随模式，不随任务重置——它是「我在哪个模式看」，不是任务属性。 */
+      cameraPreset: 'demo',
       selectedCandidate: null,
       expandedEvidence: null,
       runtime: 'offline',
@@ -502,5 +509,99 @@ describe('边界场景', () => {
     const result = reduce(BASE, { type: 'camera/set', camera: '3d', source: 'stage', reason: 't' }, null)
     expect(result.state).toBe(BASE)
     expect(result.degradeReason).toContain('source=stage 需要 route=demo')
+  })
+})
+
+describe('S2 弹窗与镜头预设', () => {
+  it('N20 弹窗打开时面板不可交互（两层不同时抢 Esc 与焦点）', () => {
+    dispatch({ type: 'dialog/open', dialog: 'settings' })
+    const result = reduce(useViewState().value, { type: 'panel/open', panel: 'candidates' }, 'task-1')
+    expect(result.state.panel).toBeNull()
+    expect(result.degradeReason).toContain('dialog=settings 打开期间 panel 不可交互')
+  })
+
+  it('N21 Esc 只关最上层：弹窗开着时 pop() 关弹窗而不动面板', () => {
+    dispatch({ type: 'panel/open', panel: 'candidates' })
+    dispatch({ type: 'dialog/open', dialog: 'settings' })
+
+    expect(pop()).toBe(true)
+    expect(useViewState().value.dialog).toBe('none')
+    /* 面板必须原样保留：一次按键只消化一层。 */
+    expect(useViewState().value.panel).toBe('candidates')
+
+    expect(pop()).toBe(true)
+    expect(useViewState().value.panel).toBeNull()
+  })
+
+  it('N22 模式切换一次性提交：关弹窗、收面板、重置镜头预设', () => {
+    dispatch({ type: 'panel/open', panel: 'candidates' })
+    dispatch({ type: 'dialog/open', dialog: 'keys' })
+    dispatch({ type: 'cameraPreset/set', preset: 'street', reason: 't' })
+
+    dispatch({ type: 'route/enter', route: 'demo' })
+    const state = useViewState().value
+    expect(state.dialog).toBe('none')
+    expect(state.panel).toBeNull()
+    expect(state.cameraPreset).toBe('demo')
+  })
+
+  it('N23 模式切换保留 dataMode 与 runtime：同源判定不重算、不重取数', () => {
+    dispatchData({ type: 'dataMode/set', dataMode: 'cached' })
+    dispatchData({ type: 'runtime/set', runtime: 'local-proxy' })
+    dispatch({ type: 'route/enter', route: 'demo' })
+    expect(useViewState().value.dataMode).toBe('cached')
+    expect(useViewState().value.runtime).toBe('local-proxy')
+  })
+
+  it('N24 镜头预设同态幂等，不产生降级原因与埋点噪声', () => {
+    const before = useViewState().value
+    expect(dispatch({ type: 'cameraPreset/set', preset: before.cameraPreset, reason: 't' })).toBe(true)
+    expect(useViewState().value).toBe(before)
+    expect(useDegradeReason().value).toBeNull()
+    expect(readEvents().filter((e) => e.name === 'sentinel.view.illegal')).toHaveLength(0)
+  })
+
+  it('E12 未登记的镜头预设被拦截，避免 CAMERA_PRESETS[非法值] 得到 undefined', () => {
+    const result = reduce(
+      BASE,
+      { type: 'cameraPreset/set', preset: 'moon' as unknown as 'city', reason: 't' },
+      null,
+    )
+    expect(result.state).toBe(BASE)
+    expect(result.degradeReason).toContain('未登记的镜头预设')
+  })
+
+  it('E13 非法迁移落一条 sentinel.view.illegal', () => {
+    dispatch({ type: 'dialog/open', dialog: 'settings' })
+    clearEvents()
+    dispatch({ type: 'panel/open', panel: 'candidates' })
+    const events = readEvents().filter((e) => e.name === 'sentinel.view.illegal')
+    expect(events).toHaveLength(1)
+    expect(events[0].detail?.action).toBe('panel/open')
+  })
+
+  it('B26 弹窗开关同态幂等：已关再关不报错', () => {
+    expect(dispatch({ type: 'dialog/close' })).toBe(true)
+    expect(useViewState().value.dialog).toBe('none')
+    const before = useViewState().value
+    expect(dispatch({ type: 'dialog/close' })).toBe(true)
+    expect(useViewState().value).toBe(before)
+  })
+
+  it('B27 enterTask 关掉弹窗，避免上一个任务的设置框挂到新任务', () => {
+    dispatch({ type: 'dialog/open', dialog: 'about' })
+    enterTask('task-9')
+    expect(useViewState().value.dialog).toBe('none')
+  })
+
+  it('B28 镜头预设数值全部落在高德官方范围内（pitch 0–83、rotation 0–360）', () => {
+    for (const preset of Object.keys(CAMERA_PRESETS) as Array<keyof typeof CAMERA_PRESETS>) {
+      expect(isPresetWithinOfficialRange(CAMERA_PRESETS[preset])).toBe(true)
+    }
+  })
+
+  it('B29 模式默认预设：工作台 city、演示 demo', () => {
+    expect(DEFAULT_PRESET.workbench).toBe('city')
+    expect(DEFAULT_PRESET.demo).toBe('demo')
   })
 })

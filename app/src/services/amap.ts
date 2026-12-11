@@ -1,5 +1,5 @@
 import type { DataMode } from '@/domain/site/types'
-import { markRestFailure, markRestSuccess } from '@/map/capabilities'
+import { markRestFailure, markRestSuccess, type CapabilityReason } from '@/map/capabilities'
 import { isRecord, requestJson } from './http'
 import { loadAmapKeys } from './keys'
 
@@ -205,8 +205,20 @@ function normalizeRest(tool: string, body: Record<string, unknown>): unknown {
   return body
 }
 
-export async function callAmapTool<T = unknown>(tool: string, args: Record<string, unknown>): Promise<AmapToolResult<T>> {
-  const build = REST_TOOLS[tool]
+/**
+ * REST 上游明确拒绝时的原因码分类。
+ *
+ * 口径与 `map/capabilities.ts` 的 `markJsapiFailed` 一致：平台不匹配必须独立成码，
+ * 因为它的修复动作是「换 Key / 改平台」，与「重试」和「重配安全密钥」都不同。
+ * 认不出的 info 一律回落 UPSTREAM_UNREACHABLE——不凭空给用户一个可能错的归因。
+ */
+function restFailureReason(info: string): CapabilityReason {
+  if (/INVALID_USER_KEY|USERKEY_PLAT/i.test(info)) return 'KEY_PLATFORM_MISMATCH'
+  if (/INVALID_USER_SCODE|USERKEY_PLAT_NOMATCH/i.test(info)) return 'SECURITY_FAILED'
+  return 'UPSTREAM_UNREACHABLE'
+}
+
+export async function callAmapTool<T = unknown>(tool: string, args: Record<string, unknown>): Promise<AmapToolResult<T>> {  const build = REST_TOOLS[tool]
   if (!build) throw new AmapError(tool, '未登记的 REST 工具名')
   const keys = loadAmapKeys()
   if (!keys.webServiceKey) {
@@ -230,7 +242,10 @@ export async function callAmapTool<T = unknown>(tool: string, args: Record<strin
   if (String(body.status) !== '1') {
     const info = typeof body.info === 'string' ? body.info : '上游拒绝'
     const infocode = typeof body.infocode === 'string' ? body.infocode : '?'
-    markRestFailure('UPSTREAM_UNREACHABLE')
+    /* 上游**明确拒绝**与网络不可达是两回事：前者有 info 可归类，用户有动作可做
+       （换 Key / 改平台）；后者只能重试。一律归 UPSTREAM_UNREACHABLE 会让
+       「Key 填错平台」显示成「高德挂了」，用户只能干等。 */
+    markRestFailure(restFailureReason(info))
     throw new AmapError(tool, `${info}（infocode ${infocode}）`)
   }
   markRestSuccess()

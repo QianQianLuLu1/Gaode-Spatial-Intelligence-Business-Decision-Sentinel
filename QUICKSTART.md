@@ -24,6 +24,8 @@ Windows 也可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。只监
 
 两种模式在同一个页面里：顶栏的「工作 / 演示」分段控件可直接切换，切换只改 URL 的 `mode` 参数，刷新后停留在当前模式；已选点位与分镜进度在切换时保留。
 
+模式切换行为（S2）：切换会**一次性**关掉打开的对话框、收起抽屉，并把镜头重置到该模式的默认预设（工作台→城区，演示→演示俯冲终点）；任务快照、数据态与选中候选保留，同源判定不重算、不重取数。**地图实例不重建**——两种模式共用同一张 `AMap.Map`（`app/src/map/runtime.ts`）。浏览器后退与 Esc 只退最上层（对话框 → 返回栈 → 面板），**不跨模式**，跨模式必须显式点顶栏。完整契约见 [app/README.md](app/README.md)。
+
 服务检查：
 
 ```bash
@@ -42,7 +44,7 @@ node serve.mjs --offline
 2. 看批次结论与三个候选：五一广场 `可开`、洋湖 `补证`、梅溪湖 `放弃`。
 3. 点左侧步骤轨的「竞争」「可达」「气候」等步骤，再点「查看证据」打开抽屉，核对 `source / tool / as_of / data_mode` 四行。
 4. 点右侧地图，查看候选点、竞品点、商圈多边形或代理圆、到店路径线与图例。
-5. 点「报告」进入 `#/report/:id`，向下滚动六段：任务与候选、三候选结论、硬门槛依据、缺证与 override、未纳入链路的输入、下一步动作；可打印，PDF 导出受许可门禁约束。
+5. 点「报告」在工作台内展开六段：任务与候选、三候选结论、硬门槛依据、缺证与 override、未纳入链路的输入、下一步动作（报告是**面板**不是独立页面，地图不卸载）；可打印；**含冻结样例或许可未验时导出 PDF 被禁用**，按钮置灰并说明原因。
 6. 右上角设置可切 English；界面、展签与报告同步英文。
 
 缺证据时页面写「待补证 / 未取得结果」，不会补 0 分或补坐标；冻结样例带水印，不伪装成实时结论。
@@ -67,9 +69,11 @@ npm run offline:build
 ## 5. 常用检查
 
 ```bash
-npm run validate          # check-build + check-demo-data + check-docs（当前链路）
-npm run check:build       # 构建门禁（项数以输出为准）
+npm run validate          # check-build + check-demo-data + check-docs + check-controls + check-view-machine（当前链路）
+npm run check:build       # 构建门禁 + 归档能力禁用静态断言（项数以输出为准）
 npm run check:demo-data   # 176 要素 / 8 城，0 漂移
+npm run check:controls    # 设置面板控件形态 + earth.* 零读写
+npm run check:view-machine # 组件层不得持有互斥第二真源
 npm run check:offline:demo # 离线包（file://）
 npm run workbench:test    # 全量单测（以输出为准）
 ```

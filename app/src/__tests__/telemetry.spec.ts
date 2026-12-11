@@ -8,7 +8,12 @@ import {
   layerContextCounts,
   readEvents,
   record,
+  recordFirstInteractive,
   recordLayerContext,
+  recordModeDuration,
+  recordModeSwitch,
+  recordReportBuild,
+  recordTaskSteps,
   sinkBlocked,
   stopTelemetry,
   telemetryErrorHandler,
@@ -188,5 +193,98 @@ describe('相机进出事件（显式相机态）', () => {
   it('E6 视角取不到时不写任何事件', () => {
     recordView(null, 'init', '3d')
     expect(readEvents()).toHaveLength(0)
+  })
+})
+
+describe('S0 基线埋点', () => {
+  it('N9 首屏可交互只记一次，KeepAlive 切回不算首屏', () => {
+    recordFirstInteractive('work')
+    recordFirstInteractive('work')
+    recordFirstInteractive('demo')
+    const events = readEvents().filter((e) => e.name === 'sentinel.perf.first-interactive')
+    expect(events).toHaveLength(2)
+    expect(events.map((e) => e.detail?.entry)).toEqual(['work', 'demo'])
+    expect(typeof events[0].detail?.ms).toBe('number')
+    expect(events[0].detail?.ms).toBeGreaterThanOrEqual(0)
+  })
+
+  it('N10 任务步数带 taskId 与 verdict，可区分 go 与 drop', () => {
+    recordTaskSteps('task-1', 5, 'go')
+    recordTaskSteps('task-2', 9, 'drop')
+    const events = readEvents().filter((e) => e.name === 'sentinel.task.steps')
+    expect(events).toHaveLength(2)
+    expect(events[0].detail).toEqual({ taskId: 'task-1', steps: 5, verdict: 'go' })
+    expect(events[1].detail).toEqual({ taskId: 'task-2', steps: 9, verdict: 'drop' })
+  })
+
+  it('N11 模式切换记录方向，unexpected 由调用方给', () => {
+    recordModeSwitch('work', 'demo', false)
+    recordModeSwitch('demo', 'work', true)
+    const events = readEvents().filter((e) => e.name === 'sentinel.mode.switch')
+    expect(events).toHaveLength(2)
+    expect(events[0].detail).toEqual({ from: 'work', to: 'demo', unexpected: false })
+    expect(events[1].detail?.unexpected).toBe(true)
+  })
+
+  it('N12 四态时长在状态变更时结算上一态，同态重复不结算', () => {
+    recordModeDuration('realtime')
+    /* 首次只是建立基准，没有「上一态」可结算。 */
+    expect(readEvents().filter((e) => e.name === 'sentinel.data.mode.duration')).toHaveLength(0)
+
+    recordModeDuration('realtime')
+    expect(readEvents().filter((e) => e.name === 'sentinel.data.mode.duration')).toHaveLength(0)
+
+    recordModeDuration('unreachable')
+    const events = readEvents().filter((e) => e.name === 'sentinel.data.mode.duration')
+    expect(events).toHaveLength(1)
+    expect(events[0].detail?.mode).toBe('realtime')
+    expect(typeof events[0].detail?.ms).toBe('number')
+  })
+
+  it('N13 报告耗时带段落数', () => {
+    recordReportBuild(123.6, 6)
+    const detail = readEvents()[0].detail
+    expect(detail).toEqual({ ms: 124, sections: 6 })
+  })
+
+  it('E7 S0 埋点遇到非法载荷不抛错，非有限数值不进缓冲', () => {
+    expect(() => recordTaskSteps('t', Number.NaN, '')).not.toThrow()
+    expect(() => recordReportBuild(Number.NaN, -1)).not.toThrow()
+    expect(() => recordModeSwitch('', '', false)).not.toThrow()
+
+    /* NaN 会穿过 scrub()（typeof NaN === 'number'），必须在源头挡住：
+       落进缓冲会污染 S0 要算的 P75/P95 基线。 */
+    const steps = readEvents().filter((e) => e.name === 'sentinel.task.steps')[0].detail
+    expect(steps).toEqual({ taskId: 't' })
+    expect(steps).not.toHaveProperty('verdict')
+
+    const report = readEvents().filter((e) => e.name === 'sentinel.perf.report')[0].detail
+    expect(report).toEqual({ sections: -1 })
+    expect(report).not.toHaveProperty('ms')
+  })
+
+  it('B5 stopTelemetry 复位 S0 的三处模块级状态', () => {
+    recordFirstInteractive('work')
+    recordModeDuration('realtime')
+    stopTelemetry()
+
+    /* 首屏去重集合已清空：重置后应能再记一次。 */
+    recordFirstInteractive('work')
+    expect(readEvents().filter((e) => e.name === 'sentinel.perf.first-interactive')).toHaveLength(1)
+
+    /* 上一态已清空：重置后的第一次不产生脏的 duration 结算。 */
+    clearEvents()
+    recordModeDuration('cached')
+    expect(readEvents().filter((e) => e.name === 'sentinel.data.mode.duration')).toHaveLength(0)
+  })
+
+  it('B6 S0 埋点同样受凭证字段剔除约束', () => {
+    recordTaskSteps('task-key', 3, 'go')
+    recordModeSwitch('work', 'demo', false)
+    const payload = JSON.stringify(readEvents())
+    expect(payload).not.toContain('should-not-appear')
+    /* 字段名命中凭证形态时整字段丢弃，不因新增事件绕过 X-05。 */
+    record('sentinel.task.steps', { key: 'should-not-appear', steps: 1 })
+    expect(JSON.stringify(readEvents())).not.toContain('should-not-appear')
   })
 })

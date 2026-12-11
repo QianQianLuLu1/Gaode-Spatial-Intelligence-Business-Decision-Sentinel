@@ -42,6 +42,10 @@ export interface LocaEvidenceController {
   setVisible(id: LocaLayerId, visible: boolean): void
   isVisible(id: LocaLayerId): boolean
   stats(): LocaLayerStat[]
+  /** 宿主被压成 0×0 时暂停渲染循环：0 尺寸下投影会抛 `Pixel(NaN, NaN)`。 */
+  pause(): void
+  /** 恢复可见后继续渲染；无动画循环时为空操作。 */
+  resume(): void
   pick(pixel: [number, number]): LocaPickResult | null
   /** 调试探针（?ge_debug 专用）：各图层 queryFeature 的原始返回形状，用于定位拾取口径；不含 Key。 */
   debugPick?(pixel: [number, number]): Array<{ id: LocaLayerId; hasMethod: boolean; rawType: string; keys: string[] }>
@@ -268,6 +272,8 @@ interface LocaContainerLike {
   add: (layer: unknown) => void
   remove: (layer: unknown) => void
   destroy?: () => void
+  /** Loca 2.0 的渲染循环（官方 animate.start/pause/stop）；测试替身可能没有。 */
+  animate?: { pause?: () => void; start?: () => void }
 }
 
 interface LocaSourceLike {
@@ -322,6 +328,8 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
   const slots = new Map<LocaLayerId, LayerSlot>()
   const failed: LocaLayerId[] = []
   let lastPoi: Array<[number, number]> = []
+  /* 0×0 期间暂停渲染循环：Loca 每帧按 map.getSize() 投影，尺寸为 0 会抛 Pixel(NaN, NaN)。 */
+  let paused = false
 
   /** 建一层：数据为空则不建；任何构造异常都记为 LAYER_FAILED，绝不留下半成品图层。 */
   function ensureLayer(id: LocaLayerId, collection: FeatureCollection, dataMode: DataMode): void {
@@ -447,6 +455,9 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
 
   const controller: LocaEvidenceController = {
     update(candidates, view): void {
+      /* 暂停态不换源、不显隐：0 尺寸下任何一次图层写入都可能触发一次投影。
+         恢复可见由宿主重新 redraw()，数据不会丢。 */
+      if (paused) return
       const raw = poiFeatures(candidates)
       /* 超过阈值不再「画全量但记一笔」：按等距抽样真降采样，图层状态标 SIMPLIFIED，
          用户在图层面板看到的要素数就是实际绘制数。 */
@@ -528,6 +539,26 @@ export function createLocaEvidenceController(map: unknown): LocaEvidenceControll
           dataMode: 'frozen-sample',
         }
       })
+    },
+    pause(): void {
+      if (paused) return
+      paused = true
+      try {
+        loca.animate?.pause?.()
+        recordGeEvent('loca-render', { paused: 1 })
+      } catch {
+        /* 无动画循环（旧版本或测试替身）时无需暂停。 */
+      }
+    },
+    resume(): void {
+      if (!paused) return
+      paused = false
+      try {
+        loca.animate?.start?.()
+        recordGeEvent('loca-render', { paused: 0 })
+      } catch {
+        /* 同上：恢复失败不影响图层数据，下一次 update 仍会重画。 */
+      }
     },
     pick(pixel): LocaPickResult | null {
       /* queryFeature 是官方唯一拾取入口；按视觉层次从上往下问，先命中先返回。 */

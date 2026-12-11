@@ -85,6 +85,29 @@ describe('报告证据化（mwp-0.2）', () => {
     expect(withPoi?.label).toBeTruthy()
   })
 
+  it('英文报告的 chip 不出现中文：回落 labelEn，不显示中文 POI 名', () => {
+    const task = demoTask()
+    const evaluations = Object.fromEntries(
+      task.candidates.map((candidate) => [candidate.id, evaluateSite(candidate, new Date('2026-12-05T00:00:00.000Z'))]),
+    )
+    const batch = evaluateBatch(
+      task.candidates.map((candidate) => ({ candidate, evaluation: evaluations[candidate.id] })),
+    )
+    const zh = buildReport(task, evaluations, batch, [], new Date('2026-12-05T08:00:00.000Z'), 'zh')
+    const en = buildReport(task, evaluations, batch, [], new Date('2026-12-05T08:00:00.000Z'), 'en')
+    const zhChips = zh.sections[2].chips ?? []
+    const enChips = en.sections[2].chips ?? []
+
+    /* 中文仍优先店名（现状不变），英文不得冒中文，锚点数量与顺序一致。 */
+    expect(zhChips.some((chip) => chip.poi)).toBe(true)
+    expect(enChips.map((chip) => chip.evidenceId)).toEqual(zhChips.map((chip) => chip.evidenceId))
+    for (const chip of enChips) {
+      expect(/[\u4e00-\u9fff]/.test(chip.label)).toBe(false)
+      expect(chip.poi).toBeUndefined()
+      expect(chip.labelEn).toBeTruthy()
+    }
+  })
+
   it('缺口段逐条写「不可达 + 原因 + 补证」', () => {
     const task = demoTask()
     const candidate = task.candidates[0]

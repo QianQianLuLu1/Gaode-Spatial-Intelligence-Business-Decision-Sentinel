@@ -43,6 +43,41 @@ const stubs = {
   EvidenceDrawer: true,
 }
 
+/**
+ * 节点是否被 `v-show` 隐藏（含祖先）。
+ *
+ * 自 030f621 起，证据抽屉与报告面板都是「隐藏 + inert，不是卸载」（GC-6）：
+ * `v-show` 只加内联 `display:none`，节点仍在 DOM 里。而 `findAll` 底层是
+ * `querySelectorAll`，**只数节点、不看可见性**，隐藏子树照样命中。
+ *
+ * 所以「在不在」必须看内联 style，不能按节点数——否则「未打开时 0 个」
+ * 这类断言在 v-show 下永远拿不到 0。
+ *
+ * 为什么不用 VTU 的 `isVisible()`：它走 `getComputedStyle`，而 jsdom 不解析
+ * Vue 运行时写入的内联 `display`，实测对 `display:none` 的节点仍返回 true。
+ * 这里直接读内联样式，结果与实现一致。
+ *
+ * 必须向上查祖先：`v-show` 写在组件根元素上（如 `.report-page`），
+ * 子节点 `.report-section` 自身没有 style，只看自己会全部漏判。
+ */
+function isHidden(node: { element: Element }): boolean {
+  let current: Element | null = node.element
+  while (current) {
+    const style = current.getAttribute('style') ?? ''
+    if (style.includes('display: none')) return true
+    current = current.parentElement
+  }
+  return false
+}
+
+/** 可见节点数（排除被 v-show 隐藏的子树）。 */
+function visibleCount(
+  wrapper: { findAll: (selector: string) => Array<{ element: Element }> },
+  selector: string,
+): number {
+  return wrapper.findAll(selector).filter((node) => !isHidden(node)).length
+}
+
 function seed() {
   setActivePinia(createPinia())
   const store = useTaskStore()
@@ -152,6 +187,8 @@ describe('workbench flow', () => {
     expect(map.props('pitch')).toBeNull()
   })
 
+  /* 断言按可见性而非节点数：抽屉自 030f621 起是单实例 v-show（隐藏不卸载），
+     节点数恒为 1，只有可见性能区分宽屏常驻与窄屏收起。 */
   it('≥1280px 证据栏常驻，<1280px 默认滑出（收起）', async () => {
     const store = seed()
     const task = store.tasks[0]
@@ -171,41 +208,56 @@ describe('workbench flow', () => {
       stubMatch(true)
       const wide = mount(WorkbenchView, { props: { id: task.id }, global: { stubs } })
       await flushPromises()
-      expect(wide.findAllComponents({ name: 'EvidenceDrawer' })).toHaveLength(1)
+      const wideDrawers = wide.findAllComponents({ name: 'EvidenceDrawer' })
+      expect(wideDrawers).toHaveLength(1)
+      expect(isHidden(wideDrawers[0])).toBe(false)
       wide.unmount()
 
       stubMatch(false)
       const narrow = mount(WorkbenchView, { props: { id: task.id }, global: { stubs } })
       await flushPromises()
-      expect(narrow.findAllComponents({ name: 'EvidenceDrawer' })).toHaveLength(0)
+      /* 窄屏：实例仍在（不卸载），但必须隐藏且不可交互。 */
+      const narrowDrawers = narrow.findAllComponents({ name: 'EvidenceDrawer' })
+      expect(narrowDrawers).toHaveLength(1)
+      expect(isHidden(narrowDrawers[0])).toBe(true)
+      /* 隐藏不等于不可交互：inert 要单独钉住。 */
+      expect(narrowDrawers[0].attributes('inert')).toBeDefined()
       narrow.unmount()
     } finally {
       window.matchMedia = originalMatch
     }
   })
 
+  /* 报告是工作台面板（v-show + inert），不是独立路由页：节点恒在，只有可见性在变。
+     因此断言全部按 visibleCount 而非节点数——否则「未打开时 0 个」在 v-show 下拿不到 0。 */
   it('报告是工作台面板：顶栏打开渲染 6 段并让位候选页签，Esc 关闭', async () => {
     const store = seed()
     const task = store.tasks[0]
     const wrapper = mount(WorkbenchView, { props: { id: task.id }, global: { stubs } })
     await flushPromises()
 
-    expect(wrapper.findAll('.report-section')).toHaveLength(0)
-    expect(wrapper.findAll('.candidate-tab')).toHaveLength(3)
+    expect(visibleCount(wrapper, '.report-section')).toBe(0)
+    expect(visibleCount(wrapper, '.candidate-tab')).toBe(3)
+    /* 报告未打开：节点在但不可交互（isVisible 不识别 inert，需单独断言）。 */
+    expect(wrapper.find('.report-page').attributes('inert')).toBeDefined()
 
     const reportButton = wrapper.findAll('.head-actions button').at(-1)!
     await reportButton.trigger('click')
     await flushPromises()
     await flushPromises()
 
-    expect(wrapper.findAll('.report-section')).toHaveLength(6)
+    expect(visibleCount(wrapper, '.report-section')).toBe(6)
     expect(wrapper.find('.watermark').exists()).toBe(true)
-    expect(wrapper.findAll('.candidate-tab')).toHaveLength(0)
+    expect(visibleCount(wrapper, '.candidate-tab')).toBe(0)
+    /* 报告打开后候选页签让位：不可交互。 */
+    expect(wrapper.find('.candidate-tabs').attributes('inert')).toBeDefined()
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await flushPromises()
-    expect(wrapper.findAll('.report-section')).toHaveLength(0)
-    expect(wrapper.findAll('.candidate-tab')).toHaveLength(3)
+    expect(visibleCount(wrapper, '.report-section')).toBe(0)
+    expect(visibleCount(wrapper, '.candidate-tab')).toBe(3)
+    /* 关闭后不可交互性必须恢复，否则会残留「看不见但能 Tab 进去」的页签。 */
+    expect(wrapper.find('.candidate-tabs').attributes('inert')).toBeUndefined()
     wrapper.unmount()
   })
 

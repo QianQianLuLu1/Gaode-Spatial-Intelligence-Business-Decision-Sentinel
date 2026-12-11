@@ -14,49 +14,8 @@ body,
   color: var(--ink);
 }
 
-.demo-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 24px;
-  background: rgba(255, 255, 255, 0.92);
-  border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(12px);
-}
-
-.demo-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 700;
-}
-
-.demo-brand strong {
-  display: block;
-  font-size: 15px;
-  line-height: 1.2;
-}
-
-.demo-brand small {
-  display: block;
-  color: var(--muted);
-  font-size: 11px;
-}
+/* 顶栏由 components/TopBar.vue 统一提供（scoped），本文件不再有任何顶栏样式：
+   演示模式与工作台共用同一套顶栏，模式切换不再替换顶栏。 */
 
 .mode-tag {
   padding: 1px 9px;
@@ -66,12 +25,6 @@ body,
   color: var(--accent);
   font-size: 11px;
   font-weight: 600;
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .theme-toggle {
@@ -90,11 +43,28 @@ body,
   border-color: var(--accent);
 }
 
+/* 演示专属控件行：标签 / 一致性徽标 / 地球底色切换。 */
+.demo-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 控件行与分镜条合成内容区首行，整行独占两列，不参与舞台与侧栏的列分配。 */
+.demo-head {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
 .demo-main {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 18px;
   width: min(1440px, 100%);
   margin: 0 auto;
@@ -409,18 +379,8 @@ body,
   color: var(--accent);
 }
 
+/* 窄屏只收紧内容区留白；顶栏形态由 TopBar 恒定提供，这里不再有任何顶栏规则。 */
 @media (max-width: 700px) {
-  .demo-topbar {
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 10px 16px;
-  }
-
-  .topbar-actions {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
   .demo-main {
     padding: 14px 16px 20px;
   }
@@ -433,6 +393,7 @@ body,
 
   .demo-main {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
     min-height: auto;
   }
 
@@ -445,35 +406,39 @@ body,
   }
 }
 
+/* 一致性徽标：原先按深色顶栏配色，现在落在浅色内容区，改用设计系统令牌。 */
 .parity-badge {
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 11px;
-  border: 1px solid rgb(255 255 255 / 22%);
-  color: #e8efe9;
-  background: rgb(255 255 255 / 8%);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--card);
 }
 .parity-badge[data-state='drift'] {
-  border-color: #ff6b5e;
-  color: #ffd9d5;
-  background: rgb(255 107 94 / 22%);
+  border-color: var(--color-destructive-line);
+  color: var(--color-destructive);
+  background: var(--color-destructive-soft);
 }
 .parity-badge[data-state='match'] {
-  border-color: #4cc38a;
-  color: #d6f5e5;
+  border-color: var(--color-primary-line);
+  color: var(--color-primary-strong);
+  background: var(--accent-soft);
 }
 .parity-badge[data-state='snapshot-differs'] {
-  border-color: #e0a63a;
-  color: #fbe9c6;
+  border-color: var(--color-accent-line);
+  color: var(--color-accent-strong);
+  background: var(--color-accent-bg-soft);
 }
 
-/* P2-1 叙事分镜：时间轴在顶栏下方，报告面板在侧栏内按段落渐显。 */
+/* P2-1 叙事分镜：时间轴在内容区首部，报告面板在侧栏内按段落渐显。 */
 .story-bar {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 8px 18px;
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 14px;
   background: var(--card);
   color: var(--ink);
   font-size: 12px;

@@ -1,0 +1,136 @@
+{
+  "at": "2026-12-11T12:59:10.236Z",
+  "base": "http://127.0.0.1:8787",
+  "viewports": [
+    {
+      "width": 1440,
+      "baseline": 0,
+      "hiddenPanel": 1,
+      "reportPanel": 1,
+      "restore": 0,
+      "alive": {
+        "width": 378,
+        "height": 254,
+        "pitch": 0,
+        "finitePitch": true
+      },
+      "errors": [
+        {
+          "message": "Uncaught Error: Invalid Object: Pixel(NaN, NaN)",
+          "stack": "Uncaught Error: Invalid Object: Pixel(NaN, NaN) |     at r (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:64424) |     at S.lngLatToContainer (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:856734)"
+        },
+        {
+          "message": "Uncaught Error: Invalid Object: Pixel(NaN, NaN)",
+          "stack": "Uncaught Error: Invalid Object: Pixel(NaN, NaN) |     at r (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:64424) |     at S.lngLatToContainer (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:856734)"
+        }
+      ],
+      "hiddenBox": {
+        "width": 0,
+        "height": 0
+      },
+      "reportBox": {
+        "width": 0,
+        "height": 0
+      },
+      "ok": false
+    },
+    {
+      "width": 1000,
+      "baseline": 0,
+      "hiddenPanel": 1,
+      "reportPanel": 1,
+      "restore": 0,
+      "alive": {
+        "width": 942,
+        "height": 254,
+        "pitch": 0,
+        "finitePitch": true
+      },
+      "errors": [
+        {
+          "message": "Uncaught Error: Invalid Object: Pixel(NaN, NaN)",
+          "stack": "Uncaught Error: Invalid Object: Pixel(NaN, NaN) |     at r (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:64424) |     at S.lngLatToContainer (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:856734)"
+        },
+        {
+          "message": "Uncaught Error: Invalid Object: Pixel(NaN, NaN)",
+          "stack": "Uncaught Error: Invalid Object: Pixel(NaN, NaN) |     at r (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:64424) |     at S.lngLatToContainer (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:856734)"
+        }
+      ],
+      "hiddenBox": {
+        "width": 0,
+        "height": 0
+      },
+      "reportBox": {
+        "width": 0,
+        "height": 0
+      },
+      "ok": false
+    },
+    {
+      "width": 768,
+      "baseline": 0,
+      "hiddenPanel": 1,
+      "reportPanel": 1,
+      "restore": 0,
+      "alive": {
+        "width": 710,
+        "height": 254,
+        "pitch": 0,
+        "finitePitch": true
+      },
+      "errors": [
+        {
+          "message": "Uncaught Error: Invalid Object: Pixel(NaN, NaN)",
+          "stack": "Uncaught Error: Invalid Object: Pixel(NaN, NaN) |     at r (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:64424) |     at S.lngLatToContainer (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:856734)"
+        },
+        {
+          "message": "Uncaught Error: Invalid Object: Pixel(NaN, NaN)",
+          "stack": "Uncaught Error: Invalid Object: Pixel(NaN, NaN) |     at r (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:64424) |     at S.lngLatToContainer (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:856734)"
+        }
+      ],
+      "hiddenBox": {
+        "width": 0,
+        "height": 0
+      },
+      "reportBox": {
+        "width": 0,
+        "height": 0
+      },
+      "ok": false
+    },
+    {
+      "width": 390,
+      "baseline": 0,
+      "hiddenPanel": 1,
+      "reportPanel": 1,
+      "restore": 0,
+      "alive": {
+        "width": 332,
+        "height": 254,
+        "pitch": 0,
+        "finitePitch": true
+      },
+      "errors": [
+        {
+          "message": "Uncaught Error: Invalid Object: Pixel(NaN, NaN)",
+          "stack": "Uncaught Error: Invalid Object: Pixel(NaN, NaN) |     at r (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:64424) |     at S.lngLatToContainer (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:856734)"
+        },
+        {
+          "message": "Uncaught Error: Invalid Object: Pixel(NaN, NaN)",
+          "stack": "Uncaught Error: Invalid Object: Pixel(NaN, NaN) |     at r (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:64424) |     at S.lngLatToContainer (https://webapi.amap.com/maps?callback=___onAPILoaded&v=2.0&key=b03bf0be7afc8bfb7360cc1f13c6992c&plugin=AMap.Driving,AMap.Walking,AMap.HeatMap,AMap.PlaceSearch,AMap.DistrictSearch,AMap.Geocoder,AMap.ControlBar,AMap.ToolBar,AMap.TileLayer.Traffic:1:856734)"
+        }
+      ],
+      "hiddenBox": {
+        "width": 0,
+        "height": 0
+      },
+      "reportBox": {
+        "width": 0,
+        "height": 0
+      },
+      "ok": false
+    }
+  ],
+  "total": 8,
+  "passed": 0
+}

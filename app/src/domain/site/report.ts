@@ -39,18 +39,21 @@ function sectionFacts(evidence: Evidence[]): { dataMode?: DataMode; asOf?: strin
 }
 
 /**
- * 证据 chip：优先显示 POI 名（用户认得店名，不认 ev-xxx 编号），
- * 但跳转目标仍是证据 id —— 展示名与锚点解耦，编号变了 chip 自动跟着走。
+ * 证据 chip：中文界面优先显示 POI 名（用户认得店名，不认 ev-xxx 编号），
+ * 英文界面回落到证据自己的 `labelEn` —— 店名属第三方专有名词，须保留源语言，
+ * 不能机翻，也不能让英文界面里冒出中文。跳转目标始终是证据 id。
  */
-function chipsOf(evidence: Evidence[], max = 8): ReportChip[] {
+function chipsOf(evidence: Evidence[], locale: Locale, max = 8): ReportChip[] {
   const chips: ReportChip[] = []
   for (const item of evidence) {
     if (chips.length >= max) break
     const poi = item.pois?.[0]?.name
+    const label = pick(item.label, item.labelEn, locale)
     chips.push({
-      label: item.label,
+      label,
+      ...(item.labelEn ? { labelEn: item.labelEn } : {}),
       evidenceId: item.id,
-      ...(poi ? { poi } : {}),
+      ...(poi && locale !== 'en' ? { poi } : {}),
     })
   }
   return chips
@@ -137,7 +140,7 @@ export function buildReport(
       }),
       evidenceIds: hardEvidenceIds(task),
       ...sectionFacts(hardEvidence(task)),
-      chips: chipsOf(hardEvidence(task)),
+      chips: chipsOf(hardEvidence(task), locale),
     },
     {
       title: translate(locale, 'domain.report.section3'),
@@ -155,7 +158,7 @@ export function buildReport(
       ),
       evidenceIds: hardEvidenceIds(task),
       ...sectionFacts(hardEvidence(task)),
-      chips: chipsOf(hardEvidence(task)),
+      chips: chipsOf(hardEvidence(task), locale),
     },
     {
       title: translate(locale, 'domain.report.section4'),

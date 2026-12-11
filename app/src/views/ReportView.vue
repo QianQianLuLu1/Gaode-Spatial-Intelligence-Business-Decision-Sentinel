@@ -13,6 +13,7 @@ import { ElMessage } from 'element-plus'
 import { UNVERIFIED_LICENSE, fetchLicense, type LicenseInfo } from '@/services/license'
 import MapPanel from '@/components/MapPanel.vue'
 import { attributionLine } from '@/map/compliance'
+import { recordReportBuild } from '@/telemetry'
 
 const props = defineProps<{
   id: string
@@ -28,8 +29,8 @@ const emit = defineEmits<{
 const store = useTaskStore()
 const { locale, t } = useLocale()
 const license = ref<LicenseInfo>(UNVERIFIED_LICENSE)
-/* 报告尾部与导出件共用同一条归因串，避免页面/PDF 两处口径漂移。 */
-const compliance = attributionLine()
+/* 报告尾部与导出件共用同一条归因串，避免页面/PDF 两处口径漂移；按当前语言输出。 */
+const compliance = computed(() => attributionLine(locale.value))
 
 const task = computed(() => store.tasks.find((item) => item.id === props.id) ?? null)
 const evaluations = computed(() => {
@@ -45,11 +46,23 @@ const batch = computed(() => {
     })),
   )
 })
-const baseReport = computed(() =>
-  task.value
-    ? buildReport(task.value, evaluations.value, batch.value, task.value.unroutedInputs, new Date(), locale.value)
-    : null,
-)
+const baseReport = computed(() => {
+  if (!task.value) return null
+  /* S0 基线：报告生成耗时。buildReport 是纯计算，量的是本地规则规划器路径；
+     含 LLM 的路径需单独记上游耗时，不混进这个数字。 */
+  const started = typeof performance !== 'undefined' ? performance.now() : Date.now()
+  const built = buildReport(
+    task.value,
+    evaluations.value,
+    batch.value,
+    task.value.unroutedInputs,
+    new Date(),
+    locale.value,
+  )
+  const ended = typeof performance !== 'undefined' ? performance.now() : Date.now()
+  recordReportBuild(ended - started, built.sections.length)
+  return built
+})
 
 /** 许可未验时强制水印：即便报告本身全是实时数据，也不能冒充可交付件。 */
 const report = computed(() => {
@@ -65,6 +78,28 @@ const watermarkReason = computed<'none' | 'frozen' | 'license'>(() => {
   if (!report.value) return 'none'
   if (baseReport.value?.demoWatermark) return 'frozen'
   return license.value.watermarkRequired ? 'license' : 'none'
+})
+
+/**
+ * 导出硬门禁（S1）。
+ *
+ * 冻结样例**必须**禁用导出，而不是只靠水印：报告一旦被导出成 PDF，水印可能被
+ * 裁掉、压缩掉或在二次转述中丢失，而文件本身继续流通。文档第九章把这条列为
+ * 「唯一可能造成错误商业决策的体验缺陷」，不接受「为了演示好看先隐藏」的例外。
+ *
+ * 许可未验同样拦：这类导出件不可冒充交付件。
+ */
+const exportBlocked = computed(() => watermarkReason.value !== 'none' || !canCommercialExport.value)
+const exportBlockedReason = computed(() => {
+  if (watermarkReason.value === 'frozen') return t('report.exportBlockedFrozen')
+  if (watermarkReason.value === 'license') return t('report.exportLocked')
+  return ''
+})
+
+/** 导出文件名前缀：即便将来放开导出，文件名本身也带着口径，不会被误当成实时结论。 */
+const exportFilename = computed(() => {
+  const prefix = watermarkReason.value === 'frozen' ? 'frozen-sample-' : watermarkReason.value === 'license' ? 'unverified-' : ''
+  return `${prefix}${report.value?.taskName ?? 'report'}-${report.value?.reportVersion ?? 'v0'}.pdf`
 })
 const watermarkLabel = computed(() => {
   if (watermarkReason.value === 'frozen') return t('report.watermarkFrozen')
@@ -141,6 +176,10 @@ function print() {
   window.print()
 }
 
+/* 仅供测试验证「函数入口门禁」：按钮 disabled 可能因 DOM 变动失效，
+   入口这一道必须在。生产代码不调用它。 */
+defineExpose({ exportPdf })
+
 const exporting = ref(false)
 const sheetRef = ref<HTMLElement | null>(null)
 
@@ -151,6 +190,9 @@ const sheetRef = ref<HTMLElement | null>(null)
  */
 async function exportPdf() {
   if (!report.value || exporting.value) return
+  /* 冻结样例与许可未验一律不导出：门禁在函数入口再挡一次，
+     不依赖按钮的 disabled（按钮可能因 DOM 变动失效，函数入口不会）。 */
+  if (exportBlocked.value) return
   const element = sheetRef.value
   if (!element) return
   exporting.value = true
@@ -159,7 +201,7 @@ async function exportPdf() {
     await html2pdf()
       .set({
         margin: [12, 12, 12, 12],
-        filename: `${report.value.taskName}-${report.value.reportVersion}.pdf`,
+        filename: exportFilename.value,
         image: { type: 'jpeg', quality: 0.95 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
@@ -182,9 +224,21 @@ async function exportPdf() {
       <div class="toolbar-actions">
         <span v-if="licenseHint" class="license-hint">{{ licenseHint }}</span>
         <el-button @click="print">{{ t('report.print') }}</el-button>
-        <el-tooltip :disabled="canCommercialExport" :content="t('report.exportLocked')">
+        <!-- 禁用时必须同时不可聚焦（aria-disabled + tabindex="-1"）：
+             只加 disabled 仍可被 Tab 聚焦，键盘用户会拿到一个点了没反应的按钮。
+             work/check-controls.mjs 的断言 (2) 就是查这一条。 -->
+        <el-tooltip :disabled="!exportBlocked" :content="exportBlockedReason">
           <span>
-            <el-button type="primary" :loading="exporting" @click="exportPdf">{{ t('report.export') }}</el-button>
+            <el-button
+              type="primary"
+              :loading="exporting"
+              :disabled="exportBlocked"
+              :aria-disabled="exportBlocked ? 'true' : undefined"
+              :tabindex="exportBlocked ? -1 : undefined"
+              @click="exportPdf"
+            >
+              {{ t('report.export') }}
+            </el-button>
           </span>
         </el-tooltip>
       </div>

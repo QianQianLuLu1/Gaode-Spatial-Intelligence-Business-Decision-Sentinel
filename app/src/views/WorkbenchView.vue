@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import { useTaskStore } from '@/stores/task'
 import {
   categoryLabel,
+  cityLabel,
   pick,
   statusLabel,
   taskStatusLabel,
@@ -12,7 +13,14 @@ import {
   verdictShort,
 } from '@/domain/site/labels'
 import { CITY_LABEL, SITE_BUDGET } from '@/domain/site/constants'
+import { evaluateTask } from '@/domain/site/task-clock'
+import { dominantMode, newestAsOf } from '@/domain/site/evidence'
+import type { DataMode } from '@/domain/site/types'
 import { recordGeEvent } from '@/debug'
+import { recordTaskSteps } from '@/telemetry'
+import { useChannelState } from '@/composables/dataMode'
+import DataModeBanner from '@/components/DataModeBanner.vue'
+import DataModeBadge from '@/components/DataModeBadge.vue'
 import type { LocaLayerId, LocaPickResult } from '@/map/loca-evidence'
 import { PITCH_PRESETS, type PitchPreset } from '@/map/view-evidence'
 import { useLocale } from '@/i18n/useLocale'
@@ -52,6 +60,21 @@ if (store.currentTaskId !== props.id) store.currentTaskId = props.id
 
 const task = computed(() => store.currentTask)
 const taskName = computed(() => (task.value ? pick(task.value.name, task.value.nameEn, locale.value) : ''))
+
+/* ── S1：四态派生（不读 viewMachine.dataMode，见 composables/dataMode.ts 的说明）── */
+const channelState = useChannelState('rest')
+/** 任务级证据口径：跨全部候选的全部步骤取最弱档，避免把冻结样例说成实时。 */
+const allTaskSteps = computed(() => task.value?.candidates.flatMap((item) => item.steps ?? []) ?? [])
+const taskMode = computed(() => dominantMode(allTaskSteps.value))
+/* 演示数据模式下，任务证据本身就是 frozen-sample；通道不可达时以通道为准。
+   两者都不可用（无证据）才回落 null → 界面显示「模式未知」，不谎报实时。 */
+const bannerMode = computed<DataMode | null>(() => {
+  if (store.dataSourceMode === 'demo') return 'frozen-sample'
+  if (taskMode.value) return taskMode.value
+  if (channelState.value.mode === 'unreachable') return 'unreachable'
+  return null
+})
+const bannerAsOf = computed(() => task.value?.asOf ?? newestAsOf(allTaskSteps.value))
 /* 选中候选 / 面板 / 展开证据都是视图状态机的单一真源（GC-4）；这里只做视图侧的读取与呈现形态。 */
 const view = useViewState()
 dispatch({ type: 'route/enter', route: 'workbench' })
@@ -217,7 +240,8 @@ function onExpand(id: string | null): void {
 
 /* 面包屑按事实逐级拼：城市 › 候选 › 步骤 › 证据条数；城市取任务参数，不写死。 */
 const evidenceBreadcrumb = computed(() => {
-  const crumbs = [CITY_LABEL[task.value?.city ?? 'changsha']]
+  /* 城市取域层已本地化的标签：英文界面不能出现中文城市名。 */
+  const crumbs = [cityLabel(task.value?.city ?? 'changsha', locale.value)]
   if (activeCandidate.value) crumbs.push(pick(activeCandidate.value.name, activeCandidate.value.nameEn, locale.value))
   if (selectedStep.value) crumbs.push(pick(selectedStep.value.label, selectedStep.value.labelEn, locale.value))
   crumbs.push(t('evidence.breadcrumbCount', { count: selectedStep.value?.evidence.length ?? 0 }))
@@ -262,9 +286,46 @@ function applyEvidenceAnchor(raw: unknown): void {
 /* 反向锚定：证据 → 报告面板里引用它的段落。报告是面板，不入栈（GC-5 四类不含报告）。 */
 const reportAnchor = ref<string | null>(null)
 
+/* ── S0 基线：单次选址任务步数 ──────────────────────────────────────
+ * 口径是「从进入工作台到报告生成的点击/输入次数」，用于验收文档表 4 的 ≤5 步。
+ *
+ * 用捕获期监听统一计数，而不是在每个动作函数里手写 +1：手写必然漏（表单输入、
+ * 候选切换、图层开关、抽屉开合散落在几十处），漏了就会把步数系统性算低，
+ * 基线数字反而变成自我安慰。只认用户真实交互，不认程序派发的合成事件。 */
+const taskSteps = ref(0)
+let stepsReported = false
+
+function onUserInteraction(event: Event): void {
+  if (stepsReported) return
+  const target = event.target
+  if (!(target instanceof HTMLElement)) return
+  /* 步数只统计「做决策的动作」：点按钮/链接/单选、提交表单、在输入框落字。
+     纯滚动与 hover 不算——它们不推进任务。 */
+  if (event.type === 'click') {
+    if (!target.closest('button, a, [role="button"], [role="tab"], input, select, textarea, label')) return
+    taskSteps.value += 1
+    return
+  }
+  if (event.type === 'change' || event.type === 'submit') taskSteps.value += 1
+}
+
+function reportStepsOnce(): void {
+  if (stepsReported) return
+  stepsReported = true
+  const verdict = task.value
+    ? Object.values(evaluateTask(task.value))
+        .map((item) => item.verdict)
+        .sort()
+        .join(',')
+    : ''
+  recordTaskSteps(props.id, taskSteps.value, verdict)
+}
+
 function openReport(evidenceId: string | null): void {
   reportAnchor.value = evidenceId
   dispatch({ type: 'panel/open', panel: 'report' })
+  /* 报告打开即任务终点：结算步数，同一任务只结算一次。 */
+  reportStepsOnce()
 }
 
 /** 报告里的证据 chip → 回到工作台同一证据：关掉报告面板，再走正向锚定。 */
@@ -325,8 +386,36 @@ function requestPoiFromDrawer(): void {
   poiPanel.value?.focusKeyword()
 }
 
+/* ── S1 横幅动作 ────────────────────────────────────────────────
+ * 设置对话框由 AppShell 持有（ref + open()），工作台是它的子视图。
+ * 用 DOM 自定义事件上抛而不是层层传 props：视图层已经通过 router-view 嵌套，
+ * 再穿一层 ref 会让 AppShell 变成所有子视图动作的中转站。
+ * 事件名带 sentinel 前缀，与业务数据事件区分。 */
+function openSettings(): void {
+  window.dispatchEvent(new CustomEvent('sentinel:open-settings'))
+}
+
+/** 「改用演示数据」：演示模式不发任何高德请求，证据全部标 frozen-sample。 */
+function switchToDemo(): void {
+  store.dataSourceMode = 'demo'
+}
+
 onMounted(attachListeners)
 onBeforeUnmount(detachListeners)
+
+/* 步数监听装在捕获期（true）：el-button 等组件会把原生 click 包装后冒泡，
+   捕获期才能稳定拿到真实 target。挂在 document 上而非组件根节点，
+   是因为抽屉、对话框、Popper 都 teleport 到 body 之外，组件根节点收不到。 */
+onMounted(() => {
+  document.addEventListener('click', onUserInteraction, true)
+  document.addEventListener('change', onUserInteraction, true)
+  document.addEventListener('submit', onUserInteraction, true)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onUserInteraction, true)
+  document.removeEventListener('change', onUserInteraction, true)
+  document.removeEventListener('submit', onUserInteraction, true)
+})
 
 /* 成本对话框自己关掉 Esc（:close-on-press-escape="false"），改由机器的 dismisser 消化。 */
 let offCostDismisser: (() => void) | null = null
@@ -350,8 +439,20 @@ onActivated(() => {
   dispatch({ type: 'route/enter', route: 'workbench' })
   if (wideQuery) wideLayout.value = wideQuery.matches
   attachListeners()
+  /* 步数监听同理会跨模式残留：切到演示后点地球也算进工作台步数。
+     但已结算的任务不再重挂——步数是「一次任务」的量，重挂会重复计数。 */
+  if (!stepsReported) {
+    document.addEventListener('click', onUserInteraction, true)
+    document.addEventListener('change', onUserInteraction, true)
+    document.addEventListener('submit', onUserInteraction, true)
+  }
 })
-onDeactivated(detachListeners)
+onDeactivated(() => {
+  detachListeners()
+  document.removeEventListener('click', onUserInteraction, true)
+  document.removeEventListener('change', onUserInteraction, true)
+  document.removeEventListener('submit', onUserInteraction, true)
+})
 
 async function runCollect() {
   if (!task.value || !activeCandidate.value) return
@@ -461,11 +562,25 @@ function locatePoi(fact: PoiFact): void {
       <span>{{ taskName }}</span>
     </div>
 
+    <!-- S1：四态全程可见。横幅给文案与动作，徽标给一眼可辨的形状编码。
+         数据来自 capabilities 五槽 + 任务证据的 dominantMode()，
+         不读 viewMachine.dataMode（生产代码从未写入，恒为 unreachable）。 -->
+    <DataModeBanner
+      :mode="bannerMode"
+      :as-of="bannerAsOf"
+      :reason="channelState.reason"
+      @open-settings="openSettings"
+      @show-platform-hint="openSettings"
+      @use-demo="switchToDemo"
+      @retry="runCollect"
+    />
+
     <div class="page-head">
       <div>
         <h2>
           {{ taskName }}
           <span class="tag" :class="statusTone">{{ taskStatusLabel(task.status, locale) }}</span>
+          <DataModeBadge :mode="bannerMode" :as-of="bannerAsOf" :reason="channelState.reason" compact />
         </h2>
         <p>
           {{ categoryLabel(task.category, locale) }} · {{ taskTypeLabel(task.taskType, locale) }} ·
@@ -935,8 +1050,13 @@ function locatePoi(fact: PoiFact): void {
     flex-wrap: wrap;
   }
 
-  .work-grid {
-    grid-template-columns: 1fr;
+  /* 分屏/精简态的四列模板在窄屏必须让位：`.work-grid.has-drawer` 的优先级高于
+     `.work-grid`，不显式覆盖的话，一开抽屉文档就被撑出横向滚动（实测 390px 下溢出 568px），
+     sticky 顶栏会被整页横滚推出视口。窄屏一律单列，列宽用 minmax(0,1fr) 防止 min-content 反撑。 */
+  .work-grid,
+  .work-grid.has-drawer,
+  .work-grid.is-compact.has-drawer {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .rail-col {
@@ -949,6 +1069,19 @@ function locatePoi(fact: PoiFact): void {
 
   .map-col {
     order: 3;
+  }
+
+  /* 抽屉与拉手不再占第四列：各占一整行，排在地图之后；拉手保持 48px，不被拉成整行按钮。 */
+  .work-grid.has-drawer > .evidence-drawer,
+  .work-grid.has-drawer > .hud-handle {
+    grid-column: auto;
+    grid-row: auto;
+    order: 4;
+  }
+
+  .work-grid.has-drawer > .hud-handle {
+    justify-self: end;
+    width: 48px;
   }
 }
 

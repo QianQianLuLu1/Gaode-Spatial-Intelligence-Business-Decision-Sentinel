@@ -1,4 +1,5 @@
 import { ref, type Ref } from 'vue'
+import { recordModeSwitch } from '@/telemetry'
 
 /**
  * 统一入口的模式状态：选址工作台（work）与演示模式（demo）共用同一个页面与 URL。
@@ -42,6 +43,10 @@ export function useAppMode(): { mode: Ref<AppMode>; setMode: (next: AppMode) => 
     /* 运行时兜底：非 'demo' 一律按工作台处理，防御 as 强转传进来的非法值。 */
     const target: AppMode = next === 'demo' ? 'demo' : 'work'
     if (mode.value === target) return
+    /* S0 基线：模式切换次数与方向。`unexpected` 恒为 false——「以为会回工作台却没回」
+       是用户主观预期，无法在切换发生的那一刻判定；该口径由验收时的手动走查给出，
+       这里不伪造。埋点失败不得阻断切换（record 内部已 try/catch）。 */
+    recordModeSwitch(mode.value, target, false)
     mode.value = target
     writeToUrl(target)
   }

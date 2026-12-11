@@ -26,11 +26,18 @@ export async function createMap(
     pitch: 0,
     rotation: 0,
     buildings: true,
-    resizeEnable: true,
+    /* 尺寸监控统一由这里（以及 MapPanel 的尺寸守门）负责：高德自带的 resizeEnable
+       在容器被压成 0×0（报告面板/窄屏隐藏）时也会重算视口，投影出 NaN 后抛
+       `Invalid Object: Pixel(NaN, NaN)`。关掉后由下面的观察器在可见尺寸下显式 resize。 */
+    resizeEnable: false,
     showLabel: true,
   })
 
-  const observer = new ResizeObserver(() => map.resize())
+  const observer = new ResizeObserver(() => {
+    /* 0×0 不 resize：地图隐藏时保持最后一帧，恢复可见再由观察器重算。 */
+    if (container.clientWidth <= 0 || container.clientHeight <= 0) return
+    map.resize()
+  })
   observer.observe(container)
   recordLayerContext('amap-map', 'create')
 

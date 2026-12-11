@@ -1,5 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
 import { record } from '@/telemetry'
+import { DEFAULT_PRESET, isCameraPreset, type CameraPreset } from '@/map/cameraPresets'
 
 /**
  * 统一视图状态机与返回栈（T-P0-03）。
@@ -13,11 +14,17 @@ import { record } from '@/telemetry'
  * - 入栈用 `pushState` **同 URL**：hash 不变，vue-router 的 hash history 不受影响。
  *   不用 `replaceState`——`app-mode.spec.ts` 断言其调用次数。
  * - 报告面板不是 GC-5 的四类之一，**不入栈**；其关闭走 `pop()` 的 panel 分支。
+ * - `camera`（2d/3d/god）与 `cameraPreset`（city/street/overview/demo）是**两个维度**：
+ *   前者是地图/舞台的互斥态（决定谁让位），后者是镜头数值档位。
+ *   顶部任务栏**不读 `camera`**：顶栏形态恒定，不存在精简态。
+ *   合并会让「俯仰 0 度的上帝视角」与「俯仰 0 度的全局预设」互相污染。
  */
 
 export type Route = 'workbench' | 'demo'
 export type Camera = '2d' | '3d' | 'god'
 export type Panel = 'candidates' | 'report' | 'settings' | null
+/** 弹窗层：与 panel 正交，弹窗打开时面板不可交互。 */
+export type Dialog = 'none' | 'settings' | 'keys' | 'about'
 export type Runtime = 'static' | 'local-proxy' | 'offline'
 export type DataMode = 'realtime' | 'cached' | 'frozen-sample' | 'unreachable'
 
@@ -25,6 +32,8 @@ export interface ViewState {
   route: Route
   camera: Camera
   panel: Panel
+  dialog: Dialog
+  cameraPreset: CameraPreset
   selectedCandidate: string | null
   expandedEvidence: string | null
   runtime: Runtime
@@ -55,8 +64,11 @@ export type CameraSource = 'map' | 'stage'
 export type UiAction =
   | { type: 'route/enter'; route: Route }
   | { type: 'camera/set'; camera: Camera; source: CameraSource; reason: string }
+  | { type: 'cameraPreset/set'; preset: CameraPreset; reason: string }
   | { type: 'panel/open'; panel: Exclude<Panel, null> }
   | { type: 'panel/close' }
+  | { type: 'dialog/open'; dialog: Exclude<Dialog, 'none'> }
+  | { type: 'dialog/close' }
   | { type: 'candidate/select'; id: string | null }
   | { type: 'evidence/expand'; id: string | null }
 
@@ -76,6 +88,8 @@ const INITIAL: ViewState = {
   route: 'workbench',
   camera: '2d',
   panel: null,
+  dialog: 'none',
+  cameraPreset: DEFAULT_PRESET.workbench,
   selectedCandidate: null,
   expandedEvidence: null,
   runtime: 'static',
@@ -105,7 +119,20 @@ export function reduce(current: ViewState, action: Action, currentTaskId: string
       if (action.route === current.route) return { state: current, degradeReason: null }
       /* god 只存在于演示模式；离开演示时必须落回地图相机态，否则会留下非法组合。 */
       const camera: Camera = action.route === 'workbench' && current.camera === 'god' ? '3d' : current.camera
-      return { state: { ...current, route: action.route, camera }, degradeReason: null }
+      /* 模式切换是一次性提交：关掉所有 dialog、收起面板、重置镜头到该模式的默认预设。
+         不这样做就会出现「路由已变但弹窗还开着」的竞态——用户在演示页看到工作台的设置框。
+         任务快照与 dataMode 不动（同源 domain 判定，切换不重算、不重取数）。 */
+      return {
+        state: {
+          ...current,
+          route: action.route,
+          camera,
+          panel: null,
+          dialog: 'none',
+          cameraPreset: DEFAULT_PRESET[action.route],
+        },
+        degradeReason: null,
+      }
     }
 
     case 'camera/set': {
@@ -127,15 +154,38 @@ export function reduce(current: ViewState, action: Action, currentTaskId: string
       return { state: { ...current, camera: action.camera }, degradeReason: null }
     }
 
+    case 'cameraPreset/set': {
+      /* 预设值域来自 cameraPresets.ts 的键；as 强转进来的非法值在这里拦掉，
+         否则 CAMERA_PRESETS[非法值] 会得到 undefined，镜头会静默不动。 */
+      if (!isCameraPreset(action.preset)) {
+        return reject(current, `未登记的镜头预设：${String(action.preset)}`)
+      }
+      if (action.preset === current.cameraPreset) return { state: current, degradeReason: null }
+      return { state: { ...current, cameraPreset: action.preset }, degradeReason: null }
+    }
+
     case 'panel/open': {
       if (action.panel === 'report' && currentTaskId === null) {
         return reject(current, 'panel=report 需要已选任务')
+      }
+      /* 弹窗开着时面板不可交互：面板开合被忽略，避免两层同时抢 Esc 与焦点。 */
+      if (current.dialog !== 'none') {
+        return reject(current, `dialog=${current.dialog} 打开期间 panel 不可交互`)
       }
       return { state: { ...current, panel: action.panel }, degradeReason: null }
     }
 
     case 'panel/close':
       return { state: { ...current, panel: null }, degradeReason: null }
+
+    case 'dialog/open': {
+      if (action.dialog === current.dialog) return { state: current, degradeReason: null }
+      return { state: { ...current, dialog: action.dialog }, degradeReason: null }
+    }
+
+    case 'dialog/close':
+      if (current.dialog === 'none') return { state: current, degradeReason: null }
+      return { state: { ...current, dialog: 'none' }, degradeReason: null }
 
     case 'candidate/select':
       return {
@@ -179,8 +229,11 @@ function apply(action: Action): boolean {
 const UI_ACTIONS: ReadonlySet<string> = new Set([
   'route/enter',
   'camera/set',
+  'cameraPreset/set',
   'panel/open',
   'panel/close',
+  'dialog/open',
+  'dialog/close',
   'candidate/select',
   'evidence/expand',
 ])
@@ -219,7 +272,13 @@ export function enterTask(id: string | null): void {
   taskId.value = id
   stack.value = []
   degradeReason.value = null
-  state.value = { ...state.value, panel: null, selectedCandidate: null, expandedEvidence: null }
+  state.value = {
+    ...state.value,
+    panel: null,
+    dialog: 'none',
+    selectedCandidate: null,
+    expandedEvidence: null,
+  }
 }
 
 export function useViewState(): Ref<ViewState> {
@@ -307,8 +366,14 @@ function popStack(fromPopState: boolean): boolean {
 /**
  * 统一 pop：Esc、浏览器后退、移动端系统返回、视图内「返回」按钮都走这里。
  * 返回 true 表示本次调用消化了一次返回；false 表示栈与面板都空，交回 router / 浏览器。
+ *
+ * 顺序即层级：弹窗在最上层，先关它；返回栈次之；面板最后。
+ * 「Esc 只关最上层」就靠这个顺序保证——关掉 dialog 后同一次按键不会顺带收起面板。
  */
 export function pop(): boolean {
+  if (state.value.dialog !== 'none') {
+    return apply({ type: 'dialog/close' })
+  }
   if (stack.value.length > 0) return popStack(false)
   if (state.value.panel !== null) return apply({ type: 'panel/close' })
   return false

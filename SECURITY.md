@@ -115,6 +115,8 @@ git log -S 'MAP_KEY=' --oneline --all
 3. **serviceHost 由服务端代理**。`/_AMapService/*` → `restapi.amap.com` 只放行 `/v3|v4/<段>` 白名单路径，拦截目录穿越与协议注入；`/_AMapStyles` → `webapi.amap.com/v4/map/styles` 原样转发调用方既有 query，不自造参数。两段均只接受 GET/HEAD，上游超时 8s，失败返回 `upstream_unreachable`，不伪造数据。
 4. **忽略规则不等于密钥保护完成**。`.gitignore` 只覆盖 `.env` 这一文件形态；提交前仍须 `git status`、`git diff --staged` 人工复核，并注意 `pack.mjs` 的正则只能命中特定形态。
 5. **注入面的残余风险**。Web端 Key 与 `serviceHost` 会随主版本页面响应注入（`Cache-Control: no-store`），这是 JSAPI 的前端契约所必需，且该 Key 属公开标识；预览产物不含该注入块。部署到 localhost 以外时必须改为 HTTPS 反向代理同构转发，不能照搬 `http://127.0.0.1:PORT` 写法。
+6. **自检请求同样会暴露 Key（S1 新增）**。设置页「自检」按钮会真实请求高德一次（JS API 侧跑 `security-probe` 的最小 `DistrictSearch`，REST 侧发一次最小 `maps_geo`），因此**自检期间 Key 与安全密钥的暴露面与正常采集完全相同**，不因「只是检查一下」而更安全。这是纯前端架构的固有代价，不可通过任何前端手段消除；缓解仍只有控制台配额上限、Referer 白名单与演示后立即重置。自检本身不写任何持久化状态，也不把 Key 写入日志或事件（埋点的凭证字段剔除见 `app/src/telemetry.ts` 的 `SECRET_FIELD_RE`）。
+7. **自检不主动加载 JS API SDK**。JS API 侧只复用页面已加载的 `window.AMap`；未加载时如实返回 `NOT_CALLED`（界面提示「保存后刷新页面再自检」），既不替用户承担加载整个 SDK 的代价，也不在用户尚未决定使用地图时凭空发起网络请求。
 
 ## 8. CLI / GUI 转发（serve.mjs `/api/amap-gui/*`，2026-12-01 新增 · 旧页归档通道，旧页已删除）
 

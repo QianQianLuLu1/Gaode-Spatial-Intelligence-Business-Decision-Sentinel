@@ -71,8 +71,10 @@ try {
   const chip = await page.$eval('.map-panel .status-chip', (el) => el.textContent.trim()).catch(() => '')
   ok(chip === '未启用', '离线包地图如实降级', chip)
 
-  const pills = await page.$$eval('.mode-pill', (els) => els.length).catch(() => -1)
-  ok(pills === 0, '离线包不给模式切换（包内没有工作台，切过去只会白屏）', String(pills))
+  /* 顶栏形态与线上一致：模式切换恒定渲染，离线包只是禁用（切过去只会白屏）。 */
+  const pills = await page.$$eval('.mode-pill', (els) => els.map((el) => el.disabled)).catch(() => [])
+  ok(pills.length === 2 && pills.every((disabled) => disabled === true),
+    '离线包保留模式切换控件但全部禁用（顶栏形态不变）', JSON.stringify(pills))
 } finally {
   await browser.close()
 }

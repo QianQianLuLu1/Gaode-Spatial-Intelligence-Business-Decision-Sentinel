@@ -1,0 +1,100 @@
+{
+  "at": "2026-12-11T13:08:50.028Z",
+  "base": "http://127.0.0.1:8787",
+  "viewports": [
+    {
+      "width": 1440,
+      "baseline": 0,
+      "hiddenPanel": 0,
+      "reportPanel": 0,
+      "restore": 0,
+      "alive": {
+        "width": 378,
+        "height": 254,
+        "pitch": 0,
+        "finitePitch": true
+      },
+      "errors": [],
+      "hiddenBox": {
+        "width": 0,
+        "height": 0
+      },
+      "reportBox": {
+        "width": 0,
+        "height": 0
+      },
+      "ok": true
+    },
+    {
+      "width": 1000,
+      "baseline": 0,
+      "hiddenPanel": 0,
+      "reportPanel": 0,
+      "restore": 0,
+      "alive": {
+        "width": 942,
+        "height": 254,
+        "pitch": 0,
+        "finitePitch": true
+      },
+      "errors": [],
+      "hiddenBox": {
+        "width": 0,
+        "height": 0
+      },
+      "reportBox": {
+        "width": 0,
+        "height": 0
+      },
+      "ok": true
+    },
+    {
+      "width": 768,
+      "baseline": 0,
+      "hiddenPanel": 0,
+      "reportPanel": 0,
+      "restore": 0,
+      "alive": {
+        "width": 710,
+        "height": 254,
+        "pitch": 0,
+        "finitePitch": true
+      },
+      "errors": [],
+      "hiddenBox": {
+        "width": 0,
+        "height": 0
+      },
+      "reportBox": {
+        "width": 0,
+        "height": 0
+      },
+      "ok": true
+    },
+    {
+      "width": 390,
+      "baseline": 0,
+      "hiddenPanel": 0,
+      "reportPanel": 0,
+      "restore": 0,
+      "alive": {
+        "width": 332,
+        "height": 254,
+        "pitch": 0,
+        "finitePitch": true
+      },
+      "errors": [],
+      "hiddenBox": {
+        "width": 0,
+        "height": 0
+      },
+      "reportBox": {
+        "width": 0,
+        "height": 0
+      },
+      "ok": true
+    }
+  ],
+  "total": 0,
+  "passed": 4
+}

@@ -1,0 +1,59 @@
+{
+  "at": "2026-12-11T13:09:33.551Z",
+  "base": "http://127.0.0.1:8787",
+  "viewports": [
+    {
+      "width": 1440,
+      "paths": {
+        "button": {
+          "pitch": 45,
+          "recorded": true,
+          "events": 1,
+          "ok": true
+        },
+        "keyboard": {
+          "pitch": 45,
+          "recorded": true,
+          "events": 1,
+          "ok": true
+        },
+        "touch": {
+          "pitch": 37.5,
+          "delta": 37.5,
+          "recorded": true,
+          "events": 1,
+          "ok": true
+        }
+      },
+      "ok": true,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "paths": {
+        "button": {
+          "pitch": 42.00000000000002,
+          "recorded": true,
+          "events": 1,
+          "ok": true
+        },
+        "keyboard": {
+          "pitch": 42.99999999999999,
+          "recorded": true,
+          "events": 1,
+          "ok": true
+        },
+        "touch": {
+          "pitch": 37.5,
+          "delta": 37.5,
+          "recorded": true,
+          "events": 1,
+          "ok": true
+        }
+      },
+      "ok": true,
+      "errors": []
+    }
+  ],
+  "passed": 2
+}

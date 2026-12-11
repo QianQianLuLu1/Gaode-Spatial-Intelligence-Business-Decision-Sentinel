@@ -83,6 +83,37 @@ describe('能力五槽：成功与失败都按事实写', () => {
     expect(getCapabilitySnapshot().basemap.reason).toBe('LOAD_FAILED')
   })
 
+  it('Key 平台不匹配归 KEY_PLATFORM_MISMATCH，不再被吞进 SECURITY_FAILED', () => {
+    /* 回归防线：旧正则 /SCODE|SECURITY|USERKEY_PLAT/i 会把 USERKEY_PLAT_NOMATCH
+       并入 SECURITY_FAILED，用户看到「安全密钥错误」就会去重配安全密钥，
+       而真正要换的是 Key 平台——修复动作完全不同，不能合并。 */
+    markJsapiFailed('USERKEY_PLAT_NOMATCH')
+    const snapshot = getCapabilitySnapshot()
+    expect(snapshot.basemap).toMatchObject({ mode: 'unreachable', reason: 'KEY_PLATFORM_MISMATCH' })
+    expect(snapshot.poi.reason).toBe('KEY_PLATFORM_MISMATCH')
+    expect(snapshot.loca.reason).toBe('KEY_PLATFORM_MISMATCH')
+    /* 绝不写 realtime：平台不匹配时没有任何真实观测。 */
+    expect(snapshot.basemap.mode).toBe('unreachable')
+  })
+
+  it('INVALID_USER_KEY 同样归 KEY_PLATFORM_MISMATCH，与安全密钥错误区分', () => {
+    markJsapiFailed('INVALID_USER_KEY')
+    expect(getCapabilitySnapshot().basemap.reason).toBe('KEY_PLATFORM_MISMATCH')
+  })
+
+  it('平台不匹配优先于安全密钥：同时含两类关键词时按平台归类', () => {
+    /* 分类顺序有意义：平台分支必须先于 SCODE|SECURITY 判定。 */
+    markJsapiFailed('USERKEY_PLAT_NOMATCH (security check)')
+    expect(getCapabilitySnapshot().basemap.reason).toBe('KEY_PLATFORM_MISMATCH')
+  })
+
+  it('纯安全密钥错误仍归 SECURITY_FAILED，未被平台分支抢走', () => {
+    markJsapiFailed('INVALID_USER_SCODE')
+    expect(getCapabilitySnapshot().basemap.reason).toBe('SECURITY_FAILED')
+    markJsapiFailed('security code rejected')
+    expect(getCapabilitySnapshot().basemap.reason).toBe('SECURITY_FAILED')
+  })
+
   it('REST 成功写 realtime，失败立刻回落 unreachable 不残留绿灯', () => {
     applyEnvironment(ALL_KEYS, 'https:')
     markRestSuccess()

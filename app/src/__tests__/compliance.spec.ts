@@ -36,4 +36,17 @@ describe('地图合规常量（P2-2）', () => {
   it('地形实验开关默认关', () => {
     expect(TERRAIN_EXPERIMENT_ENABLED).toBe(false)
   })
+
+  it('英文界面归因不含中文，仍保留 AutoNavi 商标', () => {
+    const line = attributionLine('en')
+    /* 英文界面残留中文是 GUI 审计 6 个会话的失败原因；CJK 一律不得出现。 */
+    expect(/[\u4e00-\u9fff]/.test(line)).toBe(false)
+    expect(line).toContain('AutoNavi')
+    expect(line).toContain(approvalLabel('en'))
+    expect(withAttribution('body', 'en')).not.toMatch(/[\u4e00-\u9fff]/)
+  })
+
+  it('非法语言值回落中文，不出现空归因', () => {
+    expect(attributionLine('fr' as never)).toBe(attributionLine())
+  })
 })

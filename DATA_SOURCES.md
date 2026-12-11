@@ -161,6 +161,38 @@
 **归因与审图号**：3D 视图容器内常驻「© 高德地图（AutoNavi）」；审图号未核实，不填写、不推断（见 `MAP-COMPLIANCE-NOTES.md` 第九节）。
 **密钥模型（旧页/代理通道）**：该口径只适用于 `legacy/` 归档页；当前工作台的 Key 由使用者在页面填写并只存本机 `localStorage`，见第零节。旧页 Web 端 Key 由 `serve.mjs` 在主版本页面响应中注入；安全密钥只存在于服务端环境变量，不写入源码、`vendor/`、预览产物、ZIP 与 git；浏览器侧只拿到 `serviceHost` 地址。状态位见 `/api/health` 的 `jsapi` 字段。
 
+### 9.1 四态到 UI 的映射表（S1 新增）
+
+四态是**跨视图的全局状态**，不是某一屏的局部标签：用户在报告第 6 段时仍必须知道这是冻结样例。映射规则只在 `app/src/composables/dataMode.ts` 与两个组件里实现一次，其他组件不得自行判断 `dataMode === 'x' ? … : …`。
+
+**数据源**（重要）：派生自 `domain/site/evidence.ts` 的 `dominantMode()`（任务级，最弱档优先）与 `map/capabilities.ts` 五槽（能力级）。**不读 `viewMachine.dataMode`**——该字段在生产代码中从未被写入，默认值恒为 `unreachable`，渲染它等于把「不可达」当成状态显示。
+
+| 状态 | 顶栏徽标 `DataModeBadge` | 内容区横幅 `DataModeBanner` | 可用动作 |
+|---|---|---|---|
+| `realtime` | 实时 · `MM-DD HH:mm` | 「数据来自高德实时检索，采集于 {time}」 | 刷新、导出 |
+| `cached` | 缓存 · `MM-DD HH:mm` | 「本次使用本机缓存（{time}），点刷新可重新采集」 | 刷新、导出（文件名带口径前缀） |
+| `frozen-sample` | 冻结样例 · `MM-DD HH:mm` | 「演示数据，采集于 {time}；不作为当前观测或决策依据」 | 浏览、切换实时；**导出禁用** |
+| `unreachable` | 不可达（虚线空心） | 「未取得任何数据，地图不显示业务点位」+ 按原因给动作 | 去设置 / 查该填哪类 Key / 改用演示数据 / 重试 |
+
+`unreachable` 的三选一动作按原因码分流，**不一律「去设置」**：
+
+| 原因码 | 含义 | 动作 |
+|---|---|---|
+| `NO_JSAPI_KEY` / `NO_SECURITY_CODE` / `NO_SERVICE_KEY` | 未配置 | 去设置填密钥 |
+| `KEY_PLATFORM_MISMATCH` | Key 平台不匹配（把 Web 服务 Key 填进了 JS API 位置，或反之） | 展开「该填哪类 Key」说明 |
+| `UPSTREAM_UNREACHABLE` | 高德上游暂不可达 | 重试 / 改用演示数据 |
+| `SECURITY_FAILED` | 安全密钥校验失败 | 去设置核对安全密钥与 Referer 白名单 |
+
+`KEY_PLATFORM_MISMATCH` 必须独立于 `SECURITY_FAILED`：两者的修复动作不同（换 Key vs 重配安全密钥），合并会让用户去修错的东西。历史实现把 `USERKEY_PLAT_NOMATCH` 吞进 `SECURITY_FAILED`，S1 已修正。
+
+**诚实性硬约束**：
+
+- `unreachable` 不携带任何数据，地图不渲染任何业务点位；不得写 0 分、不得写「无风险」。
+- `frozen-sample` 的原始采集时间（`asOf`，演示样例常量 `DEMO_AS_OF`）**常显不折叠**，移动端同样；导出按钮 `disabled` + `aria-disabled` + `tabindex="-1"`，且 `exportPdf()` 入口二次拦截。
+- 颜色不是唯一区分：四态徽标同时带文字与形状（实心 / 半实心 / 斜纹 / 虚线空心）。
+- 文案不出现错误码原文，不出现 `undefined` / `null` / `Error:`，每条错误必带一个可执行动作。
+- `frozen-sample` 只能由用户显式选择「演示数据」或静态托管无健康接口时自动启用；自动启用时文案必须说明「未连接主版本健康接口，已使用内置样例」，不得伪装成实时。
+
 ## 十、商业评估模型口径（本项目自算，2026-12-01）
 
 模型不引入任何外部数据源，只对上面已经取得的证据做加权与分级；单一事实源是 `supabase/functions/shared/business-model.mjs`（纯计算、无 import、时间由入参 `now` 传入），HTTP 侧动态 `import()`，`file://` 预览经 `window.__PREVIEW_CORES__.business` 注入。

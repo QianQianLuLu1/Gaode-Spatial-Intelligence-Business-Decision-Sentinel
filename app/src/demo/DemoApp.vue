@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import MapPanel from '@/components/MapPanel.vue'
-import SettingsDialog from '@/components/SettingsDialog.vue'
-import ModeSwitch from '@/components/ModeSwitch.vue'
+import TopBar from '@/components/TopBar.vue'
 import GlobeStage from './globe/GlobeStage.vue'
 import { loadDemoData, type DemoData } from './data'
 import { isOfflineProtocol } from './offline'
@@ -22,7 +21,6 @@ import type { CandidateSite, Verdict } from '@/domain/site/types'
 
 const { locale, t } = useLocale()
 const data = ref<DemoData | null>(null)
-const settings = ref<InstanceType<typeof SettingsDialog> | null>(null)
 const view = ref<DemoTaskView | null>(null)
 const loading = ref(true)
 /* 两模式一致性：同一任务快照在工作台存储里跑一次域层，与本页 `demoTaskView()` 的结论逐项比对。 */
@@ -280,60 +278,52 @@ onActivated(() => {
 
 <template>
   <div class="demo-shell" :data-selection="selected ? `${selected.kind}:${selected.id}` : ''">
-    <header class="demo-topbar">
-      <div class="demo-brand">
-        <span class="mark">Q</span>
-        <div>
-          <strong>{{ t('demo.brand') }}</strong>
-          <small>{{ t('demo.subtitle') }}</small>
-        </div>
-        <span class="mode-tag">{{ t('demo.tag') }}</span>
-      </div>
-      <div class="topbar-actions">
-        <span class="parity-badge" :data-state="parity?.state ?? 'unavailable'" :title="t('report.parityHint')">
-          {{ parityLabel }}
-        </span>
-        <button
-          type="button"
-          class="theme-toggle"
-          :aria-pressed="mode === 'light'"
-          @click="mode = mode === 'dark' ? 'light' : 'dark'"
-        >
-          {{ mode === 'dark' ? t('demo.themeDark') : t('demo.themeLight') }}
-        </button>
-        <button type="button" class="theme-toggle" :aria-label="t('settings.open')" @click="settings?.open()">
-          {{ t('app.settings') }}
-        </button>
-        <!-- 离线单文件包不含工作台，切过去只会白屏，所以 file:// 下不给模式切换。 -->
-        <ModeSwitch v-if="!isOffline" />
-      </div>
-    </header>
-
-    <div v-if="view" class="story-bar">
-      <span class="story-title">{{ t('demo.story.title') }}</span>
-      <ol class="story-steps">
-        <li
-          v-for="(step, index) in STORY_STEPS"
-          :key="step.id"
-          :class="{ 'is-done': index < storyState.index, 'is-active': index === storyState.index }"
-          :data-step="step.id"
-        >
-          {{ t(step.labelKey) }}
-        </li>
-      </ol>
-      <div class="story-actions">
-        <button type="button" class="story-btn primary" @click="toggleStory">
-          {{ storyState.playing ? t('demo.story.pause') : storyState.done ? t('demo.story.replay') : t('demo.story.play') }}
-        </button>
-        <button type="button" class="story-btn" @click="nextStoryStep">{{ t('demo.story.next') }}</button>
-        <button type="button" class="story-btn" @click="stopStory">{{ t('demo.story.stop') }}</button>
-        <span class="story-state" :data-playing="storyState.playing">
-          {{ storyState.done ? t('demo.story.ended') : storyStep ? t(storyStep.labelKey) : t('demo.story.idle') }}
-        </span>
-      </div>
-    </div>
+    <!-- 顶栏与工作台共用同一套实现：模式切换不再替换顶栏，形态恒定。 -->
+    <TopBar />
 
     <main class="demo-main">
+      <!-- 演示专属控件与分镜条：整块落在内容区首行，不挂顶栏（顶栏形态由 TopBar 恒定提供）。 -->
+      <div class="demo-head">
+        <div class="demo-controls">
+          <span class="mode-tag">{{ t('demo.tag') }}</span>
+          <span class="parity-badge" :data-state="parity?.state ?? 'unavailable'" :title="t('report.parityHint')">
+            {{ parityLabel }}
+          </span>
+          <button
+            type="button"
+            class="theme-toggle"
+            :aria-pressed="mode === 'light'"
+            @click="mode = mode === 'dark' ? 'light' : 'dark'"
+          >
+            {{ mode === 'dark' ? t('demo.themeDark') : t('demo.themeLight') }}
+          </button>
+        </div>
+
+        <div v-if="view" class="story-bar">
+          <span class="story-title">{{ t('demo.story.title') }}</span>
+          <ol class="story-steps">
+            <li
+              v-for="(step, index) in STORY_STEPS"
+              :key="step.id"
+              :class="{ 'is-done': index < storyState.index, 'is-active': index === storyState.index }"
+              :data-step="step.id"
+            >
+              {{ t(step.labelKey) }}
+            </li>
+          </ol>
+          <div class="story-actions">
+            <button type="button" class="story-btn primary" @click="toggleStory">
+              {{ storyState.playing ? t('demo.story.pause') : storyState.done ? t('demo.story.replay') : t('demo.story.play') }}
+            </button>
+            <button type="button" class="story-btn" @click="nextStoryStep">{{ t('demo.story.next') }}</button>
+            <button type="button" class="story-btn" @click="stopStory">{{ t('demo.story.stop') }}</button>
+            <span class="story-state" :data-playing="storyState.playing">
+              {{ storyState.done ? t('demo.story.ended') : storyStep ? t(storyStep.labelKey) : t('demo.story.idle') }}
+            </span>
+          </div>
+        </div>
+      </div>
+
       <div class="stage-stack">
         <section class="stage-pane" :aria-label="t('demo.globeAria')">
           <GlobeStage
@@ -493,6 +483,5 @@ onActivated(() => {
         <p class="note">{{ t('demo.noteControls') }}</p>
       </aside>
     </main>
-    <SettingsDialog ref="settings" />
   </div>
 </template>

@@ -90,7 +90,7 @@ npm --prefix app run build   # 构建到 workbench/
 npm start                    # 打开 http://127.0.0.1:8787/workbench/
 ```
 
-页面顶栏可切换「实时采集 / 演示数据」；默认实时。三组高德 Key 在页面「设置 → 高德密钥」填入，只存本机；静态部署按高德官方 `securityJsCode` 纯前端通道配置（`app/src/map/config.ts` 的 `local` 通道），`serve.mjs` 的 `/_AMapService` 代理仅作本地兼容（`proxy` 通道）。实现细节、判定口径与真实数据边界见 [app/README.md](app/README.md)。
+页面内容区可切换「实时采集 / 演示数据」；默认实时。顶部任务栏形态恒定（品牌、返回、「工作 / 演示」、设置），两种模式共用同一套实现。三组高德 Key 在页面「设置 → 高德密钥」填入，只存本机；静态部署按高德官方 `securityJsCode` 纯前端通道配置（`app/src/map/config.ts` 的 `local` 通道），`serve.mjs` 的 `/_AMapService` 代理仅作本地兼容（`proxy` 通道）。实现细节、判定口径与真实数据边界见 [app/README.md](app/README.md)。
 
 验收命令：
 

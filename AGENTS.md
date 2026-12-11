@@ -113,14 +113,35 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 - 最小化改动：只改任务相关文件，不顺手重构，不修改其他 Agent 的文件，不删除未授权文件。
 - 保持单文件前端和共享 core 架构；共享 `core.mjs` 仅使用 Web 标准 API，不引入 Node/Deno 专有运行时 API。
 - 新增数据源先登记 `DATA_SOURCES.md`，再实现代理、前端调用和归因；保留许可证与来源信息。
-- 新增 GE 图层须同步注册 `GE_LAYER_DEFS`、`GE_LOADERS` 和对应 `geLoad*()`；只追加注册表，保留 `ge_layers_v2` 的下标兼容性。
-- 新增 MA 工具通过 `maRegisterTool` 注册，提供 JSON Schema、参数校验、明确错误和六语文案；不得绕过工具注册表直调业务逻辑。
 - 新增气候能力沿用统一契约，保留 `sources`、`as_of`、`disclaimer`、`assessment_status`、`data_mode`、`missing` 等字段；证据不足不得降级成低风险。
-- 修改设置时同步 HTML 控件、事件处理、`store` 键、默认值、非法值回退和六语资源；密钥键名必须核对实际 `earth.` 前缀。
-- 修改渲染器或材质时保留 WebGPU → WebGL2 → WebGLRenderer 与 TSL → GLSL 的真实降级顺序。
+- 修改设置时同步 HTML 控件、事件处理、`store` 键、默认值、非法值回退和中英文案；当前产品只有 `sentinel.locale` 与 `sentinel.amap-keys.v1` 两个本机键，**不存在 `earth.` 前缀的设置键**，新增设置项不得引入该前缀。
 - 修改预览逻辑时同时考虑 stub 与 server 模式；不得在 server 透传分支剥离密钥或改变真实服务器语义。
 - 构建产物、生成资源、模板和冻结数据不手工编辑；通过对应生成脚本重建。
 - 涉及 UI、交互或渲染的改动须在目标浏览器实际验证；静态检查、类型检查或旧运行记录不等于功能验收。
+
+## 归档能力禁用清单
+
+`/legacy` 旧页已于 2026-12-09 删除（提交 `269005b`）。它携带的能力**不属于当前产品承诺**，不得因旧文档、旧分享链接或旧截图存在而重新引入 `app/` 与 `workbench/`。当前产品的技术口径是：Vue 3 + Vite 单页、高德 JS API 2.0 3D 地图、LOCA 2.0 图层、浏览器直调 REST v3、`app/src/domain/site` 单一判定源。
+
+| 归档能力 | 状态 | 机器断言 |
+|---|---|---|
+| `earth.*` 设置键（`earth.lang` / `earth.res` / `earth.style` / `earth.ma_profiles` / `earth.ge_layers_v2` 等）与 6 个 `earth.amap_*` 开关 | 已删除，主链路零读写 | `work/check-build.mjs`、`work/check-controls.mjs`（判据共用 `work/lib/guard-patterns.mjs`） |
+| `GLCustomLayer` 共享 WebGL 上下文 | 已删除，主链路零引用 | `work/check-build.mjs` |
+| WebGPU → WebGL2 → WebGLRenderer 与 TSL → GLSL 降级链 | 已删除 | 无（人工把关；引入前须重新评估） |
+| 大气光晕、晨昏线等地球着色效果 | 已删除 | 无（人工把关） |
+| Three.js / Cesium 多引擎并存与「三视图互斥 + HUD 让位」规则 | 已删除；Three.js 仅限 `app/src/demo/globe/` 现有地球 | `work/check-view-machine.mjs`（组件层不得持有互斥第二真源） |
+| 21 个语音工具与实验性问答 | 已删除 | 无（人工把关） |
+| 多底图 / 路况 / 图层开关与视图级两键 | 已删除 | `work/check-controls.mjs`（设置面板不得出现 legacy/归档类 i18n 键） |
+| `GE_LAYER_DEFS` / `GE_LOADERS` / `geLoad*()` 图层注册表与 `ge_layers_v2` 下标兼容 | 已删除，无消费者 | 无（人工把关） |
+| `maRegisterTool` 工具注册表与六语文案 | 已删除；当前产品双语在 `app/src/i18n/` | `app/src/__tests__/i18n.spec.ts`（中英 key 集合相等） |
+
+三条底线：
+
+1. **不得为对齐旧文档而新建目录层级。** 文档里的 `app/src/app/`、`app/src/platform/amap/` 在本仓库不存在；地图层在 `app/src/map/`，状态机在 `app/src/composables/viewMachine.ts`，埋点在 `app/src/telemetry.ts`。按实际结构落位，不按旧文档字面新建重复实现。
+2. **不得引入新的渲染引擎。** 不引入 Cesium / WebGPU / GLCustomLayer；Three.js 不得进入工作台主链路（`app/src/views/`、`app/src/components/`、`app/src/map/`），仅 `app/src/demo/globe/` 现有地球可继续使用。
+3. **不得重建视图互斥。** 相机态、舞台态、面板栈的唯一真源是 `viewMachine.ts` 的 reducer；组件层不得用 `ref` / `let` 持有第二真源（`check-view-machine.mjs` 的 R1/R1b/R2/R3 会拦截）。
+
+能力边界的完整台账见 `work/AMAP-CAPABILITY-MATRIX.md`；已移除能力的许可与隐私理由见 `LICENSE-NOTES.md` 第三节。
 
 ## 密钥安全禁令
 
@@ -153,12 +174,12 @@ node work/pack.mjs --dry-run
 node --test work/check-pack.mjs
 ```
 
-- `npm run validate` 等于 `check-build + check-demo-data + check-docs`，只覆盖当前产品链路，不是全量测试套件。
+- `npm run validate` 等于 `check-build + check-demo-data + check-docs + check-controls + check-view-machine`，只覆盖当前产品链路，不是全量测试套件。其中 `check-build` 另含「源码不出现 `earth.*` 键与 `GLCustomLayer` 标识」的静态断言，`check-controls` 锁死设置面板控件形态，`check-view-machine` 拦截组件层互斥第二真源。
 - 旧页及其 `legacy:*` 命令、`work/legacy/` 脚本已于 2026-12-09 删除，不再可用。
 - `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。`check:business` 只跑 `business-model.mjs` 的纯计算单测（无网络、无 DOM），属历史口径，非当前判定。
 - 打包前必须审查 `--dry-run` 清单；打包器会跳过环境文件、`.git/`、`node_modules/` 与本地 Agent 状态目录，但不会自动排除日志、PDF/PPTX 或带日期的 GUI 审计截图目录。
 - 只报告本次实际执行且成功的结果，不预填测试通过数、预览字节数或打包文件数。
-- 两模式结论一致：同一任务快照在工作台与演示模式各跑一次 `app/src/domain/site`，硬门槛通过／失败项、推荐候选与评分须深度相等；不等时演示模式顶栏亮「结论漂移」红标并写 `?ge_debug` 日志（`parity-drift`），快照本身不同只报「快照不同」，不得当作漂移。
+- 两模式结论一致：同一任务快照在工作台与演示模式各跑一次 `app/src/domain/site`，硬门槛通过／失败项、推荐候选与评分须深度相等；不等时演示模式内容区亮「结论漂移」红标并写 `?ge_debug` 日志（`parity-drift`），快照本身不同只报「快照不同」，不得当作漂移。
 - 演示模式不注入判定字段：演示只消费域层输出（`demoTaskView()`），不得写入判定输入、补造证据或另立结论；任何演示侧"结论"必须与工作台逐字一致。
 - 演示叙事分镜：六格时间轴（`app/src/demo/storyboard.ts`）只驱动镜头、选中项与图层显隐，报告文字一律由 `buildReport()` 产出；分镜可随时复位，复位后不残留图层与报告面板。
 - 模式切换只改 URL 的 `mode` 参数（`?mode=demo`），刷新后停留在当前模式；两种模式用 `KeepAlive` 缓存，切走时必须自己收掉定时器、全局监听与进行中的请求（`onDeactivated`），不能只靠 `onBeforeUnmount`。

@@ -16,15 +16,15 @@
  * 退出码：0 全部通过；1 任一断言失败或被检文件缺失。
  * 不读取 .env，不打印任何密钥值。
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, extname, join, relative, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CODE_EXT, scanForbidden, walkSource } from './lib/guard-patterns.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SETTINGS = join(ROOT, 'app', 'src', 'components', 'SettingsDialog.vue');
 const MAIN_CHAIN_DIRS = [join(ROOT, 'app', 'src')];
 const MAIN_CHAIN_FILES = [join(ROOT, 'serve.mjs')];
-const CODE_EXT = new Set(['.ts', '.vue', '.js', '.mjs']);
 
 const INTERACTIVE = new Set([
   'input', 'button', 'select', 'textarea',
@@ -35,9 +35,8 @@ const INTERACTIVE = new Set([
 /* 旧页已删除：这些标记出现在设置面板即说明归档能力被重新挂回主链路。 */
 const LEGACY_KEY_RE = /legacy|归档|archive|旧页/i;
 
-/* earth.* 键名形态：earth.amap_* / earth.lang / earth.res / earth.style / earth.ma_profiles / earth.ge_layers_v2。
-   只匹配小写字母或下划线开头，避免误伤 Earth. / earth（无点）等自然语言写法。 */
-const EARTH_KEY_RE = /\bearth\.[a-z_]/;
+/* earth.* 与 GLCustomLayer 判据取自 work/lib/guard-patterns.mjs，
+   与 check-build.mjs 共用同一份，避免两处各写一份正则后悄悄分叉。 */
 
 const failures = [];
 
@@ -49,20 +48,6 @@ function lineOf(text, index) {
   let line = 1;
   for (let i = 0; i < index; i++) if (text[i] === '\n') line++;
   return line;
-}
-
-function walk(dir) {
-  const out = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === 'node_modules') continue;
-      out.push(...walk(full));
-    } else if (CODE_EXT.has(extname(entry.name))) {
-      out.push(full);
-    }
-  }
-  return out;
 }
 
 function extractTemplate(src) {
@@ -110,13 +95,13 @@ function isInert(attrs) {
   return /\baria-disabled\b/.test(attrs) || /\btabindex\s*=\s*["']?-1["']?/.test(attrs);
 }
 
-/* ── 断言 (1)：主链路 earth.* 零读写 ───────────────────────────── */
+/* ── 断言 (1)：主链路 earth.* / GLCustomLayer 零命中 ─────────────── */
 const mainChain = [];
 for (const dir of MAIN_CHAIN_DIRS) {
   if (!existsSync(dir)) {
     failures.push(`主链路目录不存在：${label(dir)}`);
   } else {
-    mainChain.push(...walk(dir));
+    mainChain.push(...walkSource(dir));
   }
 }
 for (const file of MAIN_CHAIN_FILES) {
@@ -124,16 +109,13 @@ for (const file of MAIN_CHAIN_FILES) {
   else mainChain.push(file);
 }
 
-let earthHits = 0;
-for (const file of mainChain) {
-  const text = readFileSync(file, 'utf8');
-  const lines = text.split('\n');
-  lines.forEach((lineText, idx) => {
-    if (EARTH_KEY_RE.test(lineText)) {
-      earthHits++;
-      failures.push(`earth.* 读写残留：${label(file)}:${idx + 1} → ${lineText.trim().slice(0, 120)}`);
-    }
-  });
+/* 判据来自共享模块；本脚本只关心 earth.*，GLCustomLayer 由 check-build.mjs 统一断言，
+   这里仍一并扫出但不重复计入失败，避免同一条违规在两处各报一次。 */
+const forbiddenHits = scanForbidden(mainChain, label);
+const earthHits = forbiddenHits.filter((hit) => hit.rule === 'earth.*').length;
+for (const hit of forbiddenHits) {
+  if (hit.rule !== 'earth.*') continue;
+  failures.push(`earth.* 读写残留：${hit.file}:${hit.line} → ${hit.text}`);
 }
 
 /* ── 断言 (2)(3)(4)：设置面板 ─────────────────────────────────── */

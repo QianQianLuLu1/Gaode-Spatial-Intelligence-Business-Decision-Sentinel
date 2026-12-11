@@ -208,10 +208,12 @@ node work/fetch-vendor.mjs --check
 `package.json` scripts 是当前权威：
 
 ```bash
-npm run validate          # check-build + check-demo-data + check-docs（当前链路）
-npm run check:build       # 统一入口产物门禁
+npm run validate          # check-build + check-demo-data + check-docs + check-controls + check-view-machine（当前链路）
+npm run check:build       # 统一入口产物门禁 + 归档能力禁用静态断言
 npm run check:demo-data   # 数据源与生成物 0 漂移
 npm run check:docs        # docs/文档索引.md 0 断链
+npm run check:controls    # 设置面板控件形态 + earth.* 零读写
+npm run check:view-machine # 组件层不得持有互斥第二真源
 npm run check:offline:demo # 演示离线包（file://）
 npm run check:vendor      # 依赖基线
 npm run check:backend     # 后端回归
@@ -233,6 +235,28 @@ node --test work/check-pack.mjs
 ```
 
 `npm run validate` 中的文档路径检查主要覆盖 `AGENTS.md` 和检查器发现的本机命令文档，不遍历全部 Markdown。其他文档的路径与链接必须单独核对。浏览器功能仍需实际打开页面验证，静态检查不能替代。
+
+### 8.1 性能基线
+
+埋点已就位（`app/src/telemetry.ts`），但**基线数字尚未采集**。下表只登记指标、目标与测法；取得实跑数字前一律留「待采集」，**不得填推测值**——填错的基线会让后续所有验收失去参照。
+
+| 指标 | 目标 | 埋点事件 / 测法 | 基线 |
+|---|---|---|---|
+| 首屏可交互（P75） | ≤3 s | `sentinel.perf.first-interactive`；30 次冷启动取 P75 | 待采集 |
+| 单次选址任务步数 | ≤5 步（桌面） | `sentinel.task.steps`；10 个典型任务取中位数 | 待采集 |
+| 模式切换误操作率 | <2% | `sentinel.mode.switch` 的 `unexpected`；20 人×10 次切换 | 待采集 |
+| 报告生成耗时（P95） | ≤1.5 s | `sentinel.perf.report`；本地规则规划器，含 LLM 时单独记上游耗时 | 待采集 |
+| 四态驻留时长 | 无目标值，仅观测 | `sentinel.data.mode.duration` | 待采集 |
+| 静态包零外联 | 100% 通过 | 离线 `file://` 打开，DevTools Network 外联请求数 = 0 | 待采集 |
+
+采集方式：`npm start` 后打开 `http://127.0.0.1:8787/workbench/?ge_debug`，在控制台读 `__GE_TELEMETRY__.events()`。埋点默认纯内存、sink 默认关闭且无 endpoint，不入库、不外发；`file:` 与 offline 态下 sink 被硬禁用。
+
+口径说明：
+
+- 首屏可交互量的是「顶栏与任务卡挂载完成」，不等地图 `complete`——地图是懒加载的，等它会把「可交互」量成「地图就绪」，两者相差一个异步 chunk 的时间。
+- 任务步数用捕获期监听统一计数（只认用户真实交互，不认程序派发的合成事件），因此不会因手写 `+1` 漏算而系统性偏低。
+- 四态时长取 `rest` 槽作代表，不是跨槽合成结论；各槽独立，不存在「最弱档」合成口径。
+- 埋点**无法观测高德 JSAPI 内部创建的 WebGL context**（见 `telemetry.ts` 的 `recordLayerContext` 注释），因此不得据 `layerContext` 声称 GPU context 总数。
 
 ## 9. 部署边界
 

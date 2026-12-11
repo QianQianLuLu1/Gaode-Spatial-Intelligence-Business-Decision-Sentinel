@@ -12,7 +12,7 @@
     "amap:cli": "amap-gui",
     "start": "node serve.mjs",
     "start:offline": "node serve.mjs --offline",
-    "validate": "node work/check-build.mjs && node work/extract-demo-data.mjs --check && node work/check-doc-index.mjs",
+    "validate": "node work/check-build.mjs && node work/extract-demo-data.mjs --check && node work/check-doc-index.mjs && node work/check-controls.mjs && node work/check-view-machine.mjs",
     "check:build": "node work/check-build.mjs",
     "check:docs": "node work/check-doc-index.mjs",
     "check:design": "node scripts/check-design.mjs",

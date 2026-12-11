@@ -95,11 +95,12 @@ CelesTrak、USGS、NOAA NHC / nowCOAST、NIFC WFIGS、NASA FIRMS 等公开数据
 
 恢复任何已移除能力前，必须重新完成数据源登记、许可适用性判断、隐私与安防影响评估、密钥/结算安排、归因设计和接口审查。未完成上述步骤时保持移除状态。
 
+本节只覆盖**数据源类**移除能力。旧页（`/legacy`）携带的**归档能力**——`earth.*` 设置键、`GLCustomLayer` 共享上下文、WebGPU/TSL/GLSL 降级链、Three.js/Cesium 多引擎与三视图互斥、21 个语音工具、多底图与图层开关——同样不得回归，完整清单与机器断言见 `AGENTS.md`「归档能力禁用清单」。
+
 ## 四、当前兼容性与旧密钥残留
 
-- GE 当前注册 14 层。图层开关按数组下标持久化，逻辑键为 `ge_layers_v2`，经 `store` 加前缀后的实际 localStorage 键为 `earth.ge_layers_v2`。新增图层只能追加表尾；旧 `earth.ge_layers` 不再读取。
-- 分享链接 v1 使用图层 id，不使用数组下标。包含已删除或未知图层 id 的旧链接按无效链接处理并回退普通打开路径，不会误开其他图层。
-- 当前 GE 只读取 `earth.ge_key_firms` 与 `earth.ge_key_openai`。旧版本可能在本机浏览器残留以下物理键：`earth.ge_key_tomtom`、`earth.ge_key_ais`、`earth.ge_key_gmaps`。当前代码不读取、不校验、不发送这些旧值，也不主动删除；用户可通过浏览器站点数据管理自行清除。
+- 旧页已于 2026-12-09 删除，GE 图层注册表与 `earth.ge_layers_v2` 持久化键随之消失；**当前代码不读写任何 `earth.*` 键**（`work/check-build.mjs` 与 `work/check-controls.mjs` 各有一条零命中断言）。当前产品只有 `sentinel.locale` 与 `sentinel.amap-keys.v1` 两个本机键。
+- 旧版本可能在本机浏览器残留 `earth.*` 物理键（如 `earth.ge_key_tomtom`、`earth.ge_key_ais`、`earth.ge_key_gmaps`、`earth.ge_layers_v2`）。当前代码不读取、不校验、不发送这些旧值，也不主动删除；用户可通过浏览器站点数据管理自行清除。
 - 文档、日志和截图不得记录任何真实密钥值。旧键名只用于说明兼容性，不表示对应能力仍然存在。
 
 ## 五、可复现检查
@@ -109,7 +110,7 @@ CelesTrak、USGS、NOAA NHC / nowCOAST、NIFC WFIGS、NASA FIRMS 等公开数据
 ```bash
 node work/fetch-vendor.mjs --check   # 零网络核对本地依赖来源与 SHA-256 基线
 npm run check:backend               # 天气、汇率等共享核心与本地代理检查
-npm run validate                    # 语言资源、脚本语法、文档路径与本地 markup 不变量
+npm run validate                    # 产物结构、演示数据同源、文档索引、设置面板控件、视图机反向守卫
 node work/fix-china-boundary.mjs --check  # 底图数据合规断言，不等于人工地图复核
 ```
 

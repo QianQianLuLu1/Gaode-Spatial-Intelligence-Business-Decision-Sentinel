@@ -11,14 +11,15 @@ import { attributionLine } from '@/map/compliance'
  * 不渲染 `runtime` / `dataMode`：机器默认值是 `static` / `unreachable`，
  * 渲染出来等于把「不可达」当成状态显示（X-02）。
  */
-const { t } = useLocale()
+const { locale, t } = useLocale()
 const machine = useViewState()
 const depth = useStackDepth()
 const degrade = useDegradeReason()
 
 const compact = computed(() => machine.value.camera !== '2d')
 const canPop = computed(() => depth.value > 0 || machine.value.panel !== null)
-const attribution = attributionLine()
+/* 归因随语言切换：英文界面不得残留中文，中文仍用官方口径。 */
+const attribution = computed(() => attributionLine(locale.value))
 </script>
 
 <template>

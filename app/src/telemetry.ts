@@ -5,6 +5,11 @@
  * `sentinel.camera.enter` / `sentinel.camera.exit` / `sentinel.perf.search` /
  * `sentinel.perf.longframe` / `sentinel.layer.context` / `sentinel.error`。
  *
+ * S0 基线补齐的五项（文档第六章「埋点四态/步数/耗时」）：
+ * `sentinel.perf.first-interactive`（首屏可交互）/ `sentinel.task.steps`（任务步数）/
+ * `sentinel.mode.switch`（模式切换与非预期返回）/ `sentinel.data.mode.duration`（四态持续时长）/
+ * `sentinel.perf.report`（报告生成耗时）。
+ *
  * 硬约束：
  * 1. **绝不抛错、绝不阻塞主链路**：所有出口包 try/catch。
  * 2. **默认纯内存**：网络 sink 默认关闭且无 endpoint。启用需显式 configureSink。
@@ -241,6 +246,107 @@ export function telemetryErrorHandler(error: unknown, _instance: unknown, info: 
   }
 }
 
+/* ── S0 基线：首屏可交互 / 任务步数 / 模式切换 / 四态时长 / 报告耗时 ─────
+ *
+ * 这五项只服务「拿到可验收的数字」，不参与任何业务判定，也不产出结论。
+ * 共同口径：全部经 record() 落内存环形缓冲，因此自动继承凭证字段剔除、
+ * sink 硬门禁与离线零外联三条约束——这里不新增任何上报通道。
+ */
+
+/** 页面导航起点：首屏可交互时间从这里量起。模块加载即记，不等任何业务事件。 */
+const bootAt = nowMs()
+
+/**
+ * 首屏可交互时间。`ms` 是自页面启动到「地图 complete 且首屏任务卡可点」的耗时。
+ *
+ * 调用方传 `entry`（`work` / `demo`）区分入口；同一入口重复调用只记第一次——
+ * KeepAlive 切回模式会重新触发挂载，但那不是「首屏」，重复记会把 P75 拉低成假象。
+ */
+const firstInteractiveDone = new Set<string>()
+
+export function recordFirstInteractive(entry: 'work' | 'demo'): void {
+  try {
+    if (firstInteractiveDone.has(entry)) return
+    firstInteractiveDone.add(entry)
+    record('sentinel.perf.first-interactive', { ms: elapsedMs(bootAt), entry })
+  } catch {
+    /* 同上。 */
+  }
+}
+
+/**
+ * 单次选址任务步数：从进入工作台到报告生成的点击/输入次数。
+ *
+ * `taskId` 只用于把同一次任务的多条事件串起来；`verdict` 记该任务的判定档位，
+ * 便于区分「5 步走完 go」与「5 步走完 drop」——步数单独看会掩盖试错成本。
+ *
+ * 非有限数值一律丢弃：NaN 会穿过 scrub()（typeof NaN === 'number'），
+ * 一旦进缓冲就会污染 P75/P95 基线，而基线正是 S0 的全部产出。
+ */
+export function recordTaskSteps(taskId: string, steps: number, verdict: string): void {
+  try {
+    const detail: TelemetryDetail = { taskId }
+    if (Number.isFinite(steps)) detail.steps = steps
+    if (verdict.length > 0) detail.verdict = verdict
+    record('sentinel.task.steps', detail)
+  } catch {
+    /* 同上。 */
+  }
+}
+
+/**
+ * 模式切换。`unexpected` 标记「非预期返回」：用户以为会回到工作台却没回。
+ *
+ * 文档表 4 的口径是「20 人×10 次切换，统计『以为会回工作台却没回』」，
+ * 因此这个布尔值必须由调用方按真实语义给，不能在这里推断。
+ */
+export function recordModeSwitch(from: string, to: string, unexpected: boolean): void {
+  try {
+    record('sentinel.mode.switch', { from, to, unexpected })
+  } catch {
+    /* 同上。 */
+  }
+}
+
+/**
+ * 四态持续时长：状态变更时结算上一态的驻留毫秒数。
+ *
+ * 状态源由调用方给（capabilities 五槽 / evidence 的 dominantMode），
+ * 本模块不持有任何 dataMode 真源，避免埋点成为第二个状态源。
+ * 同一态重复上报不结算——那不是一次真实的状态驻留。
+ */
+let lastMode: string | null = null
+let lastModeAt = 0
+
+export function recordModeDuration(mode: string): void {
+  try {
+    if (mode === lastMode) return
+    if (lastMode !== null) {
+      record('sentinel.data.mode.duration', { mode: lastMode, ms: elapsedMs(lastModeAt) })
+    }
+    lastMode = mode
+    lastModeAt = nowMs()
+  } catch {
+    /* 同上。 */
+  }
+}
+
+/**
+ * 报告生成耗时。`sections` 记段落数，便于识别耗时是否随证据量线性增长。
+ *
+ * 非有限 ms 直接丢弃（理由同 recordTaskSteps）：基线数字不能被 NaN 污染。
+ */
+export function recordReportBuild(ms: number, sections: number): void {
+  try {
+    const detail: TelemetryDetail = {}
+    if (Number.isFinite(ms)) detail.ms = Math.round(ms)
+    if (Number.isFinite(sections)) detail.sections = sections
+    record('sentinel.perf.report', detail)
+  } catch {
+    /* 同上。 */
+  }
+}
+
 function startLongFrameMonitor(): void {
   if (typeof requestAnimationFrame !== 'function' || typeof cancelAnimationFrame !== 'function') return
   if (typeof performance === 'undefined' || typeof performance.now !== 'function') return
@@ -316,6 +422,11 @@ export function stopTelemetry(): void {
     clearEvents()
     layerContext.clear()
     lastRuntime = 'none'
+    /* S0 新增的三处模块级状态一并复位，否则用例之间会互相污染
+       （首屏已记过就再也记不到、上一态残留导致 duration 结算出脏值）。 */
+    firstInteractiveDone.clear()
+    lastMode = null
+    lastModeAt = 0
   } catch {
     /* 同上。 */
   }

@@ -7,7 +7,8 @@ import { dispatch, registerEscapeDismisser, useViewState } from '@/composables/v
 import { readMapConfig, type AmapJsapiConfig } from '@/map/config'
 import { markJsapiFailed, markJsapiReady, markLocaUnavailable, markSketch } from '@/map/capabilities'
 import { MapSecurityError, getLoca } from '@/map/loader'
-import { createMap, type MapHandle } from '@/map/map'
+import { type MapHandle } from '@/map/map'
+import { acquireMap, releaseMap, resumeMap, pauseMap } from '@/map/runtime'
 import { createBaseLayerController, createTrafficLayer, setBuildingsVisible, type BaseMode, type TrafficLayerController } from '@/map/layers'
 import { CAMERA_PRESETS, accessBearing, cameraFor, describeView, readView, recordView, type CameraPreset, type PitchPreset, type ViewEvidence } from '@/map/view-evidence'
 import { markMapInstance, recordGeEvent } from '@/debug'
@@ -47,12 +48,19 @@ const emit = defineEmits<{
 }>()
 
 const { locale, t } = useLocale()
-/* 归因固定悬浮在地图右下角；审图号未核实只显示「待核实」，不填号。 */
-const attribution = attributionLine()
+/* 归因固定悬浮在地图右下角；审图号未核实只显示「待核实」，不填号。
+   文案随语言切换：中文走官方口径，英文不再残留中文字符。 */
+const attribution = computed(() => attributionLine(locale.value))
 const container = ref<HTMLElement | null>(null)
 const config = ref<AmapJsapiConfig>(readMapConfig())
 const status = ref<'loading' | 'ready' | 'disabled' | 'error'>('loading')
 const message = ref(t('map.loading'))
+/* 宿主尺寸守门：报告面板/窄屏隐藏时容器是 0×0，此时不得 resize、不得写图层。
+   地图实例保留（GC-6 隐藏不卸载），只暂停渲染，恢复可见后再重算。 */
+const hostSize = ref({ width: 0, height: 0 })
+const hostHidden = computed(() => hostSize.value.width <= 0 || hostSize.value.height <= 0)
+let hostObserver: ResizeObserver | null = null
+let setupStarted = false
 const offline = ref(false)
 const legend = ref<LegendItem[]>([])
 const fullscreen = ref(false)
@@ -81,6 +89,44 @@ let baseLayers: ReturnType<typeof createBaseLayerController> = null
 let settling = false
 let settleTimer: number | null = null
 
+/** 读容器实际像素尺寸：隐藏时 clientWidth/Height 为 0。 */
+function measureHost(): { width: number; height: number } {
+  const el = container.value
+  return el ? { width: el.clientWidth, height: el.clientHeight } : { width: 0, height: 0 }
+}
+
+/** 尺寸变化：0×0 暂停 Loca；从隐藏恢复时重算视口并重画（不重建实例）。 */
+function onHostResize(): void {
+  const wasHidden = hostHidden.value
+  hostSize.value = measureHost()
+  if (hostHidden.value) {
+    loca?.pause()
+    return
+  }
+  if (!wasHidden) return
+  if (!handle) {
+    void setup()
+    return
+  }
+  handle.resize()
+  loca?.resume()
+  redraw()
+}
+
+/** 尺寸观察器：只观察地图画布容器，0×0 与恢复都由它统一收口。 */
+function observeHost(): void {
+  const el = container.value
+  if (!el || typeof ResizeObserver === 'undefined') return
+  hostSize.value = measureHost()
+  hostObserver = new ResizeObserver(() => onHostResize())
+  hostObserver.observe(el)
+}
+
+function disconnectHost(): void {
+  hostObserver?.disconnect()
+  hostObserver = null
+}
+
 /* 相机态由视图状态机持有（GC-4）：2d = 平视、3d = 斜视、god = 演示地球舞台。
    这里只做地图侧落地与读取，不再自己按 pitch 分类。 */
 const machine = useViewState()
@@ -91,7 +137,8 @@ const FLAT_PITCH = 0
 const OBLIQUE_PITCH = 45
 
 function captureView(reason: string): void {
-  if (props.suspended) return
+  /* 0×0 时 map.getCenter() 会构造 LngLat(NaN, NaN) 抛错：隐藏期间不写视角证据。 */
+  if (props.suspended || hostHidden.value) return
   view.value = readView(handle?.map ?? null)
   if (view.value) {
     dispatch({ type: 'camera/set', camera: view.value.pitch > 0 ? '3d' : '2d', source: 'map', reason })
@@ -107,7 +154,7 @@ function settleTo(targetPitch: number, reason: string, attempt = 0): void {
   if (settleTimer !== null) window.clearTimeout(settleTimer)
   settleTimer = window.setTimeout(() => {
     settleTimer = null
-    if (props.suspended) {
+    if (props.suspended || hostHidden.value) {
       settling = false
       return
     }
@@ -126,7 +173,7 @@ function settleTo(targetPitch: number, reason: string, attempt = 0): void {
  * 主轴优先取当前候选的步行 LineString；取不到时旋转回落 0 并标 proxy（不假装有主轴）。
  */
 function applyCameraPreset(id: CameraPreset['id']): void {
-  if (!handle || props.suspended) return
+  if (!handle || props.suspended || hostHidden.value) return
   const candidate = props.candidates.find((item) => item.id === props.selectedId) ?? props.candidates[0] ?? null
   const camera = cameraFor(id, accessBearing(candidate))
   try {
@@ -150,7 +197,7 @@ function applyCameraPreset(id: CameraPreset['id']): void {
 }
 
 function applyPitch(preset: PitchPreset): void {
-  if (!handle || props.suspended) return
+  if (!handle || props.suspended || hostHidden.value) return
   try {
     settling = true
     handle.map.setPitch(preset)
@@ -163,7 +210,7 @@ function applyPitch(preset: PitchPreset): void {
 
 /** 显式切 2D / 3D：只改俯仰档位，视图模式与图层可见性都不动。 */
 function applyCameraMode(next: '2d' | '3d'): void {
-  if (!handle || props.suspended) return
+  if (!handle || props.suspended || hostHidden.value) return
   const target = next === '2d' ? FLAT_PITCH : OBLIQUE_PITCH
   try {
     settling = true
@@ -291,7 +338,7 @@ function currentPitch(): number {
 
 /** 同步图层数据与可见性；统计写回面板，同时在 ?ge_debug 落一条 loca-layers 事件。 */
 function syncLoca(): void {
-  if (!loca) return
+  if (!loca || hostHidden.value) return
   loca.update(props.candidates, { pitch: currentPitch(), scores: props.scores })
   for (const id of locaLayers) loca.setVisible(id, layerOn.value[id])
   layerStats.value = loca.stats()
@@ -386,7 +433,9 @@ function redraw() {
       : []
     : items
   legend.value = buildLegend(legendItems, locale.value)
-  if (!handle) return
+  /* 0×0 时不写覆盖物：AMap 的 lngLatToContainer 在零尺寸下会构造 Pixel(NaN, NaN)。
+     图例照常更新，恢复可见后 onHostResize() 会补一次 redraw。 */
+  if (!handle || hostHidden.value) return
   renderOverlays(handle, items, props.selectedId, locale.value)
   legend.value = buildLegend(legendItems, locale.value)
   /* L3 证据图层独立于 clearMap：每次重绘后同步数据与可见性。 */
@@ -394,6 +443,8 @@ function redraw() {
 }
 
 async function setup() {
+  if (setupStarted) return
+  setupStarted = true
   /* 离线单文件没有服务端与高德 JSAPI 网络，如实提示，不发请求也不伪装成加载失败。 */
   if (typeof location !== 'undefined' && location.protocol === 'file:') {
     offline.value = true
@@ -411,14 +462,29 @@ async function setup() {
     return
   }
   await nextTick()
-  if (!container.value) return
+  if (!container.value) {
+    setupStarted = false
+    return
+  }
+  hostSize.value = measureHost()
+  /* 不可见（0×0）就不建图：零尺寸下建 AMap.Map / Loca 容器会按 0 视口投影抛 NaN。
+     等尺寸观察器报出首次可见尺寸后再进来建图。 */
+  if (hostHidden.value) {
+    setupStarted = false
+    return
+  }
   try {
     const center = props.candidates[0]?.lngLat ?? [112.987363, 28.194129]
-    handle = await createMap(container.value, config.value, center)
+    /* S2：经 MapRuntime 申请地图。已存在则复用并计数，不重建 AMap.Map 实例。
+       模式切换只调 setCamera/setLayers，销毁只发生在引用计数归零时。 */
+    const runtime = await acquireMap(container.value, config.value, center)
+    handle = runtime.handle
     status.value = 'ready'
     /* L3 证据图层：单 Loca 容器；加载失败返回 null，开关置灰并如实提示，不阻塞地图。 */
     loca = createLocaEvidenceController(handle.map)
     locaAvailable.value = loca !== null
+    /* 建图期间容器若已被隐藏（报告面板在 setup 后立刻打开），先把 Loca 渲染循环停掉。 */
+    if (hostHidden.value) loca?.pause()
     /* LOCA 是否真到位以适配器为准：灯不预支绿灯。 */
     markJsapiReady(locaAvailable.value)
     /* 适配器建不起来时区分“没加载到 Loca”与“类名/参数不匹配”。 */
@@ -462,7 +528,10 @@ async function setup() {
   }
 }
 
-onMounted(setup)
+onMounted(() => {
+  observeHost()
+  void setup()
+})
 
 /* ControlBar（旋转）/ ToolBar（缩放）：官方 AMap.plugin 异步挂载，位置固定在抽屉右上角。
    控件加载失败不影响地图本体与镜头证据，只记录调试事件。 */
@@ -485,7 +554,7 @@ function attachNavigationControls(amap: any, map: any): void {
 let cameraTimer: number | null = null
 function bindCameraEvents(map: any): void {
   const handler = (): void => {
-    if (settling) return
+    if (settling || hostHidden.value) return
     if (cameraTimer !== null) window.clearTimeout(cameraTimer)
     cameraTimer = window.setTimeout(() => {
       cameraTimer = null
@@ -550,7 +619,19 @@ watch(locale, () => {
   redraw()
 })
 
+/* S2 让位规则：弹窗打开 → pause（停 LOCA 动画与轮询，地图保持最后帧不黑屏）；
+   关闭 → resume + resize（弹窗开合改变了可视区高度，不 resize 点位会跑出视口）。
+   镜头不变——让位不应改变用户正在看的位置。 */
+watch(
+  () => machine.value.dialog,
+  (dialog) => {
+    if (dialog === 'none') resumeMap()
+    else pauseMap()
+  },
+)
+
 onBeforeUnmount(() => {
+  disconnectHost()
   container.value?.removeEventListener('click', onContainerClick)
   loca?.destroy()
   loca = null
@@ -560,8 +641,10 @@ onBeforeUnmount(() => {
   baseLayers = null
   if (cameraTimer !== null) window.clearTimeout(cameraTimer)
   if (settleTimer !== null) window.clearTimeout(settleTimer)
-  handle?.destroy()
+  /* S2：释放引用而非直接销毁。引用计数归零时 MapRuntime 才真正 destroy，
+     这样 KeepAlive 之外的卸载路径（路由离开、缓存淘汰）也不会无谓重建地图。 */
   handle = null
+  releaseMap()
 })
 </script>
 
